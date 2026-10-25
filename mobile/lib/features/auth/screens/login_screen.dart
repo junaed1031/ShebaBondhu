@@ -18,16 +18,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   bool _isSignUp = false;
   bool _isLoading = false;
   bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
   String? _errorMessage;
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -476,6 +479,51 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             return null;
                           },
                         ),
+                        if (_isSignUp) ...[
+                          const SizedBox(height: 16),
+                          // Confirm Password Field
+                          TextFormField(
+                            key: const Key('login_confirm_password_field'),
+                            controller: _confirmPasswordController,
+                            obscureText: _obscureConfirmPassword,
+                            decoration: InputDecoration(
+                              labelText: l10n?.confirmPasswordLabel ??
+                                  'Confirm password',
+                              hintText: l10n?.confirmPasswordHint ??
+                                  'Re-enter your password',
+                              prefixIcon:
+                                  const Icon(Icons.lock_reset_rounded),
+                              suffixIcon: IconButton(
+                                icon: Icon(
+                                  _obscureConfirmPassword
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined,
+                                ),
+                                onPressed: () {
+                                  setState(() {
+                                    _obscureConfirmPassword =
+                                        !_obscureConfirmPassword;
+                                  });
+                                },
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            validator: (value) {
+                              if (!_isSignUp) return null;
+                              if (value == null || value.isEmpty) {
+                                return l10n?.confirmPasswordRequired ??
+                                    'Please confirm your password';
+                              }
+                              if (value != _passwordController.text) {
+                                return l10n?.passwordsDoNotMatch ??
+                                    'Passwords do not match';
+                              }
+                              return null;
+                            },
+                          ),
+                        ],
                         const SizedBox(height: 24),
 
                         // Submit Button
@@ -518,6 +566,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   setState(() {
                                     _isSignUp = !_isSignUp;
                                     _errorMessage = null;
+                                    _confirmPasswordController.clear();
                                   });
                                 },
                           child: Text(toggleButtonText),

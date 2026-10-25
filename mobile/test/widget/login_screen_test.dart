@@ -116,14 +116,16 @@ void main() {
 
       expect(find.text('Sign in'), findsOneWidget);
       expect(find.text("Don't have an account? Sign up"), findsOneWidget);
+      expect(find.byKey(const Key('login_confirm_password_field')), findsNothing);
 
       // Toggle to Sign Up
       await tester.tap(find.byKey(const Key('login_toggle_mode_button')));
       await tester.pumpAndSettle();
 
-      // Should now show Create account
+      // Should now show Create account and confirm password field
       expect(find.text('Create account'), findsNWidgets(2)); // Title and submit button
       expect(find.text('Already have an account? Sign in'), findsOneWidget);
+      expect(find.byKey(const Key('login_confirm_password_field')), findsOneWidget);
 
       // Toggle back to Sign In
       await tester.tap(find.byKey(const Key('login_toggle_mode_button')));
@@ -131,6 +133,36 @@ void main() {
 
       expect(find.text('Sign in'), findsOneWidget);
       expect(find.text("Don't have an account? Sign up"), findsOneWidget);
+      expect(find.byKey(const Key('login_confirm_password_field')), findsNothing);
+    });
+
+    testWidgets('shows validation error when confirm password is empty or mismatched',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(buildTestableWidget());
+      await tester.pumpAndSettle();
+
+      // Toggle to Sign Up mode
+      await tester.tap(find.byKey(const Key('login_toggle_mode_button')));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+          find.byKey(const Key('login_email_field')), 'newuser@example.com');
+      await tester.enterText(
+          find.byKey(const Key('login_password_field')), 'password123');
+
+      // Submit with empty confirm password
+      await tester.tap(find.byKey(const Key('login_submit_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Please confirm your password'), findsOneWidget);
+
+      // Enter mismatched confirm password
+      await tester.enterText(
+          find.byKey(const Key('login_confirm_password_field')), 'different123');
+      await tester.tap(find.byKey(const Key('login_submit_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Passwords do not match'), findsOneWidget);
     });
 
     testWidgets('calls sendEmailVerification and shows SnackBar on successful sign-up',
@@ -157,11 +189,13 @@ void main() {
       await tester.tap(find.byKey(const Key('login_toggle_mode_button')));
       await tester.pumpAndSettle();
 
-      // Fill in valid email and password
+      // Fill in valid email, password, and matching confirm password
       await tester.enterText(
           find.byKey(const Key('login_email_field')), 'newuser@example.com');
       await tester.enterText(
           find.byKey(const Key('login_password_field')), 'password123');
+      await tester.enterText(
+          find.byKey(const Key('login_confirm_password_field')), 'password123');
 
       // Submit sign-up
       await tester.tap(find.byKey(const Key('login_submit_button')));

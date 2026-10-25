@@ -73,6 +73,18 @@ class AppLocalizationsBn extends AppLocalizations {
   String get passwordMinLength => 'পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে';
 
   @override
+  String get confirmPasswordLabel => 'পাসওয়ার্ড নিশ্চিত করুন';
+
+  @override
+  String get confirmPasswordHint => 'আপনার পাসওয়ার্ড পুনরায় লিখুন';
+
+  @override
+  String get confirmPasswordRequired => 'পাসওয়ার্ড নিশ্চিত করা আবশ্যক';
+
+  @override
+  String get passwordsDoNotMatch => 'পাসওয়ার্ড দুটি মিলছে না';
+
+  @override
   String get signInButton => 'লগইন করুন';
 
   @override
