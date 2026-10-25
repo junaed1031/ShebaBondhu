@@ -289,4 +289,16 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get dismiss => 'বাতিল';
+
+  @override
+  String get verifyEmailTitle => 'আপনার ইমেইল ভেরিফাই করুন';
+
+  @override
+  String verifyEmailDescription(String email) {
+    return '$email ঠিকানায় একটি ভেরিফিকেশন লিঙ্ক পাঠানো হয়েছে। হোম পেজে প্রবেশ করতে অনুগ্রহ করে ইমেইল ভেরিফাই করুন।';
+  }
+
+  @override
+  String get emailNotVerifiedYet =>
+      'ইমেইল এখনও ভেরিফাই করা হয়নি। অনুগ্রহ করে ইনবক্স চেক করে লিঙ্কে ক্লিক করুন অথবা পুনরায় পাঠান।';
 }

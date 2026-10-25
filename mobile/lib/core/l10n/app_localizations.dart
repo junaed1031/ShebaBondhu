@@ -613,6 +613,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dismiss'**
   String get dismiss;
+
+  /// No description provided for @verifyEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify Your Email'**
+  String get verifyEmailTitle;
+
+  /// Explanation on verify email screen
+  ///
+  /// In en, this message translates to:
+  /// **'A verification link has been sent to {email}. Please verify your email before accessing the home page.'**
+  String verifyEmailDescription(String email);
+
+  /// No description provided for @emailNotVerifiedYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Email is not verified yet. Please click the link sent to your email, or tap Resend.'**
+  String get emailNotVerifiedYet;
 }
 
 class _AppLocalizationsDelegate

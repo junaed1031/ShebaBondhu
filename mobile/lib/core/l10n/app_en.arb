@@ -130,5 +130,16 @@
     }
   },
   "iVerified": "I verified",
-  "dismiss": "Dismiss"
+  "dismiss": "Dismiss",
+  "verifyEmailTitle": "Verify Your Email",
+  "verifyEmailDescription": "A verification link has been sent to {email}. Please verify your email before accessing the home page.",
+  "@verifyEmailDescription": {
+    "description": "Explanation on verify email screen",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailNotVerifiedYet": "Email is not verified yet. Please click the link sent to your email, or tap Resend."
 }

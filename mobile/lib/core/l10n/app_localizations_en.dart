@@ -289,4 +289,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dismiss => 'Dismiss';
+
+  @override
+  String get verifyEmailTitle => 'Verify Your Email';
+
+  @override
+  String verifyEmailDescription(String email) {
+    return 'A verification link has been sent to $email. Please verify your email before accessing the home page.';
+  }
+
+  @override
+  String get emailNotVerifiedYet =>
+      'Email is not verified yet. Please click the link sent to your email, or tap Resend.';
 }

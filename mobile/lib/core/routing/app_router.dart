@@ -5,6 +5,7 @@ import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/auth/screens/consent_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/login_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/register_step1_screen.dart';
+import 'package:sheba_bondhu/features/auth/screens/verify_email_screen.dart';
 import 'package:sheba_bondhu/features/home/home_screen.dart';
 
 class RouterNotifier extends ChangeNotifier {
@@ -24,6 +25,7 @@ class RouterNotifier extends ChangeNotifier {
     final isLoggingIn = location == '/login';
     final isRegistering = location == '/register';
     final isConsenting = location == '/consent';
+    final isVerifyingEmail = location == '/verify-email';
 
     switch (session.status) {
       case SessionStatus.initial:
@@ -39,7 +41,10 @@ class RouterNotifier extends ChangeNotifier {
         return isConsenting ? null : '/consent';
 
       case SessionStatus.authenticated:
-        if (isLoggingIn || isRegistering || isConsenting || location == '/') {
+        if (!session.isEmailVerified) {
+          return isVerifyingEmail ? null : '/verify-email';
+        }
+        if (isLoggingIn || isRegistering || isConsenting || isVerifyingEmail || location == '/') {
           return '/home';
         }
         return null;
@@ -90,6 +95,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/consent',
         name: 'consent',
         builder: (context, state) => const ConsentScreen(),
+      ),
+      GoRoute(
+        path: '/verify-email',
+        name: 'verify-email',
+        builder: (context, state) => const VerifyEmailScreen(),
       ),
     ],
   );

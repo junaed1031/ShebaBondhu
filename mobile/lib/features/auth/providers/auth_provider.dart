@@ -71,6 +71,18 @@ class SessionState {
         firebaseUser = user,
         userProfile = null,
         errorMessage = message;
+
+  bool get isEmailVerified {
+    final user = firebaseUser;
+    if (user == null) return false;
+    try {
+      final providers = user.providerData.map((p) => p.providerId).toList();
+      if (providers.contains('google.com')) return true;
+      return user.emailVerified;
+    } catch (_) {
+      return user.emailVerified;
+    }
+  }
 }
 
 class SessionNotifier extends Notifier<SessionState> {
@@ -144,6 +156,25 @@ class SessionNotifier extends Notifier<SessionState> {
     } else {
       _updateState(const SessionState.unauthenticated());
     }
+  }
+
+  Future<bool> reloadUser() async {
+    final user = _authRepository.currentUser ?? state.firebaseUser;
+    if (user != null) {
+      try {
+        await user.reload();
+        final refreshedUser = _authRepository.currentUser ?? user;
+        if (state.userProfile != null) {
+          _updateState(SessionState.authenticated(refreshedUser, state.userProfile!));
+        } else {
+          await checkSession(refreshedUser);
+        }
+        return refreshedUser.emailVerified;
+      } catch (e) {
+        debugPrint('Error reloading user: $e');
+      }
+    }
+    return false;
   }
 
   Future<void> register(RegisterRequest request) async {
