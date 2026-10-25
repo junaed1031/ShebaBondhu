@@ -35,9 +35,15 @@ class RouterNotifier extends ChangeNotifier {
         return isLoggingIn ? null : '/login';
 
       case SessionStatus.unregistered:
+        if (!session.isEmailVerified) {
+          return isVerifyingEmail ? null : '/verify-email';
+        }
         return isRegistering ? null : '/register';
 
       case SessionStatus.consentMissing:
+        if (!session.isEmailVerified) {
+          return isVerifyingEmail ? null : '/verify-email';
+        }
         return isConsenting ? null : '/consent';
 
       case SessionStatus.authenticated:

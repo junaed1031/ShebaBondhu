@@ -647,7 +647,7 @@ abstract class AppLocalizations {
   /// Explanation on verify email screen
   ///
   /// In en, this message translates to:
-  /// **'A verification link has been sent to {email}. Please verify your email before accessing the home page.'**
+  /// **'A verification link has been sent to {email}. Please verify your email to continue.'**
   String verifyEmailDescription(String email);
 
   /// No description provided for @emailNotVerifiedYet.

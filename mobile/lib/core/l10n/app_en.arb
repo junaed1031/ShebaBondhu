@@ -136,7 +136,7 @@
   "iVerified": "I verified",
   "dismiss": "Dismiss",
   "verifyEmailTitle": "Verify Your Email",
-  "verifyEmailDescription": "A verification link has been sent to {email}. Please verify your email before accessing the home page.",
+  "verifyEmailDescription": "A verification link has been sent to {email}. Please verify your email to continue.",
   "@verifyEmailDescription": {
     "description": "Explanation on verify email screen",
     "placeholders": {

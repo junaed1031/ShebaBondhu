@@ -307,7 +307,7 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String verifyEmailDescription(String email) {
-    return '$email ঠিকানায় একটি ভেরিফিকেশন লিঙ্ক পাঠানো হয়েছে। হোম পেজে প্রবেশ করতে অনুগ্রহ করে ইমেইল ভেরিফাই করুন।';
+    return '$email ঠিকানায় একটি ভেরিফিকেশন লিঙ্ক পাঠানো হয়েছে। পরবর্তী ধাপে এগিয়ে যেতে অনুগ্রহ করে ইমেইল ভেরিফাই করুন।';
   }
 
   @override

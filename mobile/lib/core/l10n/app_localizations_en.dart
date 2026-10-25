@@ -307,7 +307,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String verifyEmailDescription(String email) {
-    return 'A verification link has been sent to $email. Please verify your email before accessing the home page.';
+    return 'A verification link has been sent to $email. Please verify your email to continue.';
   }
 
   @override

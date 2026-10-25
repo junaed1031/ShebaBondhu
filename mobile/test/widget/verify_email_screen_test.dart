@@ -54,17 +54,31 @@ class FakeUserForVerify extends Fake implements User {
 
 class DynamicSessionNotifier extends SessionNotifier {
   final FakeUserForVerify user;
-  final UserModel profile;
+  final UserModel? profile;
+  final SessionStatus initialStatus;
 
-  DynamicSessionNotifier(this.user, this.profile);
+  DynamicSessionNotifier(
+    this.user,
+    this.profile, {
+    this.initialStatus = SessionStatus.authenticated,
+  });
 
   @override
-  SessionState build() => SessionState.authenticated(user, profile);
+  SessionState build() {
+    if (initialStatus == SessionStatus.unregistered) {
+      return SessionState.unregistered(user);
+    }
+    return SessionState.authenticated(user, profile!);
+  }
 
   @override
   Future<bool> reloadUser() async {
     await user.reload();
-    state = SessionState.authenticated(user, profile);
+    if (initialStatus == SessionStatus.unregistered) {
+      state = SessionState.unregistered(user);
+    } else {
+      state = SessionState.authenticated(user, profile!);
+    }
     return user.emailVerified;
   }
 }
@@ -378,6 +392,142 @@ void main() {
 
       expect(router.routerDelegate.currentConfiguration.uri.toString(),
           equals('/home'));
+    });
+
+    testWidgets(
+        'blocks unverified unregistered user from /register and redirects to /verify-email',
+        (WidgetTester tester) async {
+      final user = FakeUserForVerify(
+        uid: 'unreg-unverified-1',
+        email: 'newuser@example.com',
+        emailVerified: false,
+        providerData: [FakeUserInfoForVerify(providerId: 'password')],
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          sessionProvider.overrideWith(
+            () => DynamicSessionNotifier(
+              user,
+              null,
+              initialStatus: SessionStatus.unregistered,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = container.read(routerProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Must be on /verify-email and NOT on /register
+      expect(router.routerDelegate.currentConfiguration.uri.toString(),
+          equals('/verify-email'));
+      expect(find.byType(VerifyEmailScreen), findsOneWidget);
+    });
+
+    testWidgets(
+        'allows verified unregistered user to access /register to create profile',
+        (WidgetTester tester) async {
+      final user = FakeUserForVerify(
+        uid: 'unreg-verified-1',
+        email: 'newuser@example.com',
+        emailVerified: true,
+        providerData: [FakeUserInfoForVerify(providerId: 'password')],
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          sessionProvider.overrideWith(
+            () => DynamicSessionNotifier(
+              user,
+              null,
+              initialStatus: SessionStatus.unregistered,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = container.read(routerProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.routerDelegate.currentConfiguration.uri.toString(),
+          equals('/register'));
+    });
+
+    testWidgets(
+        'unregistered user on /verify-email clicks I verified -> redirects to /register',
+        (WidgetTester tester) async {
+      final user = FakeUserForVerify(
+        uid: 'unreg-flow-1',
+        email: 'newuser@example.com',
+        emailVerified: false,
+        providerData: [FakeUserInfoForVerify(providerId: 'password')],
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          sessionProvider.overrideWith(
+            () => DynamicSessionNotifier(
+              user,
+              null,
+              initialStatus: SessionStatus.unregistered,
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = container.read(routerProvider);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: router,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(router.routerDelegate.currentConfiguration.uri.toString(),
+          equals('/verify-email'));
+
+      // User verifies their email externally
+      user.emailVerified = true;
+
+      // Tap I verified
+      await tester.tap(find.byKey(const Key('verify_email_reload_button')));
+      await tester.pumpAndSettle();
+
+      // Now router should have redirected to /register
+      expect(router.routerDelegate.currentConfiguration.uri.toString(),
+          equals('/register'));
     });
   });
 }
