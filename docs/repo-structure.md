@@ -38,6 +38,7 @@ ShebaBondhu/
 │
 ├── backend/                                 # FastAPI modular monolith
 │   ├── Dockerfile                           # Production Docker image
+│   ├── .dockerignore                        # Docker build context exclusions
 │   ├── docker-compose.yml                   # Local dev with Firestore emulator
 │   ├── requirements.txt                     # Pinned Python dependencies
 │   ├── requirements-dev.txt                 # Dev/test dependencies (pytest, etc.)
