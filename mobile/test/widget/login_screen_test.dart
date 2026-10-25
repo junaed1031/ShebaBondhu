@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_client.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_repository.dart';
-import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/auth/screens/login_screen.dart';
 
 void main() {

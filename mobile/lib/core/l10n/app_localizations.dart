@@ -655,6 +655,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email is not verified yet. Please click the link sent to your email, or tap Resend.'**
   String get emailNotVerifiedYet;
+
+  /// No description provided for @registerStep2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Your Profile'**
+  String get registerStep2Title;
+
+  /// No description provided for @registerStep2SubtitlePatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 2 of 2: Health Profile (Optional)'**
+  String get registerStep2SubtitlePatient;
+
+  /// No description provided for @registerStep2SubtitleGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 2 of 2: Guardian Details'**
+  String get registerStep2SubtitleGuardian;
+
+  /// No description provided for @registerStep2SubtitleDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 2 of 2: Doctor Information'**
+  String get registerStep2SubtitleDoctor;
+
+  /// No description provided for @skipForNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get skipForNow;
+
+  /// No description provided for @saveAndContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & Continue'**
+  String get saveAndContinue;
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get saveChanges;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated successfully'**
+  String get profileSaved;
+
+  /// No description provided for @completeProfilePromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete your profile'**
+  String get completeProfilePromptTitle;
+
+  /// No description provided for @completeProfilePromptSubtitlePatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your health info, blood group and emergency contact for better care.'**
+  String get completeProfilePromptSubtitlePatient;
+
+  /// No description provided for @completeProfilePromptSubtitleGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your WhatsApp number to receive emergency health alerts.'**
+  String get completeProfilePromptSubtitleGuardian;
+
+  /// No description provided for @completeProfilePromptSubtitleDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your BMDC registration number and specialty for verification.'**
+  String get completeProfilePromptSubtitleDoctor;
+
+  /// No description provided for @completeProfileButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete Profile'**
+  String get completeProfileButton;
+
+  /// No description provided for @profileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Profile'**
+  String get profileTitle;
+
+  /// No description provided for @editProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Profile'**
+  String get editProfile;
+
+  /// No description provided for @viewProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile Details'**
+  String get viewProfile;
+
+  /// No description provided for @personalInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Information'**
+  String get personalInfo;
+
+  /// No description provided for @healthInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Information'**
+  String get healthInfo;
+
+  /// No description provided for @contactInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact Information'**
+  String get contactInfo;
+
+  /// No description provided for @professionalInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Professional Information'**
+  String get professionalInfo;
+
+  /// No description provided for @conditionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing Health Conditions'**
+  String get conditionsLabel;
+
+  /// No description provided for @conditionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select or enter health conditions'**
+  String get conditionsHint;
+
+  /// No description provided for @addCondition.
+  ///
+  /// In en, this message translates to:
+  /// **'Add condition'**
+  String get addCondition;
+
+  /// No description provided for @conditionDiabetes.
+  ///
+  /// In en, this message translates to:
+  /// **'Diabetes'**
+  String get conditionDiabetes;
+
+  /// No description provided for @conditionHypertension.
+  ///
+  /// In en, this message translates to:
+  /// **'Hypertension (High BP)'**
+  String get conditionHypertension;
+
+  /// No description provided for @conditionHeartDisease.
+  ///
+  /// In en, this message translates to:
+  /// **'Heart Disease'**
+  String get conditionHeartDisease;
+
+  /// No description provided for @conditionKidneyDisease.
+  ///
+  /// In en, this message translates to:
+  /// **'Kidney Disease'**
+  String get conditionKidneyDisease;
+
+  /// No description provided for @conditionAsthma.
+  ///
+  /// In en, this message translates to:
+  /// **'Asthma'**
+  String get conditionAsthma;
+
+  /// No description provided for @allergiesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Known Allergies'**
+  String get allergiesLabel;
+
+  /// No description provided for @allergiesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Penicillin, Dust, Peanuts'**
+  String get allergiesHint;
+
+  /// No description provided for @addAllergy.
+  ///
+  /// In en, this message translates to:
+  /// **'Add allergy'**
+  String get addAllergy;
+
+  /// No description provided for @bloodGroupLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood Group'**
+  String get bloodGroupLabel;
+
+  /// No description provided for @bloodGroupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select blood group'**
+  String get bloodGroupHint;
+
+  /// No description provided for @heightCmLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Height (cm)'**
+  String get heightCmLabel;
+
+  /// No description provided for @heightCmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 165'**
+  String get heightCmHint;
+
+  /// No description provided for @weightKgLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight (kg)'**
+  String get weightKgLabel;
+
+  /// No description provided for @weightKgHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 68'**
+  String get weightKgHint;
+
+  /// No description provided for @emergencyContactLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency Contact Phone'**
+  String get emergencyContactLabel;
+
+  /// No description provided for @emergencyContactHint.
+  ///
+  /// In en, this message translates to:
+  /// **'+8801XXXXXXXXX'**
+  String get emergencyContactHint;
+
+  /// No description provided for @whatsappNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp Number'**
+  String get whatsappNumberLabel;
+
+  /// No description provided for @whatsappNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'+8801XXXXXXXXX'**
+  String get whatsappNumberHint;
+
+  /// No description provided for @whatsappNumberDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency alerts and health updates will be shared via this number.'**
+  String get whatsappNumberDesc;
+
+  /// No description provided for @specialtyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Medical Specialty'**
+  String get specialtyLabel;
+
+  /// No description provided for @specialtyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Internal Medicine, Cardiology'**
+  String get specialtyHint;
+
+  /// No description provided for @specialtyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Specialty is required'**
+  String get specialtyRequired;
+
+  /// No description provided for @bmdcNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'BMDC Registration Number'**
+  String get bmdcNumberLabel;
+
+  /// No description provided for @bmdcNumberHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. A-12345'**
+  String get bmdcNumberHint;
+
+  /// No description provided for @bmdcRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'BMDC number is required'**
+  String get bmdcRequired;
+
+  /// No description provided for @cityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'City'**
+  String get cityLabel;
+
+  /// No description provided for @cityHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Dhaka'**
+  String get cityHint;
+
+  /// No description provided for @areaLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Area / Locality'**
+  String get areaLabel;
+
+  /// No description provided for @areaHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Dhanmondi'**
+  String get areaHint;
+
+  /// No description provided for @chamberAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Chamber / Hospital Address'**
+  String get chamberAddressLabel;
+
+  /// No description provided for @chamberAddressHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Room 402, Lab Aid Hospital'**
+  String get chamberAddressHint;
+
+  /// No description provided for @consultationFeeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Consultation Fee'**
+  String get consultationFeeLabel;
+
+  /// No description provided for @consultationFeeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 800 BDT'**
+  String get consultationFeeHint;
+
+  /// No description provided for @verificationStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification Status'**
+  String get verificationStatusLabel;
+
+  /// No description provided for @statusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification Pending'**
+  String get statusPending;
+
+  /// No description provided for @statusApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get statusApproved;
+
+  /// No description provided for @statusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get statusRejected;
+
+  /// No description provided for @doctorVerificationNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile will be reviewed by administrators before appearing in doctor searches.'**
+  String get doctorVerificationNote;
+
+  /// No description provided for @noInfoProvided.
+  ///
+  /// In en, this message translates to:
+  /// **'Not provided'**
+  String get noInfoProvided;
 }
 
 class _AppLocalizationsDelegate

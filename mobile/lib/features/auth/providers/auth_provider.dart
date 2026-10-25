@@ -263,6 +263,13 @@ class SessionNotifier extends Notifier<SessionState> {
     }
   }
 
+  void updateUserProfile(UserModel updatedProfile) {
+    final user = state.firebaseUser ?? _authRepository.currentUser;
+    if (user != null) {
+      _updateState(SessionState.authenticated(user, updatedProfile));
+    }
+  }
+
   Future<void> signOut() async {
     await _authRepository.signOut();
     _updateState(const SessionState.unauthenticated());

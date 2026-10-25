@@ -2,10 +2,13 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_client.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
+import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -260,6 +263,86 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  Widget _buildCompleteProfilePrompt(
+    BuildContext context,
+    UserModel profile,
+    AppLocalizations? l10n,
+    ThemeData theme,
+  ) {
+    String subtitle;
+    if (profile.role == 'guardian') {
+      subtitle = l10n?.completeProfilePromptSubtitleGuardian ??
+          'Add your WhatsApp number to receive emergency health alerts.';
+    } else if (profile.role == 'doctor') {
+      subtitle = l10n?.completeProfilePromptSubtitleDoctor ??
+          'Add your BMDC registration number and specialty for verification.';
+    } else {
+      subtitle = l10n?.completeProfilePromptSubtitlePatient ??
+          'Add your health info, blood group and emergency contact for better care.';
+    }
+
+    return Container(
+      key: const Key('home_complete_profile_card'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 24.0),
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: theme.colorScheme.tertiary.withValues(alpha: 0.35),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.assignment_ind_outlined,
+                color: theme.colorScheme.tertiary,
+                size: 24,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  l10n?.completeProfilePromptTitle ?? 'Complete your profile',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onTertiaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            subtitle,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color:
+                  theme.colorScheme.onTertiaryContainer.withValues(alpha: 0.9),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonal(
+              key: const Key('home_complete_profile_button'),
+              onPressed: () {
+                try {
+                  context.push('/profile');
+                } catch (_) {}
+              },
+              child: Text(
+                l10n?.completeProfileButton ?? 'Complete Profile',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -277,6 +360,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         user != null &&
         !isEmailVerified &&
         _isEmailPasswordUser(user);
+
+    final showProfilePrompt = session.status == SessionStatus.authenticated &&
+        session.userProfile != null &&
+        !session.userProfile!.isProfileComplete;
 
     final userName = session.userProfile?.name.isNotEmpty == true
         ? session.userProfile!.name
@@ -304,6 +391,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         actions: [
           IconButton(
+            key: const Key('home_appbar_profile_button'),
+            tooltip: l10n?.profileTitle ?? 'Profile',
+            icon: const Icon(Icons.person_outline_rounded),
+            onPressed: () {
+              try {
+                context.push('/profile');
+              } catch (_) {}
+            },
+          ),
+
+          IconButton(
             key: const Key('home_appbar_sign_out_button'),
             tooltip: signOutText,
             icon: const Icon(Icons.logout_rounded),
@@ -319,24 +417,29 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 24.0, vertical: 32.0),
                   child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.favorite_rounded,
-                  size: 64,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  welcomeText,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (showProfilePrompt)
+                        _buildCompleteProfilePrompt(
+                            context, session.userProfile!, l10n, theme),
+                      Icon(
+                        Icons.favorite_rounded,
+                        size: 64,
+                        color: theme.colorScheme.primary,
+                      ),
+                      const SizedBox(height: 24),
+                      Text(
+                        welcomeText,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                      ),
+
                 if (roleText != null) ...[
                   const SizedBox(height: 6),
                   Container(

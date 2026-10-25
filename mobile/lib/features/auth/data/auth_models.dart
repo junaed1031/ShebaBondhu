@@ -43,6 +43,27 @@ class UserModel {
   final bool isActive;
   final String? verificationStatus;
 
+  // Patient-only fields
+  final List<String>? conditions;
+  final List<String>? allergies;
+  final String? bloodGroup;
+  final double? heightCm;
+  final double? weightKg;
+  final String? emergencyContact;
+
+  // Guardian-only fields
+  final String? whatsappNumber;
+
+  // Doctor-only fields
+  final String? specialty;
+  final String? bmdcNumber;
+  final String? city;
+  final String? area;
+  final String? chamberAddress;
+  final String? consultationFee;
+  final String? verifiedAt;
+  final String? verifiedBy;
+
   const UserModel({
     required this.uid,
     this.email,
@@ -58,7 +79,40 @@ class UserModel {
     this.updatedAt,
     this.isActive = true,
     this.verificationStatus,
+    this.conditions,
+    this.allergies,
+    this.bloodGroup,
+    this.heightCm,
+    this.weightKg,
+    this.emergencyContact,
+    this.whatsappNumber,
+    this.specialty,
+    this.bmdcNumber,
+    this.city,
+    this.area,
+    this.chamberAddress,
+    this.consultationFee,
+    this.verifiedAt,
+    this.verifiedBy,
   });
+
+  bool get isProfileComplete {
+    switch (role) {
+      case 'patient':
+        return (bloodGroup != null && bloodGroup!.trim().isNotEmpty) ||
+            (emergencyContact != null && emergencyContact!.trim().isNotEmpty) ||
+            (conditions != null && conditions!.isNotEmpty);
+      case 'guardian':
+        return whatsappNumber != null && whatsappNumber!.trim().isNotEmpty;
+      case 'doctor':
+        return bmdcNumber != null &&
+            bmdcNumber!.trim().isNotEmpty &&
+            specialty != null &&
+            specialty!.trim().isNotEmpty;
+      default:
+        return true;
+    }
+  }
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
@@ -76,6 +130,25 @@ class UserModel {
       updatedAt: json['updated_at']?.toString(),
       isActive: json['is_active'] as bool? ?? true,
       verificationStatus: json['verification_status'] as String?,
+      conditions: (json['conditions'] as List<dynamic>?)
+          ?.map((e) => e.toString())
+          .toList(),
+      allergies: (json['allergies'] as List<dynamic>?)
+          ?.map((e) => e.toString())
+          .toList(),
+      bloodGroup: json['blood_group'] as String?,
+      heightCm: (json['height_cm'] as num?)?.toDouble(),
+      weightKg: (json['weight_kg'] as num?)?.toDouble(),
+      emergencyContact: json['emergency_contact'] as String?,
+      whatsappNumber: json['whatsapp_number'] as String?,
+      specialty: json['specialty'] as String?,
+      bmdcNumber: json['bmdc_number'] as String?,
+      city: json['city'] as String?,
+      area: json['area'] as String?,
+      chamberAddress: json['chamber_address'] as String?,
+      consultationFee: json['consultation_fee'] as String?,
+      verifiedAt: json['verified_at']?.toString(),
+      verifiedBy: json['verified_by'] as String?,
     );
   }
 
@@ -95,6 +168,21 @@ class UserModel {
       'updated_at': updatedAt,
       'is_active': isActive,
       'verification_status': verificationStatus,
+      if (conditions != null) 'conditions': conditions,
+      if (allergies != null) 'allergies': allergies,
+      if (bloodGroup != null) 'blood_group': bloodGroup,
+      if (heightCm != null) 'height_cm': heightCm,
+      if (weightKg != null) 'weight_kg': weightKg,
+      if (emergencyContact != null) 'emergency_contact': emergencyContact,
+      if (whatsappNumber != null) 'whatsapp_number': whatsappNumber,
+      if (specialty != null) 'specialty': specialty,
+      if (bmdcNumber != null) 'bmdc_number': bmdcNumber,
+      if (city != null) 'city': city,
+      if (area != null) 'area': area,
+      if (chamberAddress != null) 'chamber_address': chamberAddress,
+      if (consultationFee != null) 'consultation_fee': consultationFee,
+      if (verifiedAt != null) 'verified_at': verifiedAt,
+      if (verifiedBy != null) 'verified_by': verifiedBy,
     };
   }
 
@@ -113,6 +201,21 @@ class UserModel {
     String? updatedAt,
     bool? isActive,
     String? verificationStatus,
+    List<String>? conditions,
+    List<String>? allergies,
+    String? bloodGroup,
+    double? heightCm,
+    double? weightKg,
+    String? emergencyContact,
+    String? whatsappNumber,
+    String? specialty,
+    String? bmdcNumber,
+    String? city,
+    String? area,
+    String? chamberAddress,
+    String? consultationFee,
+    String? verifiedAt,
+    String? verifiedBy,
   }) {
     return UserModel(
       uid: uid ?? this.uid,
@@ -129,6 +232,22 @@ class UserModel {
       updatedAt: updatedAt ?? this.updatedAt,
       isActive: isActive ?? this.isActive,
       verificationStatus: verificationStatus ?? this.verificationStatus,
+      conditions: conditions ?? this.conditions,
+      allergies: allergies ?? this.allergies,
+      bloodGroup: bloodGroup ?? this.bloodGroup,
+      heightCm: heightCm ?? this.heightCm,
+      weightKg: weightKg ?? this.weightKg,
+      emergencyContact: emergencyContact ?? this.emergencyContact,
+      whatsappNumber: whatsappNumber ?? this.whatsappNumber,
+      specialty: specialty ?? this.specialty,
+      bmdcNumber: bmdcNumber ?? this.bmdcNumber,
+      city: city ?? this.city,
+      area: area ?? this.area,
+      chamberAddress: chamberAddress ?? this.chamberAddress,
+      consultationFee: consultationFee ?? this.consultationFee,
+      verifiedAt: verifiedAt ?? this.verifiedAt,
+      verifiedBy: verifiedBy ?? this.verifiedBy,
     );
   }
 }
+

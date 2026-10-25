@@ -313,4 +313,196 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get emailNotVerifiedYet =>
       'ইমেইল এখনও ভেরিফাই করা হয়নি। অনুগ্রহ করে ইনবক্স চেক করে লিঙ্কে ক্লিক করুন অথবা পুনরায় পাঠান।';
+
+  @override
+  String get registerStep2Title => 'প্রোফাইল সম্পূর্ণ করুন';
+
+  @override
+  String get registerStep2SubtitlePatient =>
+      'ধাপ ২ এর ২: স্বাস্থ্য তথ্য (ঐচ্ছিক)';
+
+  @override
+  String get registerStep2SubtitleGuardian => 'ধাপ ২ এর ২: অভিভাবকের তথ্য';
+
+  @override
+  String get registerStep2SubtitleDoctor => 'ধাপ ২ এর ২: চিকিৎসকের তথ্য';
+
+  @override
+  String get skipForNow => 'এখনই নয়, পরে করব';
+
+  @override
+  String get saveAndContinue => 'সংরক্ষণ করুন ও এগিয়ে যান';
+
+  @override
+  String get saveChanges => 'পরিবর্তন সংরক্ষণ করুন';
+
+  @override
+  String get profileSaved => 'প্রোফাইল সফলভাবে আপডেট হয়েছে';
+
+  @override
+  String get completeProfilePromptTitle => 'আপনার প্রোফাইল সম্পন্ন করুন';
+
+  @override
+  String get completeProfilePromptSubtitlePatient =>
+      'জরুরি স্বাস্থ্যসেবার সুবিধার্থে রক্তের গ্রুপ, শারীরিক অবস্থা ও জরুরি যোগাযোগ নম্বর যোগ করুন।';
+
+  @override
+  String get completeProfilePromptSubtitleGuardian =>
+      'জরুরি সতর্কবার্তা পেতে আপনার হোয়াটসঅ্যাপ নম্বর যুক্ত করুন।';
+
+  @override
+  String get completeProfilePromptSubtitleDoctor =>
+      'যাচাইকরণের জন্য আপনার বিএমডিসি নিবন্ধন নম্বর ও বিশেষত্ব প্রদান করুন।';
+
+  @override
+  String get completeProfileButton => 'প্রোফাইল পূরণ করুন';
+
+  @override
+  String get profileTitle => 'আমার প্রোফাইল';
+
+  @override
+  String get editProfile => 'প্রোফাইল সম্পাদনা';
+
+  @override
+  String get viewProfile => 'প্রোফাইলের বিবরণ';
+
+  @override
+  String get personalInfo => 'ব্যক্তিগত তথ্য';
+
+  @override
+  String get healthInfo => 'স্বাস্থ্য তথ্য';
+
+  @override
+  String get contactInfo => 'যোগাযোগের তথ্য';
+
+  @override
+  String get professionalInfo => 'পেশাগত তথ্য';
+
+  @override
+  String get conditionsLabel => 'বিদ্যমান শারীরিক অবস্থা / রোগ';
+
+  @override
+  String get conditionsHint => 'রোগ বা সমস্যা নির্বাচন করুন';
+
+  @override
+  String get addCondition => 'রোগ যোগ করুন';
+
+  @override
+  String get conditionDiabetes => 'ডায়াবেটিস';
+
+  @override
+  String get conditionHypertension => 'উচ্চ রক্তচাপ';
+
+  @override
+  String get conditionHeartDisease => 'হৃদরোগ';
+
+  @override
+  String get conditionKidneyDisease => 'কিডনি রোগ';
+
+  @override
+  String get conditionAsthma => 'হাঁপানি / শ্বাসকষ্ট';
+
+  @override
+  String get allergiesLabel => 'অ্যালার্জি';
+
+  @override
+  String get allergiesHint => 'যেমন: পেনিসিলিন, ধুলোবালি';
+
+  @override
+  String get addAllergy => 'অ্যালার্জি যোগ করুন';
+
+  @override
+  String get bloodGroupLabel => 'রক্তের গ্রুপ';
+
+  @override
+  String get bloodGroupHint => 'রক্তের গ্রুপ নির্বাচন করুন';
+
+  @override
+  String get heightCmLabel => 'উচ্চতা (সেমি)';
+
+  @override
+  String get heightCmHint => 'যেমন: ১৬৫';
+
+  @override
+  String get weightKgLabel => 'ওজন (কেজি)';
+
+  @override
+  String get weightKgHint => 'যেমন: ৬৮';
+
+  @override
+  String get emergencyContactLabel => 'জরুরি যোগাযোগ ফোন নম্বর';
+
+  @override
+  String get emergencyContactHint => '+৮৮০১XXXXXXXXX';
+
+  @override
+  String get whatsappNumberLabel => 'হোয়াটসঅ্যাপ নম্বর';
+
+  @override
+  String get whatsappNumberHint => '+৮৮০১XXXXXXXXX';
+
+  @override
+  String get whatsappNumberDesc =>
+      'জরুরি সতর্কতা এবং স্বাস্থ্য তথ্য এই নম্বরে পাঠানো হবে।';
+
+  @override
+  String get specialtyLabel => 'বিশেষত্ব / বিশেষজ্ঞতা';
+
+  @override
+  String get specialtyHint => 'যেমন: মেডিসিন, হৃদরোগ বিশেষজ্ঞ';
+
+  @override
+  String get specialtyRequired => 'বিশেষত্ব নির্বাচন আবশ্যক';
+
+  @override
+  String get bmdcNumberLabel => 'বিএমডিসি নিবন্ধন নম্বর';
+
+  @override
+  String get bmdcNumberHint => 'যেমন: A-১২৩৪৫';
+
+  @override
+  String get bmdcRequired => 'বিএমডিসি নম্বর আবশ্যক';
+
+  @override
+  String get cityLabel => 'শহর';
+
+  @override
+  String get cityHint => 'যেমন: ঢাকা';
+
+  @override
+  String get areaLabel => 'এলাকা';
+
+  @override
+  String get areaHint => 'যেমন: ধানমন্ডি';
+
+  @override
+  String get chamberAddressLabel => 'চেম্বার / হাসপাতালের ঠিকানা';
+
+  @override
+  String get chamberAddressHint => 'যেমন: রুম ৪০২, ল্যাব এইড হাসপাতাল';
+
+  @override
+  String get consultationFeeLabel => 'পরামর্শ ফি';
+
+  @override
+  String get consultationFeeHint => 'যেমন: ৮০০ টাকা';
+
+  @override
+  String get verificationStatusLabel => 'যাচাইকরণের অবস্থা';
+
+  @override
+  String get statusPending => 'যাচাইকরণ প্রক্রিয়াধীন';
+
+  @override
+  String get statusApproved => 'অনুমোদিত';
+
+  @override
+  String get statusRejected => 'প্রত্যাখ্যাত';
+
+  @override
+  String get doctorVerificationNote =>
+      'রোগীদের অনুসন্ধানে প্রদর্শিত হওয়ার আগে আপনার প্রোফাইলটি যাচাই করা হবে।';
+
+  @override
+  String get noInfoProvided => 'প্রদান করা হয়নি';
 }

@@ -313,4 +313,196 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get emailNotVerifiedYet =>
       'Email is not verified yet. Please click the link sent to your email, or tap Resend.';
+
+  @override
+  String get registerStep2Title => 'Complete Your Profile';
+
+  @override
+  String get registerStep2SubtitlePatient =>
+      'Step 2 of 2: Health Profile (Optional)';
+
+  @override
+  String get registerStep2SubtitleGuardian => 'Step 2 of 2: Guardian Details';
+
+  @override
+  String get registerStep2SubtitleDoctor => 'Step 2 of 2: Doctor Information';
+
+  @override
+  String get skipForNow => 'Skip for now';
+
+  @override
+  String get saveAndContinue => 'Save & Continue';
+
+  @override
+  String get saveChanges => 'Save Changes';
+
+  @override
+  String get profileSaved => 'Profile updated successfully';
+
+  @override
+  String get completeProfilePromptTitle => 'Complete your profile';
+
+  @override
+  String get completeProfilePromptSubtitlePatient =>
+      'Add your health info, blood group and emergency contact for better care.';
+
+  @override
+  String get completeProfilePromptSubtitleGuardian =>
+      'Add your WhatsApp number to receive emergency health alerts.';
+
+  @override
+  String get completeProfilePromptSubtitleDoctor =>
+      'Add your BMDC registration number and specialty for verification.';
+
+  @override
+  String get completeProfileButton => 'Complete Profile';
+
+  @override
+  String get profileTitle => 'My Profile';
+
+  @override
+  String get editProfile => 'Edit Profile';
+
+  @override
+  String get viewProfile => 'Profile Details';
+
+  @override
+  String get personalInfo => 'Personal Information';
+
+  @override
+  String get healthInfo => 'Health Information';
+
+  @override
+  String get contactInfo => 'Contact Information';
+
+  @override
+  String get professionalInfo => 'Professional Information';
+
+  @override
+  String get conditionsLabel => 'Existing Health Conditions';
+
+  @override
+  String get conditionsHint => 'Select or enter health conditions';
+
+  @override
+  String get addCondition => 'Add condition';
+
+  @override
+  String get conditionDiabetes => 'Diabetes';
+
+  @override
+  String get conditionHypertension => 'Hypertension (High BP)';
+
+  @override
+  String get conditionHeartDisease => 'Heart Disease';
+
+  @override
+  String get conditionKidneyDisease => 'Kidney Disease';
+
+  @override
+  String get conditionAsthma => 'Asthma';
+
+  @override
+  String get allergiesLabel => 'Known Allergies';
+
+  @override
+  String get allergiesHint => 'e.g. Penicillin, Dust, Peanuts';
+
+  @override
+  String get addAllergy => 'Add allergy';
+
+  @override
+  String get bloodGroupLabel => 'Blood Group';
+
+  @override
+  String get bloodGroupHint => 'Select blood group';
+
+  @override
+  String get heightCmLabel => 'Height (cm)';
+
+  @override
+  String get heightCmHint => 'e.g. 165';
+
+  @override
+  String get weightKgLabel => 'Weight (kg)';
+
+  @override
+  String get weightKgHint => 'e.g. 68';
+
+  @override
+  String get emergencyContactLabel => 'Emergency Contact Phone';
+
+  @override
+  String get emergencyContactHint => '+8801XXXXXXXXX';
+
+  @override
+  String get whatsappNumberLabel => 'WhatsApp Number';
+
+  @override
+  String get whatsappNumberHint => '+8801XXXXXXXXX';
+
+  @override
+  String get whatsappNumberDesc =>
+      'Emergency alerts and health updates will be shared via this number.';
+
+  @override
+  String get specialtyLabel => 'Medical Specialty';
+
+  @override
+  String get specialtyHint => 'e.g. Internal Medicine, Cardiology';
+
+  @override
+  String get specialtyRequired => 'Specialty is required';
+
+  @override
+  String get bmdcNumberLabel => 'BMDC Registration Number';
+
+  @override
+  String get bmdcNumberHint => 'e.g. A-12345';
+
+  @override
+  String get bmdcRequired => 'BMDC number is required';
+
+  @override
+  String get cityLabel => 'City';
+
+  @override
+  String get cityHint => 'e.g. Dhaka';
+
+  @override
+  String get areaLabel => 'Area / Locality';
+
+  @override
+  String get areaHint => 'e.g. Dhanmondi';
+
+  @override
+  String get chamberAddressLabel => 'Chamber / Hospital Address';
+
+  @override
+  String get chamberAddressHint => 'e.g. Room 402, Lab Aid Hospital';
+
+  @override
+  String get consultationFeeLabel => 'Consultation Fee';
+
+  @override
+  String get consultationFeeHint => 'e.g. 800 BDT';
+
+  @override
+  String get verificationStatusLabel => 'Verification Status';
+
+  @override
+  String get statusPending => 'Verification Pending';
+
+  @override
+  String get statusApproved => 'Approved';
+
+  @override
+  String get statusRejected => 'Rejected';
+
+  @override
+  String get doctorVerificationNote =>
+      'Your profile will be reviewed by administrators before appearing in doctor searches.';
+
+  @override
+  String get noInfoProvided => 'Not provided';
 }

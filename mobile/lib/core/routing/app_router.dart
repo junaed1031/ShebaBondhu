@@ -5,8 +5,10 @@ import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/auth/screens/consent_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/login_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/register_step1_screen.dart';
+import 'package:sheba_bondhu/features/auth/screens/register_step2_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/verify_email_screen.dart';
 import 'package:sheba_bondhu/features/home/home_screen.dart';
+import 'package:sheba_bondhu/features/profile/screens/profile_screen.dart';
 
 class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
@@ -50,7 +52,10 @@ class RouterNotifier extends ChangeNotifier {
         if (!session.isEmailVerified) {
           return isVerifyingEmail ? null : '/verify-email';
         }
-        if (isLoggingIn || isRegistering || isConsenting || isVerifyingEmail || location == '/') {
+        if (isConsenting) {
+          return '/register-step2';
+        }
+        if (isLoggingIn || isRegistering || isVerifyingEmail || location == '/') {
           return '/home';
         }
         return null;
@@ -98,6 +103,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const RegisterStep1Screen(),
       ),
       GoRoute(
+        path: '/register-step2',
+        name: 'register-step2',
+        builder: (context, state) => const RegisterStep2Screen(),
+      ),
+      GoRoute(
+        path: '/profile',
+        name: 'profile',
+        builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
         path: '/consent',
         name: 'consent',
         builder: (context, state) => const ConsentScreen(),
@@ -110,6 +125,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
 
 // Backward compatibility accessor
 GoRouter get appRouter => GoRouter(
