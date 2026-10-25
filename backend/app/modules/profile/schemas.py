@@ -51,3 +51,48 @@ class ConsentRequest(BaseModel):
 class ConsentResponse(BaseModel):
     consent_given: bool
     consent_given_at: datetime | str | None = None
+
+
+VALID_BLOOD_GROUPS: set[str] = {"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"}
+
+COMMON_ALLOWED_FIELDS: set[str] = {"name", "language", "phone"}
+
+ROLE_ALLOWED_FIELDS: dict[str, set[str]] = {
+    "patient": COMMON_ALLOWED_FIELDS
+    | {
+        "conditions",
+        "allergies",
+        "blood_group",
+        "height_cm",
+        "weight_kg",
+        "emergency_contact",
+    },
+    "guardian": COMMON_ALLOWED_FIELDS
+    | {
+        "whatsapp_number",
+    },
+    "doctor": COMMON_ALLOWED_FIELDS
+    | {
+        "specialty",
+        "bmdc_number",
+        "city",
+        "area",
+        "chamber_address",
+        "consultation_fee",
+    },
+}
+
+FORBIDDEN_FIELDS: set[str] = {
+    "role",
+    "uid",
+    "email",
+    "verification_status",
+    "consent_given",
+    "consent_given_at",
+    "created_at",
+    "updated_at",
+    "is_active",
+    "verified_at",
+    "verified_by",
+}
+
