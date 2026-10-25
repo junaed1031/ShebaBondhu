@@ -8,7 +8,10 @@ from fastapi import FastAPI, Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
 from app.core.errors import register_error_handlers
+from app.modules.auth.router import router as auth_router
 from app.modules.health.router import router as health_router
+from app.modules.notification.router import router as notification_router
+from app.modules.profile.router import router as profile_router
 
 request_id_ctx: contextvars.ContextVar[str] = contextvars.ContextVar(
     "request_id", default=""
@@ -83,6 +86,17 @@ class RequestLoggingMiddleware(BaseHTTPMiddleware):
             request_id_ctx.reset(token)
 
 
+from contextlib import asynccontextmanager
+from app.core.firebase import initialize_firebase
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan context for startup and shutdown events."""
+    initialize_firebase()
+    yield
+
+
 def create_app() -> FastAPI:
     """FastAPI application factory."""
     application = FastAPI(
@@ -90,6 +104,7 @@ def create_app() -> FastAPI:
         version="1.0.0",
         docs_url="/docs",
         redoc_url="/redoc",
+        lifespan=lifespan,
     )
 
     # Middleware
@@ -100,6 +115,9 @@ def create_app() -> FastAPI:
 
     # Routers
     application.include_router(health_router)
+    application.include_router(auth_router)
+    application.include_router(profile_router)
+    application.include_router(notification_router)
 
     return application
 

@@ -7,13 +7,13 @@ from app.core.security import UserRepository, set_user_repository
 
 
 def test_missing_token_returns_401(client: TestClient) -> None:
-    """Unauthenticated requests without Authorization header must return 401 AUTH_ERROR."""
+    """Unauthenticated requests without Authorization header must return 401 AUTH_REQUIRED."""
     response = client.get("/test-auth/me")
     assert response.status_code == 401
 
     data = response.json()
     assert "error" in data
-    assert data["error"]["code"] == "AUTH_ERROR"
+    assert data["error"]["code"] == "AUTH_REQUIRED"
     assert "request_id" in data["error"]
     assert data["error"]["request_id"] == response.headers.get("X-Request-ID")
 
@@ -94,3 +94,38 @@ def test_wrong_role_returns_403(client: TestClient) -> None:
             assert data["error"]["request_id"] == response.headers.get("X-Request-ID")
     finally:
         set_user_repository(None)
+
+
+def test_openapi_security_scheme_and_route_locks(client: TestClient) -> None:
+    """
+    Verify /openapi.json contains a bearer security scheme,
+    /me is marked as secured, and /health is not.
+    """
+    response = client.get("/openapi.json")
+    assert response.status_code == 200
+
+    schema = response.json()
+
+    # 1. Bearer security scheme in components.securitySchemes
+    security_schemes = schema.get("components", {}).get("securitySchemes", {})
+    bearer_schemes = [
+        scheme_info
+        for scheme_info in security_schemes.values()
+        if scheme_info.get("type") == "http" and scheme_info.get("scheme") == "bearer"
+    ]
+    assert len(bearer_schemes) >= 1, "Expected bearer security scheme in components.securitySchemes"
+
+    paths = schema.get("paths", {})
+
+    # 2. /me is marked as secured
+    assert "/me" in paths, "Expected /me path in OpenAPI schema"
+    me_get = paths["/me"].get("get", {})
+    assert "security" in me_get, "Expected /me operation to define security requirements"
+    assert len(me_get["security"]) > 0, "Expected /me security requirements to be non-empty"
+
+    # 3. /health is not marked as secured
+    assert "/health" in paths, "Expected /health path in OpenAPI schema"
+    health_get = paths["/health"].get("get", {})
+    assert "security" not in health_get or len(health_get["security"]) == 0, (
+        "Expected /health operation to not have security requirements"
+    )

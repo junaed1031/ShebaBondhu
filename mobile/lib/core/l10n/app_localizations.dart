@@ -115,6 +115,504 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check backend'**
   String get checkBackend;
+
+  /// No description provided for @digitalHealthAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Digital Health Assistant'**
+  String get digitalHealthAssistant;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// No description provided for @continueButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueButton;
+
+  /// No description provided for @loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait...'**
+  String get loading;
+
+  /// No description provided for @errorOccurred.
+  ///
+  /// In en, this message translates to:
+  /// **'An error occurred'**
+  String get errorOccurred;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to ShebaBondhu'**
+  String get loginTitle;
+
+  /// No description provided for @loginSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Care and medicine tracking for your family'**
+  String get loginSubtitle;
+
+  /// No description provided for @emailLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get emailLabel;
+
+  /// No description provided for @emailHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email address'**
+  String get emailHint;
+
+  /// No description provided for @emailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Email is required'**
+  String get emailRequired;
+
+  /// No description provided for @emailInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email address'**
+  String get emailInvalid;
+
+  /// No description provided for @passwordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get passwordLabel;
+
+  /// No description provided for @passwordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get passwordHint;
+
+  /// No description provided for @passwordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Password is required'**
+  String get passwordRequired;
+
+  /// No description provided for @passwordMinLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 6 characters'**
+  String get passwordMinLength;
+
+  /// No description provided for @signInButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInButton;
+
+  /// No description provided for @signUpButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get signUpButton;
+
+  /// No description provided for @dontHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have an account? Sign up'**
+  String get dontHaveAccount;
+
+  /// No description provided for @alreadyHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get alreadyHaveAccount;
+
+  /// No description provided for @orDivider.
+  ///
+  /// In en, this message translates to:
+  /// **'OR'**
+  String get orDivider;
+
+  /// No description provided for @continueWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// No description provided for @authFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication failed. Please check your credentials.'**
+  String get authFailed;
+
+  /// No description provided for @emailAlreadyInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'This email address is already in use. Please sign in instead.'**
+  String get emailAlreadyInUse;
+
+  /// No description provided for @invalidCredential.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid email or password. Please verify and try again.'**
+  String get invalidCredential;
+
+  /// No description provided for @wrongPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong password. Please try again.'**
+  String get wrongPassword;
+
+  /// No description provided for @userNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No user found with this email. Please create an account.'**
+  String get userNotFound;
+
+  /// No description provided for @weakPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password is too weak. Please use at least 6 characters.'**
+  String get weakPassword;
+
+  /// No description provided for @networkRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Network connection error. Please check your internet connection.'**
+  String get networkRequestFailed;
+
+  /// No description provided for @googleSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in failed. Please try again.'**
+  String get googleSignInFailed;
+
+  /// No description provided for @googleSignInCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in was cancelled.'**
+  String get googleSignInCancelled;
+
+  /// No description provided for @cannotReachServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the server'**
+  String get cannotReachServer;
+
+  /// No description provided for @serverErrorDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to connect to the backend server. Please verify the server is running and retry.'**
+  String get serverErrorDetails;
+
+  /// No description provided for @registerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get registerTitle;
+
+  /// No description provided for @registerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 1 of 2: Basic Information'**
+  String get registerSubtitle;
+
+  /// No description provided for @fullNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Name'**
+  String get fullNameLabel;
+
+  /// No description provided for @fullNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name'**
+  String get fullNameHint;
+
+  /// No description provided for @nameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Name is required'**
+  String get nameRequired;
+
+  /// No description provided for @dobLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of Birth'**
+  String get dobLabel;
+
+  /// No description provided for @dobHint.
+  ///
+  /// In en, this message translates to:
+  /// **'YYYY-MM-DD'**
+  String get dobHint;
+
+  /// No description provided for @dobRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth is required'**
+  String get dobRequired;
+
+  /// No description provided for @dobMustBeInPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth must be in the past'**
+  String get dobMustBeInPast;
+
+  /// No description provided for @genderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get genderLabel;
+
+  /// No description provided for @genderMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get genderMale;
+
+  /// No description provided for @genderFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get genderFemale;
+
+  /// No description provided for @genderOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get genderOther;
+
+  /// No description provided for @genderRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select a gender'**
+  String get genderRequired;
+
+  /// No description provided for @roleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Select your role'**
+  String get roleLabel;
+
+  /// No description provided for @rolePatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient'**
+  String get rolePatient;
+
+  /// No description provided for @rolePatientDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I need care and medicine tracking'**
+  String get rolePatientDesc;
+
+  /// No description provided for @roleGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian'**
+  String get roleGuardian;
+
+  /// No description provided for @roleGuardianDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I care for an elderly family member'**
+  String get roleGuardianDesc;
+
+  /// No description provided for @roleDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor'**
+  String get roleDoctor;
+
+  /// No description provided for @roleDoctorDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'I am a registered medical practitioner'**
+  String get roleDoctorDesc;
+
+  /// No description provided for @roleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select your role'**
+  String get roleRequired;
+
+  /// No description provided for @languageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferred Language'**
+  String get languageLabel;
+
+  /// No description provided for @languageBn.
+  ///
+  /// In en, this message translates to:
+  /// **'বাংলা (Bangla)'**
+  String get languageBn;
+
+  /// No description provided for @languageEn.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get languageEn;
+
+  /// No description provided for @phoneLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Number (Optional)'**
+  String get phoneLabel;
+
+  /// No description provided for @phoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'+88017XXXXXXXX'**
+  String get phoneHint;
+
+  /// No description provided for @consentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Use & Privacy Consent'**
+  String get consentTitle;
+
+  /// No description provided for @consentSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Please review how ShebaBondhu handles and protects your health data before proceeding.'**
+  String get consentSubtitle;
+
+  /// No description provided for @consentPoint1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Data Use & Storage'**
+  String get consentPoint1Title;
+
+  /// No description provided for @consentPoint1Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'We only collect necessary health information (medicines, readings) to provide personalized dose reminders and care assistance.'**
+  String get consentPoint1Desc;
+
+  /// No description provided for @consentPoint2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'AI is Guidance, Not Diagnosis'**
+  String get consentPoint2Title;
+
+  /// No description provided for @consentPoint2Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheba AI provides helpful triage guidance and reminders. It is NOT a substitute for professional medical advice or emergency services.'**
+  String get consentPoint2Desc;
+
+  /// No description provided for @consentPoint3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Family Sharing with Permission Only'**
+  String get consentPoint3Title;
+
+  /// No description provided for @consentPoint3Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your health information and alerts are only shared with family members or guardians whom you explicitly invite or approve.'**
+  String get consentPoint3Desc;
+
+  /// No description provided for @consentCheckboxLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read, understood, and agree to the data use terms and guidelines above.'**
+  String get consentCheckboxLabel;
+
+  /// No description provided for @consentAgreeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'I Agree & Continue'**
+  String get consentAgreeButton;
+
+  /// No description provided for @consentRequiredNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'You must agree to the terms to continue using the application.'**
+  String get consentRequiredNotice;
+
+  /// No description provided for @homeGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello, {name}!'**
+  String homeGreeting(String name);
+
+  /// No description provided for @homeRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role: {role}'**
+  String homeRole(String role);
+
+  /// No description provided for @homeLoggedInNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'You are successfully signed in to ShebaBondhu.'**
+  String get homeLoggedInNotice;
+
+  /// Notice informing user that verification email was sent
+  ///
+  /// In en, this message translates to:
+  /// **'Verification email sent to {email}. Check your spam folder too.'**
+  String verificationEmailSent(String email);
+
+  /// No description provided for @verificationEmailFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to send verification email. Please try again.'**
+  String get verificationEmailFailed;
+
+  /// No description provided for @pleaseVerifyEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Please verify your email'**
+  String get pleaseVerifyEmail;
+
+  /// No description provided for @resendEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend'**
+  String get resendEmail;
+
+  /// Resend button label during cooldown countdown
+  ///
+  /// In en, this message translates to:
+  /// **'Resend ({seconds}s)'**
+  String resendEmailCountdown(String seconds);
+
+  /// No description provided for @iVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'I verified'**
+  String get iVerified;
+
+  /// No description provided for @dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismiss;
 }
 
 class _AppLocalizationsDelegate

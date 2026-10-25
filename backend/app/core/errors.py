@@ -2,6 +2,7 @@ import logging
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -55,6 +56,12 @@ class NotRegisteredError(NotFoundError):
     status_code = 404
     error_code = "NOT_REGISTERED"
     message = "User is not registered"
+
+
+class AlreadyRegisteredError(ShebaBondhuError):
+    status_code = 409
+    error_code = "ALREADY_REGISTERED"
+    message = "User document already exists"
 
 
 class ValidationError(ShebaBondhuError):
@@ -123,7 +130,7 @@ async def validation_error_handler(
             "error": {
                 "code": "VALIDATION_ERROR",
                 "message": "Request validation failed",
-                "details": {"errors": exc.errors()},
+                "details": {"errors": jsonable_encoder(exc.errors())},
                 "request_id": request_id,
             }
         },

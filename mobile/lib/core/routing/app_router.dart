@@ -1,13 +1,108 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/auth/screens/consent_screen.dart';
+import 'package:sheba_bondhu/features/auth/screens/login_screen.dart';
+import 'package:sheba_bondhu/features/auth/screens/register_step1_screen.dart';
 import 'package:sheba_bondhu/features/home/home_screen.dart';
 
-final appRouter = GoRouter(
-  initialLocation: '/',
-  routes: [
-    GoRoute(
-      path: '/',
-      name: 'home',
-      builder: (context, state) => const HomeScreen(),
-    ),
-  ],
-);
+class RouterNotifier extends ChangeNotifier {
+  final Ref _ref;
+
+  RouterNotifier(this._ref) {
+    _ref.listen<SessionState>(
+      sessionProvider,
+      (previous, next) => notifyListeners(),
+    );
+  }
+
+  String? redirect(BuildContext context, GoRouterState state) {
+    final session = _ref.read(sessionProvider);
+    final location = state.matchedLocation;
+
+    final isLoggingIn = location == '/login';
+    final isRegistering = location == '/register';
+    final isConsenting = location == '/consent';
+
+    switch (session.status) {
+      case SessionStatus.initial:
+        return null;
+
+      case SessionStatus.unauthenticated:
+        return isLoggingIn ? null : '/login';
+
+      case SessionStatus.unregistered:
+        return isRegistering ? null : '/register';
+
+      case SessionStatus.consentMissing:
+        return isConsenting ? null : '/consent';
+
+      case SessionStatus.authenticated:
+        if (isLoggingIn || isRegistering || isConsenting || location == '/') {
+          return '/home';
+        }
+        return null;
+
+      case SessionStatus.loading:
+        return null;
+
+      case SessionStatus.serverError:
+        // Always redirect to /login where the full-screen retry view is displayed
+        return isLoggingIn ? null : '/login';
+    }
+  }
+}
+
+final routerNotifierProvider = Provider<RouterNotifier>((ref) {
+  return RouterNotifier(ref);
+});
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final notifier = ref.watch(routerNotifierProvider);
+
+  return GoRouter(
+    initialLocation: '/login',
+    refreshListenable: notifier,
+    redirect: notifier.redirect,
+    routes: [
+      GoRoute(
+        path: '/',
+        name: 'root',
+        redirect: (context, state) => '/home',
+      ),
+      GoRoute(
+        path: '/home',
+        name: 'home',
+        builder: (context, state) => const HomeScreen(),
+      ),
+      GoRoute(
+        path: '/login',
+        name: 'login',
+        builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/register',
+        name: 'register',
+        builder: (context, state) => const RegisterStep1Screen(),
+      ),
+      GoRoute(
+        path: '/consent',
+        name: 'consent',
+        builder: (context, state) => const ConsentScreen(),
+      ),
+    ],
+  );
+});
+
+// Backward compatibility accessor
+GoRouter get appRouter => GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          name: 'home',
+          builder: (context, state) => const HomeScreen(),
+        ),
+      ],
+    );
