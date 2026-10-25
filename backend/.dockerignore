@@ -1,0 +1,29 @@
+# Secrets and credentials
+.env
+*.env
+serviceAccountKey.json
+*serviceAccount*.json
+
+# Virtual environments
+.venv
+venv/
+ENV/
+
+# Tests and testing artifacts
+tests/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Version control and config
+.git
+.gitignore
+
+# Operating system files
+.DS_Store
+Thumbs.db

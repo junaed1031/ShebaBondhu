@@ -11,5 +11,139 @@
   "checkBackend": "Check backend",
   "@checkBackend": {
     "description": "Button text to check backend health status"
-  }
+  },
+  "digitalHealthAssistant": "Digital Health Assistant",
+  "signOut": "Sign out",
+  "cancel": "Cancel",
+  "confirm": "Confirm",
+  "continueButton": "Continue",
+  "loading": "Please wait...",
+  "errorOccurred": "An error occurred",
+  "retry": "Retry",
+
+  "loginTitle": "Sign in to ShebaBondhu",
+  "loginSubtitle": "Care and medicine tracking for your family",
+  "emailLabel": "Email",
+  "emailHint": "Enter your email address",
+  "emailRequired": "Email is required",
+  "emailInvalid": "Please enter a valid email address",
+  "passwordLabel": "Password",
+  "passwordHint": "Enter your password",
+  "passwordRequired": "Password is required",
+  "passwordMinLength": "Password must be at least 6 characters",
+  "confirmPasswordLabel": "Confirm password",
+  "confirmPasswordHint": "Re-enter your password",
+  "confirmPasswordRequired": "Please confirm your password",
+  "passwordsDoNotMatch": "Passwords do not match",
+  "signInButton": "Sign in",
+  "signUpButton": "Create account",
+  "dontHaveAccount": "Don't have an account? Sign up",
+  "alreadyHaveAccount": "Already have an account? Sign in",
+  "orDivider": "OR",
+  "continueWithGoogle": "Continue with Google",
+  "authFailed": "Authentication failed. Please check your credentials.",
+
+  "emailAlreadyInUse": "This email address is already in use. Please sign in instead.",
+  "invalidCredential": "Invalid email or password. Please verify and try again.",
+  "wrongPassword": "Wrong password. Please try again.",
+  "userNotFound": "No user found with this email. Please create an account.",
+  "weakPassword": "Password is too weak. Please use at least 6 characters.",
+  "networkRequestFailed": "Network connection error. Please check your internet connection.",
+  "googleSignInFailed": "Google sign-in failed. Please try again.",
+  "googleSignInCancelled": "Google sign-in was cancelled.",
+  "cannotReachServer": "Cannot reach the server",
+  "serverErrorDetails": "Unable to connect to the backend server. Please verify the server is running and retry.",
+
+  "registerTitle": "Create your account",
+  "registerSubtitle": "Step 1 of 2: Basic Information",
+  "fullNameLabel": "Full Name",
+  "fullNameHint": "Enter your full name",
+  "nameRequired": "Name is required",
+  "dobLabel": "Date of Birth",
+  "dobHint": "YYYY-MM-DD",
+  "dobRequired": "Date of birth is required",
+  "dobMustBeInPast": "Date of birth must be in the past",
+  "genderLabel": "Gender",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "genderOther": "Other",
+  "genderRequired": "Please select a gender",
+  "roleLabel": "Select your role",
+  "rolePatient": "Patient",
+  "rolePatientDesc": "I need care and medicine tracking",
+  "roleGuardian": "Guardian",
+  "roleGuardianDesc": "I care for an elderly family member",
+  "roleDoctor": "Doctor",
+  "roleDoctorDesc": "I am a registered medical practitioner",
+  "roleRequired": "Please select your role",
+  "languageLabel": "Preferred Language",
+  "languageBn": "বাংলা (Bangla)",
+  "languageEn": "English",
+  "phoneLabel": "Phone Number (Optional)",
+  "phoneHint": "+88017XXXXXXXX",
+
+  "consentTitle": "Data Use & Privacy Consent",
+  "consentSubtitle": "Please review how ShebaBondhu handles and protects your health data before proceeding.",
+  "consentPoint1Title": "Data Use & Storage",
+  "consentPoint1Desc": "We only collect necessary health information (medicines, readings) to provide personalized dose reminders and care assistance.",
+  "consentPoint2Title": "AI is Guidance, Not Diagnosis",
+  "consentPoint2Desc": "Sheba AI provides helpful triage guidance and reminders. It is NOT a substitute for professional medical advice or emergency services.",
+  "consentPoint3Title": "Family Sharing with Permission Only",
+  "consentPoint3Desc": "Your health information and alerts are only shared with family members or guardians whom you explicitly invite or approve.",
+  "consentCheckboxLabel": "I have read, understood, and agree to the data use terms and guidelines above.",
+  "consentAgreeButton": "I Agree & Continue",
+  "consentRequiredNotice": "You must agree to the terms to continue using the application.",
+
+  "homeGreeting": "Hello, {name}!",
+  "@homeGreeting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRole": "Role: {role}",
+  "@homeRole": {
+    "placeholders": {
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLoggedInNotice": "You are successfully signed in to ShebaBondhu.",
+
+  "verificationEmailSent": "Verification email sent to {email}. Check your spam folder too.",
+  "@verificationEmailSent": {
+    "description": "Notice informing user that verification email was sent",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "verificationEmailFailed": "Failed to send verification email. Please try again.",
+  "pleaseVerifyEmail": "Please verify your email",
+  "resendEmail": "Resend",
+  "resendEmailCountdown": "Resend ({seconds}s)",
+  "@resendEmailCountdown": {
+    "description": "Resend button label during cooldown countdown",
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "iVerified": "I verified",
+  "dismiss": "Dismiss",
+  "verifyEmailTitle": "Verify Your Email",
+  "verifyEmailDescription": "A verification link has been sent to {email}. Please verify your email to continue.",
+  "@verifyEmailDescription": {
+    "description": "Explanation on verify email screen",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "emailNotVerifiedYet": "Email is not verified yet. Please click the link sent to your email, or tap Resend."
 }

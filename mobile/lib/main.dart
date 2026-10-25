@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sheba_bondhu/core/config/app_config.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/routing/app_router.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
@@ -8,6 +9,7 @@ import 'package:sheba_bondhu/firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  debugPrint('API_BASE_URL: ${AppConfig.apiBaseUrl}');
 
   try {
     await Firebase.initializeApp(
@@ -24,17 +26,19 @@ void main() async {
   );
 }
 
-class ShebaBondhuApp extends StatelessWidget {
+class ShebaBondhuApp extends ConsumerWidget {
   const ShebaBondhuApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+
     return MaterialApp.router(
       title: 'ShebaBondhu',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      routerConfig: appRouter,
+      routerConfig: router,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       locale: const Locale('bn'),

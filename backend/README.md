@@ -16,6 +16,7 @@ FastAPI modular monolith backend for the ShebaBondhu digital health assistant fo
 2. Populate the environment variables in `.env`:
    - `FIREBASE_PROJECT_ID`: Your Firebase project ID
    - `GOOGLE_APPLICATION_CREDENTIALS`: Path to your `serviceAccountKey.json`
+   - `FIREBASE_WEB_API_KEY`: Firebase Web API key (from Firebase Console > Project Settings > General)
    - `APP_ENV`: `development` | `staging` | `production`
    - `CRON_SECRET`: Secret token for protecting internal cron tasks
 
@@ -67,15 +68,112 @@ Run with verbose output:
 pytest -v
 ```
 
+## Swagger UI & Test Token Authorization
+
+The OpenAPI schema defines a Bearer authentication security scheme (`HTTPBearer(auto_error=False)`), enabling the **Authorize** button in Swagger UI (`http://localhost:8000/docs`). Protected endpoints display a lock icon, while public endpoints (such as `GET /health`) do not.
+
+To obtain an ID token and authenticate in Swagger UI:
+
+1. Ensure `FIREBASE_WEB_API_KEY` is configured in `backend/.env`.
+2. Run the token generation script:
+   ```bash
+   python scripts/get_test_token.py <email> <password>
+   ```
+   Or omit arguments to be prompted:
+   ```bash
+   python scripts/get_test_token.py
+   ```
+   The script calls Firebase Auth REST API (`accounts:signInWithPassword`) and prints only the raw ID token to `stdout`.
+3. In Swagger UI (`http://localhost:8000/docs`), click **Authorize** at the top right.
+4. Paste the ID token into the `Value` field and click **Authorize**.
+5. All protected endpoints will now include the Bearer token with requests.
+
+## Deploying to Render
+
+The backend is packaged as a Docker container using `python:3.12-slim` and is pre-configured to deploy seamlessly on Render Web Services.
+
+### 1. Prerequisites
+- A Render account ([render.com](https://render.com)).
+- The ShebaBondhu Git repository pushed to GitHub or GitLab.
+- Your Firebase service account credentials JSON (`serviceAccountKey.json`).
+
+### 2. Create the Web Service on Render
+1. Log in to the [Render Dashboard](https://dashboard.render.com).
+2. Click **New +** and select **Web Service**.
+3. Connect your Git repository.
+4. Configure the service parameters:
+   - **Name:** `shebabondhu-backend` (or your chosen service name)
+   - **Region:** Nearest to your target audience (e.g., Singapore)
+   - **Branch:** `main` (or active development branch)
+   - **Root Directory:** `backend` *(Crucial: sets build context to backend/ where Dockerfile resides)*
+   - **Runtime:** `Docker`
+   - **Instance Type:** `Free` (or `Starter` $7/month for continuous uptime)
+
+### 3. Add Firebase Service Account as a Secret File
+Firebase credentials must never be committed to git. Use Render's Secret Files feature to mount the credentials inside the container:
+1. In the Web Service configuration, expand **Advanced**.
+2. Click **Add Secret File**.
+3. Set **Filename** to:
+   ```
+   serviceAccountKey.json
+   ```
+4. In the **Contents** field, paste the full JSON contents of your local `serviceAccountKey.json`.
+5. Render mounts this file inside the container at `/etc/secrets/serviceAccountKey.json`.
+
+### 4. Configure Required Environment Variables
+Under the **Environment Variables** section, add the following variables:
+
+| Variable | Description | Example / Recommended Value |
+|---|---|---|
+| `FIREBASE_PROJECT_ID` | Your Firebase Project ID | `shebabondhu-dev` |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Path to the secret file mounted by Render | `/etc/secrets/serviceAccountKey.json` |
+| `FIREBASE_WEB_API_KEY` | Firebase Web API key for Auth operations | `AIzaSy...` (from Firebase Console > Project Settings) |
+| `APP_ENV` | Application environment mode | `production` (or `staging`) |
+| `CRON_SECRET` | Secure random string for cron protection | *A strong random alphanumeric string* |
+
+> **Note on `PORT`:** Render automatically injects the `PORT` environment variable (typically `10000`) into the running container. The `Dockerfile` reads `${PORT:-8000}` and instructs `uvicorn` to bind to `0.0.0.0` on that port. You do not need to manually configure `PORT` unless overriding.
+
+### 5. Deploy & Verify
+1. Click **Create Web Service**.
+2. Wait for the Docker build to complete and the service to report `Live`.
+3. Verify the public health endpoint:
+   ```bash
+   curl https://<your-service>.onrender.com/health
+   ```
+   Expected response:
+   ```json
+   {
+     "status": "ok",
+     "version": "1.0.0",
+     "firestore": "connected",
+     "timestamp": "..."
+   }
+   ```
+4. Access interactive API documentation at:
+   - `https://<your-service>.onrender.com/docs`
+   - `https://<your-service>.onrender.com/redoc`
+
+### 6. Connect Flutter Client
+To point the Flutter mobile application to your deployed backend, run or build with `--dart-define`:
+```bash
+flutter run --dart-define=API_BASE_URL=https://<your-service>.onrender.com
+```
+
+### 7. Free Tier Notes
+- On Render's Free tier, the web service spins down after 15 minutes of inactivity.
+- The first request after spinning down (cold start) may take 50–60 seconds to respond while the container wakes up. Subsequent requests respond instantly.
+
 ## Implemented Architecture (Slice 0.1 & 0.2 Core)
 
 - **`app/main.py`**: FastAPI application entry point with request-logging middleware injecting `request_id` into every request header (`X-Request-ID`), request state, and every log line via a structured logging filter.
-- **`app/core/config.py`**: Pydantic `BaseSettings` reading environment variables (`FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `APP_ENV`, `CRON_SECRET`).
+- **`app/core/config.py`**: Pydantic `BaseSettings` reading environment variables (`FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS`, `FIREBASE_WEB_API_KEY`, `APP_ENV`, `CRON_SECRET`).
 - **`app/core/firebase.py`**: Firebase Admin SDK singleton initializer and Firestore client provider.
 - **`app/core/errors.py`**: Standardized domain exception hierarchy (`ShebaBondhuError`, `AuthenticationError`, `AuthorizationError`, `NotFoundError`, `NotRegisteredError`, `ValidationError`, `RateLimitError`, `LLMError`) with global FastAPI error handlers returning the unified error envelope.
 - **`app/core/security.py`**:
-  - `get_firebase_user`: Verifies the Bearer ID token only.
-  - `get_current_user`: Verifies token and loads the Firestore user document; raises `404 NOT_REGISTERED` (not 401) if unregistered.
-  - `require_role(*roles)`: Returns `403 FORBIDDEN` if the authenticated user lacks the required role.
+  - `bearer_scheme`: `HTTPBearer(auto_error=False)` declaring OpenAPI bearer security scheme.
+  - `get_firebase_user`: Verifies Bearer ID token; raises `401 AUTH_REQUIRED` if credentials are missing or `401 AUTH_ERROR` if invalid/expired.
+  - `get_current_user`: Depends on `get_firebase_user` and loads user doc from Firestore; raises `404 NOT_REGISTERED` if unregistered.
+  - `require_role(*roles)`: Depends on `get_current_user` and returns `403 FORBIDDEN` if the caller lacks the required role.
   - `UserRepository`: Repository for fetching user records by UID.
-- **`app/modules/health/router.py`**: Public `GET /health` endpoint reporting system status, version, Firestore connectivity, and timestamp.
+- **`app/modules/health/router.py`**: Public `GET /health` endpoint reporting system status, version, Firestore connectivity, and timestamp (no auth required).
+- **`scripts/get_test_token.py`**: CLI helper to retrieve a Firebase Auth ID token using email and password via `accounts:signInWithPassword`.

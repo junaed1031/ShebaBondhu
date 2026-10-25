@@ -1,8 +1,11 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_client.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
+import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -15,6 +18,114 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _isLoading = false;
   String? _backendStatus;
   String? _errorMessage;
+
+  bool _isBannerDismissed = false;
+  bool _isResending = false;
+  bool _isReloading = false;
+  int _resendCooldown = 0;
+  Timer? _cooldownTimer;
+
+  @override
+  void dispose() {
+    _cooldownTimer?.cancel();
+    super.dispose();
+  }
+
+  bool _isEmailPasswordUser(User? user) {
+    if (user == null) return false;
+    try {
+      final providers = user.providerData.map((p) => p.providerId).toList();
+      if (providers.contains('google.com')) return false;
+      if (providers.contains('password')) return true;
+      return user.email != null && user.email!.isNotEmpty;
+    } catch (_) {
+      return user.email != null && user.email!.isNotEmpty;
+    }
+  }
+
+  void _startCooldownTimer() {
+    _cooldownTimer?.cancel();
+    setState(() {
+      _resendCooldown = 60;
+    });
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        if (_resendCooldown > 1) {
+          _resendCooldown--;
+        } else {
+          _resendCooldown = 0;
+          timer.cancel();
+        }
+      });
+    });
+  }
+
+  Future<void> _resendVerificationEmail(User user) async {
+    if (_resendCooldown > 0 || _isResending) return;
+    setState(() {
+      _isResending = true;
+    });
+    try {
+      await user.sendEmailVerification();
+      _startCooldownTimer();
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
+        final email = user.email ?? '';
+        final message = l10n?.verificationEmailSent(email) ??
+            'Verification email sent to $email. Check your spam folder too.';
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Error resending email verification: $e');
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
+        final message = l10n?.verificationEmailFailed ??
+            'Failed to send verification email. Please try again.';
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Theme.of(context).colorScheme.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isResending = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleIVerified(User user) async {
+    setState(() {
+      _isReloading = true;
+    });
+    try {
+      await user.reload();
+    } catch (e) {
+      debugPrint('Error reloading user: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isReloading = false;
+          _isBannerDismissed = true;
+        });
+      }
+    }
+  }
 
   Future<void> _checkBackend() async {
     setState(() {
@@ -51,13 +162,139 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  Widget _buildEmailVerificationBanner(
+    BuildContext context,
+    User user,
+    AppLocalizations? l10n,
+    ThemeData theme,
+  ) {
+    final resendLabel = _resendCooldown > 0
+        ? (l10n?.resendEmailCountdown(_resendCooldown.toString()) ??
+            'Resend (${_resendCooldown}s)')
+        : (l10n?.resendEmail ?? 'Resend');
+
+    return Container(
+      key: const Key('home_email_verification_banner'),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer.withValues(alpha: 0.25),
+        border: Border(
+          bottom: BorderSide(
+            color: theme.colorScheme.error.withValues(alpha: 0.3),
+            width: 1,
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.mark_email_unread_outlined,
+                size: 20,
+                color: theme.colorScheme.error,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n?.pleaseVerifyEmail ?? 'Please verify your email',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+              IconButton(
+                key: const Key('email_banner_dismiss_button'),
+                icon: const Icon(Icons.close_rounded, size: 18),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                tooltip: l10n?.dismiss ?? 'Dismiss',
+                onPressed: () => setState(() => _isBannerDismissed = true),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              FilledButton.tonal(
+                key: const Key('email_banner_resend_button'),
+                onPressed: (_resendCooldown > 0 || _isResending)
+                    ? null
+                    : () => _resendVerificationEmail(user),
+                style: FilledButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                ),
+                child: _isResending
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(resendLabel),
+              ),
+              OutlinedButton(
+                key: const Key('email_banner_verified_button'),
+                onPressed: _isReloading ? null : () => _handleIVerified(user),
+                style: OutlinedButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                ),
+                child: _isReloading
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(l10n?.iVerified ?? 'I verified'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final session = ref.watch(sessionProvider);
+    final user = session.firebaseUser;
+    bool isEmailVerified = false;
+    try {
+      isEmailVerified = user?.emailVerified ?? false;
+    } catch (_) {
+      isEmailVerified = true;
+    }
 
-    final welcomeText = l10n?.welcome ?? 'সেবাবন্ধুতে স্বাগতম';
+    final shouldShowVerificationBanner = !_isBannerDismissed &&
+        user != null &&
+        !isEmailVerified &&
+        _isEmailPasswordUser(user);
+
+    final userName = session.userProfile?.name.isNotEmpty == true
+        ? session.userProfile!.name
+        : (user?.displayName?.isNotEmpty == true
+            ? user!.displayName!
+            : null);
+
+    final welcomeText = userName != null
+        ? (l10n?.homeGreeting(userName) ?? 'স্বাগতম, $userName!')
+        : (l10n?.welcome ?? 'সেবাবন্ধুতে স্বাগতম');
+
+    final userRole = session.userProfile?.role;
+    final roleText = userRole != null
+        ? (l10n?.homeRole(userRole) ?? 'ভূমিকা: $userRole')
+        : null;
+
     final buttonText = l10n?.checkBackend ?? 'ব্যাকএন্ড পরীক্ষা করুন';
+    final signOutText = l10n?.signOut ?? 'লগ আউট';
 
     return Scaffold(
       appBar: AppBar(
@@ -65,12 +302,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           l10n?.appName ?? 'সেবাবন্ধু',
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
+        actions: [
+          IconButton(
+            key: const Key('home_appbar_sign_out_button'),
+            tooltip: signOutText,
+            icon: const Icon(Icons.logout_rounded),
+            onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+          ),
+        ],
       ),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
-            child: Column(
+        child: Column(
+          children: [
+            if (shouldShowVerificationBanner)
+              _buildEmailVerificationBanner(context, user, l10n, theme),
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
+                  child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
@@ -87,15 +337,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
+                if (roleText != null) ...[
+                  const SizedBox(height: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      roleText,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSecondaryContainer,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 12),
                 Text(
-                  'ডিজিটাল স্বাস্থ্য সহকারী',
+                  l10n?.digitalHealthAssistant ?? 'ডিজিটাল স্বাস্থ্য সহকারী',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 36),
+                const SizedBox(height: 24),
+
+                // Sign Out Button
+                OutlinedButton.icon(
+                  key: const Key('home_sign_out_button'),
+                  onPressed: () => ref.read(sessionProvider.notifier).signOut(),
+                  icon: const Icon(Icons.logout_rounded, size: 20),
+                  label: Text(signOutText),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 12,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 28),
+
                 FilledButton.icon(
                   onPressed: _isLoading ? null : _checkBackend,
                   icon: _isLoading
@@ -195,6 +479,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
       ),
-    );
-  }
+    ],
+  ),
+),
+);
+}
 }

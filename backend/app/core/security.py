@@ -1,10 +1,15 @@
+import logging
 from typing import Any, Callable
 
-from fastapi import Depends, Request
+from fastapi import Depends
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+import firebase_admin
 from firebase_admin import auth as firebase_auth
 
 from app.core.errors import AuthenticationError, AuthorizationError, NotRegisteredError
-from app.core.firebase import get_firestore_client
+from app.core.firebase import get_firestore_client, initialize_firebase
+
+logger = logging.getLogger(__name__)
 
 
 class User:
@@ -21,77 +26,42 @@ class User:
         return f"<User uid={self.uid} role={self.role}>"
 
 
-class UserRepository:
-    """Minimal user repository for looking up users by UID."""
+from app.modules.auth.repository import (
+    UserRepository,
+    get_user_repository,
+    set_user_repository,
+)
 
-    def __init__(self, db: Any = None) -> None:
-        self._db = db
-
-    @property
-    def db(self) -> Any:
-        if self._db is None:
-            self._db = get_firestore_client()
-        return self._db
-
-    async def get_by_uid(self, uid: str) -> dict[str, Any] | None:
-        doc_ref = self.db.collection("users").document(uid)
-        doc = doc_ref.get()
-        if hasattr(doc, "__await__"):
-            doc = await doc
-        if not doc.exists:
-            return None
-        data = doc.to_dict() or {}
-        data["uid"] = doc.id
-        return data
+bearer_scheme = HTTPBearer(auto_error=False)
 
 
-_user_repository: UserRepository | None = None
-
-
-def get_user_repository() -> UserRepository:
-    """Dependency provider for UserRepository."""
-    global _user_repository
-    if _user_repository is None:
-        _user_repository = UserRepository()
-    return _user_repository
-
-
-def set_user_repository(repo: UserRepository | None) -> None:
-    """Override UserRepository (e.g. for testing)."""
-    global _user_repository
-    _user_repository = repo
-
-
-async def get_firebase_user(request: Request) -> dict[str, Any]:
+async def get_firebase_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+) -> dict[str, Any]:
     """
     Verifies Firebase ID token only. Returns decoded token.
     Used by /auth/register and endpoints where no user doc may exist yet.
     """
-    auth_header = request.headers.get("Authorization")
-    if not auth_header:
+    if credentials is None or not credentials.credentials:
         raise AuthenticationError(
-            message="Authorization header missing",
-            error_code="AUTH_ERROR",
+            message="Authorization credentials are required",
+            error_code="AUTH_REQUIRED",
         )
 
-    parts = auth_header.split(" ")
-    if len(parts) != 2 or parts[0].lower() != "bearer":
-        raise AuthenticationError(
-            message="Invalid authorization header format. Expected 'Bearer <token>'",
-            error_code="AUTH_ERROR",
-        )
-
-    token = parts[1].strip()
+    token = credentials.credentials.strip()
     if not token:
         raise AuthenticationError(
             message="Token is missing from Authorization header",
-            error_code="AUTH_ERROR",
+            error_code="AUTH_REQUIRED",
         )
 
     try:
-        decoded = firebase_auth.verify_id_token(token)
+        if not firebase_admin._apps:
+            initialize_firebase()
+        decoded = firebase_auth.verify_id_token(token, clock_skew_seconds=10)
         return decoded
     except Exception as e:
+        logger.warning("Firebase ID token verification failed: %s", e)
         raise AuthenticationError(
             message=f"Invalid or expired token: {e}",
             error_code="AUTH_ERROR",
@@ -99,7 +69,7 @@ async def get_firebase_user(request: Request) -> dict[str, Any]:
 
 
 async def get_current_user(
-    request: Request,
+    decoded: dict[str, Any] = Depends(get_firebase_user),
     user_repo: UserRepository = Depends(get_user_repository),
 ) -> User:
     """
@@ -107,7 +77,6 @@ async def get_current_user(
     Used by all endpoints that require an existing user.
     If the user doc does not exist, raises 404 NOT_REGISTERED (not 401).
     """
-    decoded = await get_firebase_user(request)
     uid = decoded.get("uid")
     if not uid:
         raise AuthenticationError(

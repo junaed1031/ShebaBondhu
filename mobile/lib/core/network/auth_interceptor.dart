@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-class AuthInterceptor extends QueuedInterceptor {
+class AuthInterceptor extends Interceptor {
   final Dio dio;
   final FirebaseAuth? auth;
 
@@ -32,8 +32,10 @@ class AuthInterceptor extends QueuedInterceptor {
         if (token != null && token.isNotEmpty) {
           options.headers['Authorization'] = 'Bearer $token';
         }
-      } catch (_) {
+      } catch (e) {
         // Proceed without token if retrieval fails
+        // ignore: avoid_print
+        print('AuthInterceptor: Failed to get ID token: $e');
       }
     }
     return handler.next(options);
@@ -61,8 +63,10 @@ class AuthInterceptor extends QueuedInterceptor {
             final response = await dio.fetch(requestOptions);
             return handler.resolve(response);
           }
-        } catch (_) {
+        } catch (e) {
           // Token refresh failed, continue with original error
+          // ignore: avoid_print
+          print('AuthInterceptor: Failed to refresh token on 401: $e');
         }
       }
     }
