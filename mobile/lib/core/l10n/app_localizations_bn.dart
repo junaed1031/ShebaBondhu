@@ -505,4 +505,187 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get noInfoProvided => 'প্রদান করা হয়নি';
+
+  @override
+  String get navHome => 'হোম';
+
+  @override
+  String get navShebaAi => 'সেবা এআই';
+
+  @override
+  String get navMedicine => 'ওষুধ';
+
+  @override
+  String get navDoctor => 'ডাক্তার';
+
+  @override
+  String get navFamily => 'পরিবার';
+
+  @override
+  String get comingSoon => 'শীঘ্রই আসছে';
+
+  @override
+  String get comingSoonDesc => 'এই ফিচারটি পরবর্তী আপডেটে যুক্ত করা হবে।';
+
+  @override
+  String get medicinesTitle => 'আমার ওষুধসমূহ';
+
+  @override
+  String get addMedicine => 'ওষুধ যোগ করুন';
+
+  @override
+  String get noMedicinesTitle => 'এখনো কোনো ওষুধ যোগ করা হয়নি';
+
+  @override
+  String get noMedicinesDesc =>
+      'সময়মতো মনে করিয়ে দিতে এবং ডোজ ট্র্যাক করতে আপনার ওষুধ যোগ করুন।';
+
+  @override
+  String get loadingMedicines => 'ওষুধের তালিকা লোড হচ্ছে...';
+
+  @override
+  String get failedToLoadMedicines => 'ওষুধের তালিকা লোড করা যায়নি';
+
+  @override
+  String get editMedicine => 'সম্পাদনা';
+
+  @override
+  String get deactivateMedicine => 'বন্ধ করুন';
+
+  @override
+  String get deactivateMedicineTitle => 'ওষুধ বন্ধ করুন';
+
+  @override
+  String deactivateMedicineConfirm(String name) {
+    return 'আপনি কি নিশ্চিত যে $name ওষুধটি বন্ধ করতে চান? এর পরবর্তী ডোজগুলো আর নির্ধারণ করা হবে না।';
+  }
+
+  @override
+  String get medicineDeactivated => 'ওষুধটি সফলভাবে বন্ধ করা হয়েছে';
+
+  @override
+  String get deactivateFailed => 'ওষুধ বন্ধ করা যায়নি';
+
+  @override
+  String get addMedicineTitle => 'নতুন ওষুধ যোগ করুন';
+
+  @override
+  String get editMedicineTitle => 'ওষুধ সম্পাদনা করুন';
+
+  @override
+  String get medicineNameLabel => 'ওষুধের নাম';
+
+  @override
+  String get medicineNameHint => 'যেমন: মেটফরমিন, নাপা, সেকলো';
+
+  @override
+  String get medicineNameRequired => 'ওষুধের নাম আবশ্যক';
+
+  @override
+  String get doseLabel => 'ডোজের পরিমাণ';
+
+  @override
+  String get doseHint => 'যেমন: ৫০০ মিগ্রা, ১টি ট্যাবলেট, ১০ মিলি';
+
+  @override
+  String get doseRequired => 'ডোজের পরিমাণ আবশ্যক';
+
+  @override
+  String get frequencyLabel => 'ওষুধ গ্রহণের মাত্রা';
+
+  @override
+  String get frequencyRequired => 'ওষুধ গ্রহণের মাত্রা নির্বাচন করুন';
+
+  @override
+  String get freqOnce => 'দিনে ১ বার';
+
+  @override
+  String get freqTwice => 'দিনে ২ বার';
+
+  @override
+  String get freqThrice => 'দিনে ৩ বার';
+
+  @override
+  String get freqCustom => 'কাস্টম';
+
+  @override
+  String get reminderTimesLabel => 'গ্রহণের সময়সূচি';
+
+  @override
+  String get addReminderTime => 'সময় যোগ করুন';
+
+  @override
+  String get reminderTimesRequired => 'কমপক্ষে একটি সময় নির্বাচন করা আবশ্যক';
+
+  @override
+  String get instructionsLabel => 'নির্দেশনা (ঐচ্ছিক)';
+
+  @override
+  String get instructionsHint => 'যেমন: খাবারের পরে, খাবারের আগে';
+
+  @override
+  String get instructionAfterMeal => 'খাবারের পরে';
+
+  @override
+  String get instructionBeforeMeal => 'খাবারের আগে';
+
+  @override
+  String get instructionWithFood => 'খাবারের সাথে';
+
+  @override
+  String get instructionAtBedtime => 'ঘুমানোর আগে';
+
+  @override
+  String get startDateLabel => 'শুরুর তারিখ';
+
+  @override
+  String get endDateLabel => 'শেষের তারিখ (ঐচ্ছিক)';
+
+  @override
+  String get endDateBeforeStartDate =>
+      'শেষের তারিখ অবশ্যই শুরুর তারিখের পরে হতে হবে';
+
+  @override
+  String get saveMedicine => 'ওষুধ সংরক্ষণ করুন';
+
+  @override
+  String get medicineSaved => 'ওষুধ সফলভাবে সংরক্ষণ করা হয়েছে';
+
+  @override
+  String get medicineSaveFailed => 'ওষুধ সংরক্ষণ করা যায়নি';
+
+  @override
+  String get selectDate => 'তারিখ নির্বাচন করুন';
+
+  @override
+  String get clearDate => 'মুছুন';
+
+  @override
+  String get todaysMedicinesTitle => 'আজকের ওষুধ';
+
+  @override
+  String get todaysMedicinesLoading => 'আজকের ওষুধের তথ্য লোড হচ্ছে...';
+
+  @override
+  String get todaysMedicinesError => 'আজকের ওষুধের তথ্য লোড করা যায়নি';
+
+  @override
+  String get noDosesToday => 'আজকের জন্য কোনো ওষুধ নির্ধারিত নেই';
+
+  @override
+  String get doseStatusPending => 'অপেক্ষমাণ';
+
+  @override
+  String get doseStatusTaken => 'নেওয়া হয়েছে';
+
+  @override
+  String get doseStatusMissed => 'বাদ পড়েছে';
+
+  @override
+  String get viewAllMedicines => 'সবগুলো দেখুন';
+
+  @override
+  String dosesSummary(int taken, int total) {
+    return '$total টির মধ্যে $taken টি ডোজ নেওয়া হয়েছে';
+  }
 }

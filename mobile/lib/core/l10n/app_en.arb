@@ -208,6 +208,86 @@
   "statusApproved": "Approved",
   "statusRejected": "Rejected",
   "doctorVerificationNote": "Your profile will be reviewed by administrators before appearing in doctor searches.",
-  "noInfoProvided": "Not provided"
+  "noInfoProvided": "Not provided",
+
+  "navHome": "Home",
+  "navShebaAi": "Sheba AI",
+  "navMedicine": "Medicine",
+  "navDoctor": "Doctor",
+  "navFamily": "Family",
+  "comingSoon": "Coming Soon",
+  "comingSoonDesc": "This feature will be available in an upcoming update.",
+
+  "medicinesTitle": "My Medicines",
+  "addMedicine": "Add Medicine",
+  "noMedicinesTitle": "No medicines added yet",
+  "noMedicinesDesc": "Add your medicines to get timely reminders and track your doses.",
+  "loadingMedicines": "Loading medicines...",
+  "failedToLoadMedicines": "Failed to load medicines",
+  "editMedicine": "Edit",
+  "deactivateMedicine": "Deactivate",
+  "deactivateMedicineTitle": "Deactivate Medicine",
+  "deactivateMedicineConfirm": "Are you sure you want to deactivate {name}? Future doses will no longer be scheduled.",
+  "@deactivateMedicineConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "medicineDeactivated": "Medicine deactivated successfully",
+  "deactivateFailed": "Failed to deactivate medicine",
+
+  "addMedicineTitle": "Add Medicine",
+  "editMedicineTitle": "Edit Medicine",
+  "medicineNameLabel": "Medicine Name",
+  "medicineNameHint": "e.g. Metformin, Napa, Seclo",
+  "medicineNameRequired": "Medicine name is required",
+  "doseLabel": "Dose",
+  "doseHint": "e.g. 500mg, 1 tablet, 10ml",
+  "doseRequired": "Dose is required",
+  "frequencyLabel": "Frequency",
+  "frequencyRequired": "Please select frequency",
+  "freqOnce": "Once daily",
+  "freqTwice": "Twice daily",
+  "freqThrice": "Three times daily",
+  "freqCustom": "Custom",
+  "reminderTimesLabel": "Reminder Times",
+  "addReminderTime": "Add Time",
+  "reminderTimesRequired": "At least one reminder time is required",
+  "instructionsLabel": "Instructions (Optional)",
+  "instructionsHint": "e.g. After meal, Before meal",
+  "instructionAfterMeal": "After meal",
+  "instructionBeforeMeal": "Before meal",
+  "instructionWithFood": "With food",
+  "instructionAtBedtime": "At bedtime",
+  "startDateLabel": "Start Date",
+  "endDateLabel": "End Date (Optional)",
+  "endDateBeforeStartDate": "End date must be after start date",
+  "saveMedicine": "Save Medicine",
+  "medicineSaved": "Medicine saved successfully",
+  "medicineSaveFailed": "Failed to save medicine",
+  "selectDate": "Select date",
+  "clearDate": "Clear",
+
+  "todaysMedicinesTitle": "Today's Medicines",
+  "todaysMedicinesLoading": "Loading today's medicines...",
+  "todaysMedicinesError": "Could not load today's medicines",
+  "noDosesToday": "No medicines scheduled for today",
+  "doseStatusPending": "Pending",
+  "doseStatusTaken": "Taken",
+  "doseStatusMissed": "Missed",
+  "viewAllMedicines": "View all",
+  "dosesSummary": "{taken} of {total} doses taken",
+  "@dosesSummary": {
+    "placeholders": {
+      "taken": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }
 

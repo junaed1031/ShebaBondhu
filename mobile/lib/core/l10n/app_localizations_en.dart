@@ -505,4 +505,187 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noInfoProvided => 'Not provided';
+
+  @override
+  String get navHome => 'Home';
+
+  @override
+  String get navShebaAi => 'Sheba AI';
+
+  @override
+  String get navMedicine => 'Medicine';
+
+  @override
+  String get navDoctor => 'Doctor';
+
+  @override
+  String get navFamily => 'Family';
+
+  @override
+  String get comingSoon => 'Coming Soon';
+
+  @override
+  String get comingSoonDesc =>
+      'This feature will be available in an upcoming update.';
+
+  @override
+  String get medicinesTitle => 'My Medicines';
+
+  @override
+  String get addMedicine => 'Add Medicine';
+
+  @override
+  String get noMedicinesTitle => 'No medicines added yet';
+
+  @override
+  String get noMedicinesDesc =>
+      'Add your medicines to get timely reminders and track your doses.';
+
+  @override
+  String get loadingMedicines => 'Loading medicines...';
+
+  @override
+  String get failedToLoadMedicines => 'Failed to load medicines';
+
+  @override
+  String get editMedicine => 'Edit';
+
+  @override
+  String get deactivateMedicine => 'Deactivate';
+
+  @override
+  String get deactivateMedicineTitle => 'Deactivate Medicine';
+
+  @override
+  String deactivateMedicineConfirm(String name) {
+    return 'Are you sure you want to deactivate $name? Future doses will no longer be scheduled.';
+  }
+
+  @override
+  String get medicineDeactivated => 'Medicine deactivated successfully';
+
+  @override
+  String get deactivateFailed => 'Failed to deactivate medicine';
+
+  @override
+  String get addMedicineTitle => 'Add Medicine';
+
+  @override
+  String get editMedicineTitle => 'Edit Medicine';
+
+  @override
+  String get medicineNameLabel => 'Medicine Name';
+
+  @override
+  String get medicineNameHint => 'e.g. Metformin, Napa, Seclo';
+
+  @override
+  String get medicineNameRequired => 'Medicine name is required';
+
+  @override
+  String get doseLabel => 'Dose';
+
+  @override
+  String get doseHint => 'e.g. 500mg, 1 tablet, 10ml';
+
+  @override
+  String get doseRequired => 'Dose is required';
+
+  @override
+  String get frequencyLabel => 'Frequency';
+
+  @override
+  String get frequencyRequired => 'Please select frequency';
+
+  @override
+  String get freqOnce => 'Once daily';
+
+  @override
+  String get freqTwice => 'Twice daily';
+
+  @override
+  String get freqThrice => 'Three times daily';
+
+  @override
+  String get freqCustom => 'Custom';
+
+  @override
+  String get reminderTimesLabel => 'Reminder Times';
+
+  @override
+  String get addReminderTime => 'Add Time';
+
+  @override
+  String get reminderTimesRequired => 'At least one reminder time is required';
+
+  @override
+  String get instructionsLabel => 'Instructions (Optional)';
+
+  @override
+  String get instructionsHint => 'e.g. After meal, Before meal';
+
+  @override
+  String get instructionAfterMeal => 'After meal';
+
+  @override
+  String get instructionBeforeMeal => 'Before meal';
+
+  @override
+  String get instructionWithFood => 'With food';
+
+  @override
+  String get instructionAtBedtime => 'At bedtime';
+
+  @override
+  String get startDateLabel => 'Start Date';
+
+  @override
+  String get endDateLabel => 'End Date (Optional)';
+
+  @override
+  String get endDateBeforeStartDate => 'End date must be after start date';
+
+  @override
+  String get saveMedicine => 'Save Medicine';
+
+  @override
+  String get medicineSaved => 'Medicine saved successfully';
+
+  @override
+  String get medicineSaveFailed => 'Failed to save medicine';
+
+  @override
+  String get selectDate => 'Select date';
+
+  @override
+  String get clearDate => 'Clear';
+
+  @override
+  String get todaysMedicinesTitle => 'Today\'s Medicines';
+
+  @override
+  String get todaysMedicinesLoading => 'Loading today\'s medicines...';
+
+  @override
+  String get todaysMedicinesError => 'Could not load today\'s medicines';
+
+  @override
+  String get noDosesToday => 'No medicines scheduled for today';
+
+  @override
+  String get doseStatusPending => 'Pending';
+
+  @override
+  String get doseStatusTaken => 'Taken';
+
+  @override
+  String get doseStatusMissed => 'Missed';
+
+  @override
+  String get viewAllMedicines => 'View all';
+
+  @override
+  String dosesSummary(int taken, int total) {
+    return '$taken of $total doses taken';
+  }
 }

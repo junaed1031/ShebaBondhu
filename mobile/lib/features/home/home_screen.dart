@@ -8,6 +8,7 @@ import 'package:sheba_bondhu/core/network/api_client.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/home/widgets/medicine_card.dart';
 
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -577,6 +578,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
+                // Today's Medicines Card (Read-only)
+                if (session.userProfile?.role == null ||
+                    session.userProfile?.role == 'patient') ...[
+                  const SizedBox(height: 24),
+                  const TodayMedicinesCard(),
+                ],
               ],
             ),
           ),
