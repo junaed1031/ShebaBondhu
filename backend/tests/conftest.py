@@ -116,7 +116,7 @@ class FakeDocRef:
         sub_path = f"{self.collection_name}/{self.id}/{subcollection_name}"
         return FakeCollectionRef(self.store, sub_path)
 
-    def get(self) -> FakeDocSnapshot:
+    def get(self, *args: Any, **kwargs: Any) -> FakeDocSnapshot:
         col = self.store.get(self.collection_name, {})
         data = col.get(self.id)
         return FakeDocSnapshot(self.id, data)
@@ -183,12 +183,47 @@ class FakeCollectionRef:
         return list(self.stream())
 
 
+class FakeTransaction:
+    def __init__(self, store: dict[str, dict[str, Any]]) -> None:
+        self.store = store
+        self._id = b"fake-tx"
+        self._read_only = False
+        self._max_attempts = 1
+
+    def _clean_up(self) -> None:
+        pass
+
+    def _begin(self, **kwargs: Any) -> None:
+        pass
+
+    def _commit(self) -> None:
+        pass
+
+    def _rollback(self) -> None:
+        pass
+
+    def get(self, ref: Any, *args: Any, **kwargs: Any) -> Any:
+        return ref.get(*args, **kwargs)
+
+    def set(self, ref: Any, data: dict[str, Any], merge: bool = False) -> None:
+        ref.set(data, merge=merge)
+
+    def update(self, ref: Any, data: dict[str, Any]) -> None:
+        ref.update(data)
+
+    def delete(self, ref: Any) -> None:
+        ref.delete()
+
+
 class FakeFirestore:
     def __init__(self) -> None:
         self.store: dict[str, dict[str, Any]] = {}
 
     def collection(self, collection_name: str) -> FakeCollectionRef:
         return FakeCollectionRef(self.store, collection_name)
+
+    def transaction(self) -> FakeTransaction:
+        return FakeTransaction(self.store)
 
 
 @pytest.fixture

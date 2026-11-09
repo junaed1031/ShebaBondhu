@@ -175,7 +175,7 @@ class DoseSummaryResponse(BaseModel):
     missed: int
     pending: int
     due: int
-    adherence_pct: int
+    adherence_pct: int | None = None
     adherence_status: str
 
     model_config = ConfigDict(extra="ignore")
@@ -185,5 +185,36 @@ class TodayDosesResponse(BaseModel):
     date: str
     doses: list[DoseLogResponse]
     summary: DoseSummaryResponse
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class RecordDoseRequest(BaseModel):
+    dose_log_id: str = Field(..., min_length=1, description="Deterministic dose ID")
+    taken_at: str | None = Field(default=None, description="Optional ISO timestamp when dose was taken")
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class RecordDoseResponse(BaseModel):
+    id: str
+    status: str
+    taken_at: str | None = None
+    taken_late: bool = False
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class DayAdherence(BaseModel):
+    date: str
+    adherence_pct: int | None = None
+    status: str
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class WeeklyAdherenceResponse(BaseModel):
+    days: list[DayAdherence]
+    average_pct: float | None = None
 
     model_config = ConfigDict(extra="ignore")

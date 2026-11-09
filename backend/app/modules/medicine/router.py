@@ -8,7 +8,10 @@ from app.modules.medicine.schemas import (
     MedicineListResponse,
     MedicineResponse,
     MedicineUpdate,
+    RecordDoseRequest,
+    RecordDoseResponse,
     TodayDosesResponse,
+    WeeklyAdherenceResponse,
 )
 from app.modules.medicine.service import MedicineService, get_medicine_service
 
@@ -52,6 +55,39 @@ async def get_today_doses(
     Lazily creates today's dose logs if they do not yet exist.
     """
     return await medicine_service.get_today_doses(user_id=current_user.uid)
+
+
+@router.post("/doses", response_model=RecordDoseResponse, status_code=status.HTTP_200_OK)
+async def record_dose(
+    payload: RecordDoseRequest,
+    current_user: User = Depends(require_role("patient")),
+    medicine_service: MedicineService = Depends(get_medicine_service),
+) -> Any:
+    """
+    Mark a dose as taken.
+    Allowed transitions: pending -> taken, and missed -> taken.
+    Idempotent for already taken doses.
+    """
+    return await medicine_service.record_dose(
+        user_id=current_user.uid,
+        dose_log_id=payload.dose_log_id,
+        taken_at=payload.taken_at,
+    )
+
+
+@router.get("/adherence", response_model=WeeklyAdherenceResponse)
+async def get_adherence(
+    days: int = Query(default=7, ge=1, le=30, description="Number of days for adherence summary"),
+    current_user: User = Depends(require_role("patient")),
+    medicine_service: MedicineService = Depends(get_medicine_service),
+) -> Any:
+    """
+    Get adherence summary for the authenticated patient over the specified number of days.
+    """
+    return await medicine_service.get_adherence(
+        user_id=current_user.uid,
+        days=days,
+    )
 
 
 @router.patch("/{medicine_id}", response_model=MedicineResponse)
