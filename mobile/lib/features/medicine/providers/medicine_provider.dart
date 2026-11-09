@@ -2,17 +2,32 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_repository.dart';
+import 'package:sheba_bondhu/features/medicine/notifications/reminder_scheduler.dart';
 
 class MedicineListNotifier extends AsyncNotifier<List<MedicineModel>> {
   @override
-  FutureOr<List<MedicineModel>> build() {
-    return ref.watch(medicineRepositoryProvider).getMedicines(activeOnly: true);
+  FutureOr<List<MedicineModel>> build() async {
+    final list = await ref
+        .watch(medicineRepositoryProvider)
+        .getMedicines(activeOnly: true);
+    _rescheduleReminders(list);
+    return list;
+  }
+
+  void _rescheduleReminders(List<MedicineModel> medicines) {
+    try {
+      ref.read(reminderSchedulerProvider).rescheduleAll(medicines);
+    } catch (_) {}
   }
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
-      return ref.read(medicineRepositoryProvider).getMedicines(activeOnly: true);
+      final list = await ref
+          .read(medicineRepositoryProvider)
+          .getMedicines(activeOnly: true);
+      _rescheduleReminders(list);
+      return list;
     });
   }
 
@@ -51,14 +66,34 @@ final medicineListProvider =
 
 class TodayDosesNotifier extends AsyncNotifier<TodayDosesResponseModel> {
   @override
-  FutureOr<TodayDosesResponseModel> build() {
-    return ref.watch(medicineRepositoryProvider).getTodayDoses();
+  FutureOr<TodayDosesResponseModel> build() async {
+    final doses = await ref.watch(medicineRepositoryProvider).getTodayDoses();
+    _rescheduleFromTodayDoses();
+    return doses;
+  }
+
+  void _rescheduleFromTodayDoses() {
+    try {
+      final medicines = ref.read(medicineListProvider).value;
+      if (medicines != null) {
+        ref.read(reminderSchedulerProvider).rescheduleAll(medicines);
+      } else {
+        ref
+            .read(medicineRepositoryProvider)
+            .getMedicines(activeOnly: true)
+            .then((meds) {
+          ref.read(reminderSchedulerProvider).rescheduleAll(meds);
+        }).catchError((_) {});
+      }
+    } catch (_) {}
   }
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
-      return ref.read(medicineRepositoryProvider).getTodayDoses();
+      final doses = await ref.read(medicineRepositoryProvider).getTodayDoses();
+      _rescheduleFromTodayDoses();
+      return doses;
     });
   }
 }
@@ -67,4 +102,3 @@ final todayDosesProvider =
     AsyncNotifierProvider<TodayDosesNotifier, TodayDosesResponseModel>(() {
   return TodayDosesNotifier();
 });
-

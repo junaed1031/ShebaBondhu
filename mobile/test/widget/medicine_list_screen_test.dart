@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -6,6 +7,7 @@ import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_client.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_repository.dart';
+import 'package:sheba_bondhu/features/medicine/notifications/reminder_scheduler.dart';
 import 'package:sheba_bondhu/features/medicine/screens/medicine_list_screen.dart';
 
 class FakeListMedicineRepository extends MedicineRepository {
@@ -36,14 +38,49 @@ class FakeListMedicineRepository extends MedicineRepository {
   }
 }
 
+class FakeReminderScheduler extends ReminderScheduler {
+  bool scheduleTestReminderCalled = false;
+  bool canExact;
+  bool openSettingsCalled = false;
+
+  FakeReminderScheduler({this.canExact = true});
+
+  @override
+  Future<void> scheduleTestReminder({String? languageCode}) async {
+    scheduleTestReminderCalled = true;
+  }
+
+  @override
+  Future<bool> canScheduleExactAlarms() async {
+    return canExact;
+  }
+
+  @override
+  Future<void> openExactAlarmSettings() async {
+    openSettingsCalled = true;
+  }
+
+  @override
+  Future<int> rescheduleAll(
+    List<MedicineModel> medicines, {
+    String? languageCode,
+    DateTime? referenceNow,
+  }) async {
+    return medicines.length;
+  }
+}
+
 void main() {
   Widget buildTestableWidget({
     required FakeListMedicineRepository repo,
+    FakeReminderScheduler? scheduler,
     Locale locale = const Locale('en'),
   }) {
     return ProviderScope(
       overrides: [
         medicineRepositoryProvider.overrideWithValue(repo),
+        if (scheduler != null)
+          reminderSchedulerProvider.overrideWithValue(scheduler),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -211,6 +248,58 @@ void main() {
 
       expect(repo.deactivateCalled, isFalse);
       expect(find.byKey(const Key('medicine_card_med-1')), findsOneWidget);
+    });
+
+    testWidgets(
+        'shows test reminder button in debug mode and triggers reminder on tap',
+        (WidgetTester tester) async {
+      final repo = FakeListMedicineRepository(medicinesToReturn: []);
+      final scheduler = FakeReminderScheduler();
+
+      await tester.pumpWidget(
+          buildTestableWidget(repo: repo, scheduler: scheduler));
+      await tester.pumpAndSettle();
+
+      final testBtn = find.byKey(const Key('test_reminder_button'));
+      expect(testBtn, findsOneWidget);
+
+      await tester.tap(testBtn);
+      await tester.pumpAndSettle();
+
+      expect(scheduler.scheduleTestReminderCalled, isTrue);
+      expect(
+        find.text('Test reminder scheduled for 10 seconds from now'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+        'shows exact alarm warning banner and button when exact alarm is disabled on Android',
+        (WidgetTester tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        final repo = FakeListMedicineRepository(medicinesToReturn: []);
+        final scheduler = FakeReminderScheduler(canExact: false);
+
+        await tester.pumpWidget(
+            buildTestableWidget(repo: repo, scheduler: scheduler));
+        await tester.pumpAndSettle();
+
+        expect(
+            find.byKey(const Key('exact_alarm_warning_banner')), findsOneWidget);
+        expect(find.text('Exact Alarms Disabled'), findsOneWidget);
+
+        final settingsBtn =
+            find.byKey(const Key('open_exact_alarm_settings_button'));
+        expect(settingsBtn, findsOneWidget);
+
+        await tester.tap(settingsBtn);
+        await tester.pumpAndSettle();
+
+        expect(scheduler.openSettingsCalled, isTrue);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
   });
 }

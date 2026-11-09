@@ -79,3 +79,36 @@ Run static analysis:
 ```powershell
 dart analyze lib
 ```
+
+---
+
+## 🔋 Battery Optimization and Medicine Reminders (OEM Whitelisting)
+
+Certain Android device manufacturers (notably **Xiaomi / Redmi / Poco**, **Oppo / Realme**, **Vivo / iQOO**, and **Samsung**) use custom Android forks (MIUI/HyperOS, ColorOS, FuntouchOS, One UI) with aggressive proprietary battery management. These background killers can freeze apps, cancel exact alarms (`AlarmManager`), or drop local notifications when the phone is locked or enters deep sleep.
+
+To ensure medicine reminders fire reliably and on time, users on these devices should whitelist ShebaBondhu:
+
+### 1. Disable Battery Optimization (Unrestricted Background Execution)
+- Go to **Settings > Apps > ShebaBondhu > Battery** (or **App Battery Usage**).
+- Change the setting from *Optimized* to **Unrestricted** (or **No restrictions / Don't optimize**).
+
+### 2. Enable Autostart (Xiaomi, Oppo, Vivo)
+- **Xiaomi (MIUI / HyperOS):** **Settings > Apps > Manage Apps > ShebaBondhu > Autostart** &rarr; toggle **ON**. In app info, also set **Battery saver** to **No restrictions**.
+- **Oppo / Realme (ColorOS):** **Settings > Apps > App Management > ShebaBondhu > Battery usage** &rarr; toggle on **Allow background activity** and **Allow auto-launch**.
+- **Vivo / iQOO (FuntouchOS):** **Settings > Battery > High background power consumption** &rarr; enable **ShebaBondhu**. Also enable **Autostart** in **Settings > Applications > Autostart**.
+
+### 3. Prevent Samsung Sleeping Apps from Disabling Reminders
+- **Samsung (One UI):** Go to **Settings > Battery and device care > Battery > Background usage limits**.
+- Ensure ShebaBondhu is **not** in *Sleeping apps* or *Deep sleeping apps*.
+- Add ShebaBondhu to **Never sleeping apps**.
+
+### 4. Lock ShebaBondhu in Recent Apps (Task Switcher)
+- Open the multi-tasking / recent apps switcher.
+- Long-press or pull down on the ShebaBondhu preview card and tap the **Lock** icon to prevent the system memory manager from killing the process on clear-all.
+
+### 5. Allow Exact Alarms (Android 12+)
+- On Android 12+ (API 31+), exact timing requires the `SCHEDULE_EXACT_ALARM` permission.
+- If disabled, the app falls back to inexact alarm mode and displays a warning banner in the **Medicines** tab. Tap **Open Settings** on that banner to enable **Allow setting alarms and reminders** in **Settings > Apps > Special app access > Alarms & reminders**.
+
+For detailed device-specific walkthroughs and manufacturer quirks, visit [dontkillmyapp.com](https://dontkillmyapp.com).
+
