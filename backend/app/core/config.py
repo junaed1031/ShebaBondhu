@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     GOOGLE_APPLICATION_CREDENTIALS: str = ""
     APP_ENV: str = "development"
     CRON_SECRET: str = ""
+    MISSED_GRACE_MINUTES: int = 30
 
     model_config = SettingsConfigDict(
         env_file=(_ENV_FILE, ".env"),

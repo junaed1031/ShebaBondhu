@@ -5,11 +5,14 @@ import 'package:sheba_bondhu/core/config/app_config.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/routing/app_router.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
+import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
 import 'package:sheba_bondhu/firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   debugPrint('API_BASE_URL: ${AppConfig.apiBaseUrl}');
+
+  NotificationService.initializeTimezones();
 
   try {
     await Firebase.initializeApp(
@@ -17,6 +20,15 @@ void main() async {
     );
   } catch (e) {
     debugPrint('Firebase initialization notice: $e');
+  }
+
+  try {
+    final notificationService = NotificationService();
+    await notificationService.initialize();
+    await notificationService.requestPermissions();
+    await notificationService.checkAppLaunchNotification();
+  } catch (e) {
+    debugPrint('Local notifications initialization notice: $e');
   }
 
   runApp(

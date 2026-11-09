@@ -1027,6 +1027,360 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not provided'**
   String get noInfoProvided;
+
+  /// No description provided for @navHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get navHome;
+
+  /// No description provided for @navShebaAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheba AI'**
+  String get navShebaAi;
+
+  /// No description provided for @navMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine'**
+  String get navMedicine;
+
+  /// No description provided for @navDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor'**
+  String get navDoctor;
+
+  /// No description provided for @navFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get navFamily;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming Soon'**
+  String get comingSoon;
+
+  /// No description provided for @comingSoonDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'This feature will be available in an upcoming update.'**
+  String get comingSoonDesc;
+
+  /// No description provided for @medicinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Medicines'**
+  String get medicinesTitle;
+
+  /// No description provided for @addMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Medicine'**
+  String get addMedicine;
+
+  /// No description provided for @noMedicinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No medicines added yet'**
+  String get noMedicinesTitle;
+
+  /// No description provided for @noMedicinesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your medicines to get timely reminders and track your doses.'**
+  String get noMedicinesDesc;
+
+  /// No description provided for @loadingMedicines.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading medicines...'**
+  String get loadingMedicines;
+
+  /// No description provided for @failedToLoadMedicines.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load medicines'**
+  String get failedToLoadMedicines;
+
+  /// No description provided for @editMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get editMedicine;
+
+  /// No description provided for @deactivateMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate'**
+  String get deactivateMedicine;
+
+  /// No description provided for @deactivateMedicineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Deactivate Medicine'**
+  String get deactivateMedicineTitle;
+
+  /// No description provided for @deactivateMedicineConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to deactivate {name}? Future doses will no longer be scheduled.'**
+  String deactivateMedicineConfirm(String name);
+
+  /// No description provided for @medicineDeactivated.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine deactivated successfully'**
+  String get medicineDeactivated;
+
+  /// No description provided for @deactivateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to deactivate medicine'**
+  String get deactivateFailed;
+
+  /// No description provided for @addMedicineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Medicine'**
+  String get addMedicineTitle;
+
+  /// No description provided for @editMedicineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Medicine'**
+  String get editMedicineTitle;
+
+  /// No description provided for @medicineNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine Name'**
+  String get medicineNameLabel;
+
+  /// No description provided for @medicineNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Metformin, Napa, Seclo'**
+  String get medicineNameHint;
+
+  /// No description provided for @medicineNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine name is required'**
+  String get medicineNameRequired;
+
+  /// No description provided for @doseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose'**
+  String get doseLabel;
+
+  /// No description provided for @doseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 500mg, 1 tablet, 10ml'**
+  String get doseHint;
+
+  /// No description provided for @doseRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose is required'**
+  String get doseRequired;
+
+  /// No description provided for @frequencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency'**
+  String get frequencyLabel;
+
+  /// No description provided for @frequencyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please select frequency'**
+  String get frequencyRequired;
+
+  /// No description provided for @freqOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Once daily'**
+  String get freqOnce;
+
+  /// No description provided for @freqTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'Twice daily'**
+  String get freqTwice;
+
+  /// No description provided for @freqThrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Three times daily'**
+  String get freqThrice;
+
+  /// No description provided for @freqCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get freqCustom;
+
+  /// No description provided for @reminderTimesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder Times'**
+  String get reminderTimesLabel;
+
+  /// No description provided for @addReminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Time'**
+  String get addReminderTime;
+
+  /// No description provided for @reminderTimesRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one reminder time is required'**
+  String get reminderTimesRequired;
+
+  /// No description provided for @instructionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions (Optional)'**
+  String get instructionsLabel;
+
+  /// No description provided for @instructionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. After meal, Before meal'**
+  String get instructionsHint;
+
+  /// No description provided for @instructionAfterMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'After meal'**
+  String get instructionAfterMeal;
+
+  /// No description provided for @instructionBeforeMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Before meal'**
+  String get instructionBeforeMeal;
+
+  /// No description provided for @instructionWithFood.
+  ///
+  /// In en, this message translates to:
+  /// **'With food'**
+  String get instructionWithFood;
+
+  /// No description provided for @instructionAtBedtime.
+  ///
+  /// In en, this message translates to:
+  /// **'At bedtime'**
+  String get instructionAtBedtime;
+
+  /// No description provided for @startDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Date'**
+  String get startDateLabel;
+
+  /// No description provided for @endDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End Date (Optional)'**
+  String get endDateLabel;
+
+  /// No description provided for @endDateBeforeStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'End date must be after start date'**
+  String get endDateBeforeStartDate;
+
+  /// No description provided for @saveMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Medicine'**
+  String get saveMedicine;
+
+  /// No description provided for @medicineSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine saved successfully'**
+  String get medicineSaved;
+
+  /// No description provided for @medicineSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save medicine'**
+  String get medicineSaveFailed;
+
+  /// No description provided for @selectDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select date'**
+  String get selectDate;
+
+  /// No description provided for @clearDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get clearDate;
+
+  /// No description provided for @todaysMedicinesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Medicines'**
+  String get todaysMedicinesTitle;
+
+  /// No description provided for @todaysMedicinesLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading today\'s medicines...'**
+  String get todaysMedicinesLoading;
+
+  /// No description provided for @todaysMedicinesError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load today\'s medicines'**
+  String get todaysMedicinesError;
+
+  /// No description provided for @noDosesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'No medicines scheduled for today'**
+  String get noDosesToday;
+
+  /// No description provided for @doseStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get doseStatusPending;
+
+  /// No description provided for @doseStatusTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get doseStatusTaken;
+
+  /// No description provided for @doseStatusMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get doseStatusMissed;
+
+  /// No description provided for @viewAllMedicines.
+  ///
+  /// In en, this message translates to:
+  /// **'View all'**
+  String get viewAllMedicines;
+
+  /// No description provided for @dosesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{taken} of {total} doses taken'**
+  String dosesSummary(int taken, int total);
 }
 
 class _AppLocalizationsDelegate

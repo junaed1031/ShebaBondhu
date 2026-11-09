@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sheba_bondhu/core/routing/main_navigation_scaffold.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/auth/screens/consent_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/login_screen.dart';
@@ -8,7 +9,11 @@ import 'package:sheba_bondhu/features/auth/screens/register_step1_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/register_step2_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/verify_email_screen.dart';
 import 'package:sheba_bondhu/features/home/home_screen.dart';
+import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
+import 'package:sheba_bondhu/features/medicine/screens/add_medicine_screen.dart';
+import 'package:sheba_bondhu/features/medicine/screens/medicine_list_screen.dart';
 import 'package:sheba_bondhu/features/profile/screens/profile_screen.dart';
+import 'package:sheba_bondhu/shared/widgets/coming_soon_screen.dart';
 
 class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
@@ -74,10 +79,13 @@ final routerNotifierProvider = Provider<RouterNotifier>((ref) {
   return RouterNotifier(ref);
 });
 
+final rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final routerProvider = Provider<GoRouter>((ref) {
   final notifier = ref.watch(routerNotifierProvider);
 
   return GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/login',
     refreshListenable: notifier,
     redirect: notifier.redirect,
@@ -87,10 +95,85 @@ final routerProvider = Provider<GoRouter>((ref) {
         name: 'root',
         redirect: (context, state) => '/home',
       ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return MainNavigationScaffold(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/home',
+                name: 'home',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/chat',
+                name: 'chat',
+                builder: (context, state) =>
+                    const ComingSoonScreen(feature: ComingSoonFeature.shebaAi),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/medicines',
+                name: 'medicines',
+                builder: (context, state) => const MedicineListScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/doctor',
+                name: 'doctor',
+                builder: (context, state) =>
+                    const ComingSoonScreen(feature: ComingSoonFeature.doctor),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/family',
+                name: 'family',
+                builder: (context, state) =>
+                    const ComingSoonScreen(feature: ComingSoonFeature.family),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
-        path: '/home',
-        name: 'home',
-        builder: (context, state) => const HomeScreen(),
+        path: '/medicine',
+        redirect: (context, state) => '/medicines',
+      ),
+      GoRoute(
+        path: '/medicine/add',
+        name: 'add-medicine',
+        builder: (context, state) => const AddMedicineScreen(),
+      ),
+      GoRoute(
+        path: '/medicines/add',
+        redirect: (context, state) => '/medicine/add',
+      ),
+      GoRoute(
+        path: '/medicine/edit',
+        name: 'edit-medicine',
+        builder: (context, state) {
+          final medicine = state.extra as MedicineModel?;
+          return AddMedicineScreen(medicineToEdit: medicine);
+        },
+      ),
+      GoRoute(
+        path: '/medicines/edit',
+        redirect: (context, state) => '/medicine/edit',
       ),
       GoRoute(
         path: '/login',

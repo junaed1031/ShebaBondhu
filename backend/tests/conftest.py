@@ -14,6 +14,7 @@ from app.core.security import (
     set_user_repository,
 )
 from app.main import create_app
+from app.modules.medicine.repository import set_medicine_repository
 from app.modules.notification.repository import set_fcm_token_repository
 
 test_router = APIRouter(prefix="/test-auth", tags=["Testing"])
@@ -53,6 +54,56 @@ class FakeDocSnapshot:
         return dict(self._data) if self._data is not None else None
 
 
+class FakeQuery:
+    def __init__(self, items: list[FakeDocSnapshot]) -> None:
+        self.items = list(items)
+
+    def where(
+        self,
+        field: str | None = None,
+        op: str | None = None,
+        val: Any = None,
+        *,
+        filter: Any = None,
+    ) -> "FakeQuery":
+        if filter is not None:
+            field = getattr(filter, "field_path", None)
+            op = getattr(filter, "op_string", "==")
+            val = getattr(filter, "value", None)
+        filtered = []
+        for doc in self.items:
+            data = doc.to_dict() or {}
+            doc_val = data.get(field)
+            if op == "==" and doc_val == val:
+                filtered.append(doc)
+            elif op == "!=" and doc_val != val:
+                filtered.append(doc)
+            elif op == "<" and doc_val is not None and doc_val < val:
+                filtered.append(doc)
+            elif op == "<=" and doc_val is not None and doc_val <= val:
+                filtered.append(doc)
+            elif op == ">" and doc_val is not None and doc_val > val:
+                filtered.append(doc)
+            elif op == ">=" and doc_val is not None and doc_val >= val:
+                filtered.append(doc)
+        return FakeQuery(filtered)
+
+    def order_by(self, field: str, direction: Any = None) -> "FakeQuery":
+        def key_func(doc: FakeDocSnapshot) -> Any:
+            d = doc.to_dict() or {}
+            val = d.get(field)
+            return val if val is not None else ""
+
+        return FakeQuery(sorted(self.items, key=key_func))
+
+    def stream(self):
+        for item in self.items:
+            yield item
+
+    def get(self):
+        return list(self.items)
+
+
 class FakeDocRef:
     def __init__(
         self, store: dict[str, dict[str, Any]], collection_name: str, doc_id: str
@@ -60,6 +111,10 @@ class FakeDocRef:
         self.store = store
         self.collection_name = collection_name
         self.id = doc_id
+
+    def collection(self, subcollection_name: str) -> "FakeCollectionRef":
+        sub_path = f"{self.collection_name}/{self.id}/{subcollection_name}"
+        return FakeCollectionRef(self.store, sub_path)
 
     def get(self) -> FakeDocSnapshot:
         col = self.store.get(self.collection_name, {})
@@ -82,6 +137,10 @@ class FakeDocRef:
             raise Exception("Document does not exist")
         self.store[self.collection_name][self.id].update(data)
 
+    def delete(self) -> None:
+        if self.collection_name in self.store:
+            self.store[self.collection_name].pop(self.id, None)
+
 
 class FakeCollectionRef:
     def __init__(
@@ -90,8 +149,38 @@ class FakeCollectionRef:
         self.store = store
         self.collection_name = collection_name
 
-    def document(self, doc_id: str) -> FakeDocRef:
+    def document(self, doc_id: str | None = None) -> FakeDocRef:
+        if not doc_id:
+            import uuid
+            doc_id = uuid.uuid4().hex[:12]
         return FakeDocRef(self.store, self.collection_name, doc_id)
+
+    def where(
+        self,
+        field: str | None = None,
+        op: str | None = None,
+        val: Any = None,
+        *,
+        filter: Any = None,
+    ) -> FakeQuery:
+        col_docs = self.store.get(self.collection_name, {})
+        snapshots = [FakeDocSnapshot(doc_id, data) for doc_id, data in col_docs.items()]
+        query = FakeQuery(snapshots)
+        return query.where(field, op, val, filter=filter)
+
+    def order_by(self, field: str, direction: Any = None) -> FakeQuery:
+        col_docs = self.store.get(self.collection_name, {})
+        snapshots = [FakeDocSnapshot(doc_id, data) for doc_id, data in col_docs.items()]
+        query = FakeQuery(snapshots)
+        return query.order_by(field, direction)
+
+    def stream(self):
+        col_docs = self.store.get(self.collection_name, {})
+        for doc_id, data in col_docs.items():
+            yield FakeDocSnapshot(doc_id, data)
+
+    def get(self):
+        return list(self.stream())
 
 
 class FakeFirestore:
@@ -111,6 +200,7 @@ def fake_db() -> Generator[FakeFirestore, None, None]:
     set_firestore_client(None)
     set_user_repository(None)
     set_fcm_token_repository(None)
+    set_medicine_repository(None)
 
 
 @pytest.fixture
