@@ -62,8 +62,9 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
   Future<void> _checkExactAlarmPermission() async {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       try {
-        final canExact =
-            await ref.read(reminderSchedulerProvider).canScheduleExactAlarms();
+        final canExact = await ref
+            .read(reminderSchedulerProvider)
+            .canScheduleExactAlarms();
         if (mounted && canExact != _canExactAlarms) {
           setState(() {
             _canExactAlarms = canExact;
@@ -245,8 +246,9 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer
-                      .withValues(alpha: 0.6),
+                  color: theme.colorScheme.secondaryContainer.withValues(
+                    alpha: 0.6,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -314,8 +316,10 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
             ),
             child: Row(
               children: [
-                Icon(Icons.error_outline_rounded,
-                    color: theme.colorScheme.error),
+                Icon(
+                  Icons.error_outline_rounded,
+                  color: theme.colorScheme.error,
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -342,24 +346,32 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               ..sort((a, b) => a.scheduledTime.compareTo(b.scheduledTime));
 
             final morningDoses = sortedDoses
-                .where((d) =>
-                    getTimeOfDayGroup(d.scheduledTime) ==
-                    TimeOfDayGroup.morning)
+                .where(
+                  (d) =>
+                      getTimeOfDayGroup(d.scheduledTime) ==
+                      TimeOfDayGroup.morning,
+                )
                 .toList();
             final afternoonDoses = sortedDoses
-                .where((d) =>
-                    getTimeOfDayGroup(d.scheduledTime) ==
-                    TimeOfDayGroup.afternoon)
+                .where(
+                  (d) =>
+                      getTimeOfDayGroup(d.scheduledTime) ==
+                      TimeOfDayGroup.afternoon,
+                )
                 .toList();
             final eveningDoses = sortedDoses
-                .where((d) =>
-                    getTimeOfDayGroup(d.scheduledTime) ==
-                    TimeOfDayGroup.evening)
+                .where(
+                  (d) =>
+                      getTimeOfDayGroup(d.scheduledTime) ==
+                      TimeOfDayGroup.evening,
+                )
                 .toList();
             final nightDoses = sortedDoses
-                .where((d) =>
-                    getTimeOfDayGroup(d.scheduledTime) ==
-                    TimeOfDayGroup.night)
+                .where(
+                  (d) =>
+                      getTimeOfDayGroup(d.scheduledTime) ==
+                      TimeOfDayGroup.night,
+                )
                 .toList();
 
             return Column(
@@ -451,8 +463,9 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color:
-                      theme.colorScheme.primaryContainer.withValues(alpha: 0.4),
+                  color: theme.colorScheme.primaryContainer.withValues(
+                    alpha: 0.4,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
@@ -532,11 +545,14 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
             children: med.times.map((timeStr) {
               final formatted = formatTimeStringToDisplay(context, timeStr);
               return Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer
-                      .withValues(alpha: 0.5),
+                  color: theme.colorScheme.secondaryContainer.withValues(
+                    alpha: 0.5,
+                  ),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -584,20 +600,38 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
             ),
           ],
           const SizedBox(height: 8),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.calendar_today_rounded,
-                size: 16,
-                color: theme.colorScheme.onSurfaceVariant,
+              Row(
+                children: [
+                  Icon(
+                    Icons.calendar_today_rounded,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${l10n?.startDateLabel ?? "Start Date"}: ${med.startDate}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 6),
-              Text(
-                '${l10n?.startDateLabel ?? "Start Date"}: ${med.startDate}${med.endDate != null ? " • ${l10n?.endDateLabel ?? "End"}: ${med.endDate}" : ""}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+
+              if (med.endDate != null) ...[
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.only(left: 22),
+                  child: Text(
+                    '${l10n?.endDateLabel ?? "End"}: ${med.endDate}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ],
@@ -765,8 +799,7 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              l10n?.noMedicinesDesc ??
-                                  'Add your medicines to get timely reminders and track your doses.',
+                              l10n?.noMedicinesDesc ?? 'Add your medicines to get timely reminders and track your doses.',
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
@@ -838,12 +871,8 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                           const SizedBox(height: 14),
                         ],
                         ...medicines.map(
-                          (med) => _buildMedicineCard(
-                            context,
-                            med,
-                            l10n,
-                            theme,
-                          ),
+                          (med) =>
+                              _buildMedicineCard(context, med, l10n, theme),
                         ),
                       ],
                     ),
