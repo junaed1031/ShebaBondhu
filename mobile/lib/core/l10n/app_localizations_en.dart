@@ -682,6 +682,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String get doseStatusMissed => 'Missed';
 
   @override
+  String get doseStatusTakenLate => 'Taken late';
+
+  @override
+  String get doseActionTaken => 'Taken';
+
+  @override
+  String get doseMarkedTaken => 'Dose marked as taken';
+
+  @override
+  String get doseMarkFailed =>
+      'Failed to mark dose as taken. Please try again.';
+
+  @override
+  String get timeGroupMorning => 'Morning';
+
+  @override
+  String get timeGroupAfternoon => 'Afternoon';
+
+  @override
+  String get timeGroupEvening => 'Evening';
+
+  @override
+  String get timeGroupNight => 'Night';
+
+  @override
+  String get weeklyAdherenceTitle => 'Weekly Adherence';
+
+  @override
+  String weeklyAdherenceAverage(String pct) {
+    return 'Average: $pct%';
+  }
+
+  @override
+  String get weeklyAdherenceOverall => 'Overall Adherence';
+
+  @override
+  String get noAdherenceData =>
+      'No adherence data available for the last 7 days';
+
+  @override
+  String get loadingAdherence => 'Loading weekly adherence...';
+
+  @override
+  String get failedToLoadAdherence => 'Failed to load adherence data';
+
+  @override
+  String get todayScheduleTitle => 'Today\'s Schedule';
+
+  @override
+  String get allMedicinesSectionTitle => 'My Medicine List';
+
+  @override
   String get viewAllMedicines => 'View all';
 
   @override

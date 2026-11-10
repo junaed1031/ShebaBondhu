@@ -11,7 +11,8 @@ from app.core.datetime_utils import (
     to_iso_dhaka,
     today_dhaka_str,
 )
-from app.core.errors import NotFoundError
+from app.core.errors import NotFoundError, ValidationError
+from app.modules.medicine.adherence import compute_adherence
 from app.modules.medicine.repository import (
     MedicineRepository,
     get_medicine_repository,
@@ -43,7 +44,7 @@ class MedicineService:
         med_id = f"med-{uuid.uuid4().hex[:8]}"
         now = now_dhaka()
         now_iso = to_iso_dhaka(now)
-        today_str = today_dhaka_str()
+        today_str = now.strftime("%Y-%m-%d")
         start_date = data.start_date or today_str
 
         med_doc: dict[str, Any] = {
@@ -99,7 +100,7 @@ class MedicineService:
 
         now = now_dhaka()
         now_iso = to_iso_dhaka(now)
-        today_str = today_dhaka_str()
+        today_str = now.strftime("%Y-%m-%d")
 
         update_fields: dict[str, Any] = {}
         for field in [
@@ -177,7 +178,7 @@ class MedicineService:
 
         now = now_dhaka()
         now_iso = to_iso_dhaka(now)
-        today_str = today_dhaka_str()
+        today_str = now.strftime("%Y-%m-%d")
 
         # Soft delete: sets is_active = false
         update_data = {
@@ -206,8 +207,8 @@ class MedicineService:
         return updated_doc
 
     async def get_today_doses(self, user_id: str) -> dict[str, Any]:
-        today_str = today_dhaka_str()
         now = now_dhaka()
+        today_str = now.strftime("%Y-%m-%d")
         now_iso = to_iso_dhaka(now)
 
         # Lazy dose generation for today's active medicines
@@ -258,8 +259,8 @@ class MedicineService:
         }
 
     async def generate_doses_for_all_patients(self) -> dict[str, Any]:
-        today_str = today_dhaka_str()
         now = now_dhaka()
+        today_str = now.strftime("%Y-%m-%d")
         now_iso = to_iso_dhaka(now)
 
         patients = await self.medicine_repo.list_all_patients()
@@ -310,56 +311,104 @@ class MedicineService:
             "run_at": now_iso,
         }
 
-    async def recalculate_daily_summary(
-        self, user_id: str, date_str: str
+    async def record_dose(
+        self,
+        user_id: str,
+        dose_log_id: str,
+        taken_at: str | None = None,
+        now: Any | None = None,
     ) -> dict[str, Any]:
-        dose_logs = await self.medicine_repo.list_dose_logs_for_date(user_id, date_str)
-        total_doses = len(dose_logs)
-        taken_doses = sum(1 for d in dose_logs if d.get("status") == "taken")
-        missed_doses = sum(1 for d in dose_logs if d.get("status") == "missed")
-        pending_doses = sum(1 for d in dose_logs if d.get("status") == "pending")
+        now_dt = now or now_dhaka()
+        today_str = now_dt.strftime("%Y-%m-%d")
+        now_iso = to_iso_dhaka(now_dt)
+
+        if taken_at:
+            parsed_dt = parse_datetime_dhaka(taken_at)
+            if not parsed_dt:
+                raise ValidationError(
+                    message="Invalid taken_at format. Must be ISO 8601.",
+                    status_code=422,
+                    error_code="VALIDATION_ERROR",
+                )
+            taken_at_str = to_iso_dhaka(parsed_dt)
+            taken_at_dt = parsed_dt
+        else:
+            taken_at_str = now_iso
+            taken_at_dt = now_dt
 
         settings = get_settings()
         grace_minutes = settings.MISSED_GRACE_MINUTES
-        now = now_dhaka()
 
-        overdue_pending = 0
-        for d in dose_logs:
-            if d.get("status") == "pending":
-                sched_time = d.get("scheduled_time", "00:00")
-                sched_at = build_scheduled_at(date_str, sched_time)
-                cutoff = sched_at + timedelta(minutes=grace_minutes)
-                if cutoff < now:
-                    overdue_pending += 1
+        dose_data, _ = await self.medicine_repo.record_dose_in_transaction(
+            user_id=user_id,
+            dose_log_id=dose_log_id,
+            taken_at_str=taken_at_str,
+            taken_at_dt=taken_at_dt,
+            today_str=today_str,
+            now=now_dt,
+            grace_minutes=grace_minutes,
+        )
 
-        due_doses = taken_doses + missed_doses + overdue_pending
+        return {
+            "id": dose_data.get("id", dose_log_id),
+            "status": dose_data.get("status", "taken"),
+            "taken_at": dose_data.get("taken_at"),
+            "taken_late": dose_data.get("taken_late", False),
+        }
 
-        if due_doses == 0:
-            adherence_pct = 100
-            adherence_status = "green"
-        else:
-            adherence_pct = round((taken_doses / due_doses) * 100)
-            if missed_doses >= 2 or adherence_pct < 50:
-                adherence_status = "red"
-            elif adherence_pct >= 80:
-                adherence_status = "green"
-            else:
-                adherence_status = "yellow"
+    async def get_adherence(
+        self,
+        user_id: str,
+        days: int = 7,
+        now: Any | None = None,
+    ) -> dict[str, Any]:
+        now_dt = now or now_dhaka()
+        today_dt = now_dt.date()
+
+        days_list: list[dict[str, Any]] = []
+        for i in range(days):
+            cur_date = today_dt - timedelta(days=i)
+            cur_date_str = cur_date.strftime("%Y-%m-%d")
+
+            doses = await self.medicine_repo.list_dose_logs_for_date(user_id, cur_date_str)
+            adherence_res = compute_adherence(doses, now_dt)
+
+            days_list.append({
+                "date": cur_date_str,
+                "adherence_pct": adherence_res["adherence_pct"],
+                "status": adherence_res["status"],
+            })
+
+        valid_pcts = [d["adherence_pct"] for d in days_list if d["adherence_pct"] is not None]
+        average_pct = round(sum(valid_pcts) / len(valid_pcts), 1) if valid_pcts else None
+
+        return {
+            "days": days_list,
+            "average_pct": average_pct,
+        }
+
+    async def recalculate_daily_summary(
+        self, user_id: str, date_str: str, now: Any | None = None
+    ) -> dict[str, Any]:
+        dose_logs = await self.medicine_repo.list_dose_logs_for_date(user_id, date_str)
+        now_dt = now or now_dhaka()
+
+        adherence_res = compute_adherence(dose_logs, now_dt)
 
         existing = await self.medicine_repo.get_daily_summary(user_id, date_str)
         summary_doc: dict[str, Any] = {
             "date": date_str,
-            "total_doses": total_doses,
-            "taken_doses": taken_doses,
-            "missed_doses": missed_doses,
-            "pending_doses": pending_doses,
-            "due_doses": due_doses,
-            "adherence_pct": adherence_pct,
-            "adherence_status": adherence_status,
+            "total_doses": adherence_res["total"],
+            "taken_doses": adherence_res["taken"],
+            "missed_doses": adherence_res["missed"],
+            "pending_doses": adherence_res["pending"],
+            "due_doses": adherence_res["due"],
+            "adherence_pct": adherence_res["adherence_pct"],
+            "adherence_status": adherence_res["status"],
             "latest_sugar": existing.get("latest_sugar") if existing else None,
             "latest_bp": existing.get("latest_bp") if existing else None,
             "has_emergency": existing.get("has_emergency", False) if existing else False,
-            "updated_at": to_iso_dhaka(now),
+            "updated_at": to_iso_dhaka(now_dt),
         }
         await self.medicine_repo.save_daily_summary(user_id, date_str, summary_doc)
         return summary_doc

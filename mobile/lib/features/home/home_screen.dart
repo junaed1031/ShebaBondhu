@@ -9,6 +9,7 @@ import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/home/widgets/medicine_card.dart';
+import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -18,7 +19,8 @@ class HomeScreen extends ConsumerStatefulWidget {
   ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends ConsumerState<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with WidgetsBindingObserver {
   bool _isLoading = false;
   String? _backendStatus;
   String? _errorMessage;
@@ -30,9 +32,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Timer? _cooldownTimer;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _cooldownTimer?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(todayDosesProvider.notifier).refresh();
+    }
   }
 
   bool _isEmailPasswordUser(User? user) {

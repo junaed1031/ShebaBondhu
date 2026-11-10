@@ -11,6 +11,7 @@ import 'package:sheba_bondhu/features/auth/screens/verify_email_screen.dart';
 import 'package:sheba_bondhu/features/home/home_screen.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/screens/add_medicine_screen.dart';
+import 'package:sheba_bondhu/features/medicine/screens/adherence_screen.dart';
 import 'package:sheba_bondhu/features/medicine/screens/medicine_list_screen.dart';
 import 'package:sheba_bondhu/features/profile/screens/profile_screen.dart';
 import 'package:sheba_bondhu/shared/widgets/coming_soon_screen.dart';
@@ -174,6 +175,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/medicines/edit',
         redirect: (context, state) => '/medicine/edit',
+      ),
+      GoRoute(
+        path: '/medicines/adherence',
+        name: 'adherence',
+        builder: (context, state) => const AdherenceScreen(),
       ),
       GoRoute(
         path: '/login',

@@ -277,6 +277,29 @@
   "doseStatusPending": "Pending",
   "doseStatusTaken": "Taken",
   "doseStatusMissed": "Missed",
+  "doseStatusTakenLate": "Taken late",
+  "doseActionTaken": "Taken",
+  "doseMarkedTaken": "Dose marked as taken",
+  "doseMarkFailed": "Failed to mark dose as taken. Please try again.",
+  "timeGroupMorning": "Morning",
+  "timeGroupAfternoon": "Afternoon",
+  "timeGroupEvening": "Evening",
+  "timeGroupNight": "Night",
+  "weeklyAdherenceTitle": "Weekly Adherence",
+  "weeklyAdherenceAverage": "Average: {pct}%",
+  "@weeklyAdherenceAverage": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "weeklyAdherenceOverall": "Overall Adherence",
+  "noAdherenceData": "No adherence data available for the last 7 days",
+  "loadingAdherence": "Loading weekly adherence...",
+  "failedToLoadAdherence": "Failed to load adherence data",
+  "todayScheduleTitle": "Today's Schedule",
+  "allMedicinesSectionTitle": "My Medicine List",
   "viewAllMedicines": "View all",
   "dosesSummary": "{taken} of {total} doses taken",
   "@dosesSummary": {

@@ -1370,6 +1370,102 @@ abstract class AppLocalizations {
   /// **'Missed'**
   String get doseStatusMissed;
 
+  /// No description provided for @doseStatusTakenLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken late'**
+  String get doseStatusTakenLate;
+
+  /// No description provided for @doseActionTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get doseActionTaken;
+
+  /// No description provided for @doseMarkedTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose marked as taken'**
+  String get doseMarkedTaken;
+
+  /// No description provided for @doseMarkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to mark dose as taken. Please try again.'**
+  String get doseMarkFailed;
+
+  /// No description provided for @timeGroupMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get timeGroupMorning;
+
+  /// No description provided for @timeGroupAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon'**
+  String get timeGroupAfternoon;
+
+  /// No description provided for @timeGroupEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get timeGroupEvening;
+
+  /// No description provided for @timeGroupNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Night'**
+  String get timeGroupNight;
+
+  /// No description provided for @weeklyAdherenceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly Adherence'**
+  String get weeklyAdherenceTitle;
+
+  /// No description provided for @weeklyAdherenceAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average: {pct}%'**
+  String weeklyAdherenceAverage(String pct);
+
+  /// No description provided for @weeklyAdherenceOverall.
+  ///
+  /// In en, this message translates to:
+  /// **'Overall Adherence'**
+  String get weeklyAdherenceOverall;
+
+  /// No description provided for @noAdherenceData.
+  ///
+  /// In en, this message translates to:
+  /// **'No adherence data available for the last 7 days'**
+  String get noAdherenceData;
+
+  /// No description provided for @loadingAdherence.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading weekly adherence...'**
+  String get loadingAdherence;
+
+  /// No description provided for @failedToLoadAdherence.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load adherence data'**
+  String get failedToLoadAdherence;
+
+  /// No description provided for @todayScheduleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Schedule'**
+  String get todayScheduleTitle;
+
+  /// No description provided for @allMedicinesSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My Medicine List'**
+  String get allMedicinesSectionTitle;
+
   /// No description provided for @viewAllMedicines.
   ///
   /// In en, this message translates to:

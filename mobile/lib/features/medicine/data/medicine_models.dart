@@ -101,6 +101,7 @@ class DoseLogModel {
   final String id;
   final String medicineId;
   final String medicineName;
+  final String? dose;
   final String scheduledTime;
   final String status; // 'pending' | 'taken' | 'missed'
   final String? takenAt;
@@ -112,6 +113,7 @@ class DoseLogModel {
     required this.id,
     required this.medicineId,
     required this.medicineName,
+    this.dose,
     required this.scheduledTime,
     required this.status,
     this.takenAt,
@@ -125,6 +127,7 @@ class DoseLogModel {
       id: json['id'] as String? ?? '',
       medicineId: json['medicine_id'] as String? ?? '',
       medicineName: json['medicine_name'] as String? ?? '',
+      dose: json['dose'] as String? ?? json['medicine_dose'] as String?,
       scheduledTime: json['scheduled_time'] as String? ?? '',
       status: json['status'] as String? ?? 'pending',
       takenAt: json['taken_at'] as String?,
@@ -139,6 +142,7 @@ class DoseLogModel {
       'id': id,
       'medicine_id': medicineId,
       'medicine_name': medicineName,
+      if (dose != null) 'dose': dose,
       'scheduled_time': scheduledTime,
       'status': status,
       'taken_at': takenAt,
@@ -146,6 +150,32 @@ class DoseLogModel {
       'scheduled_date': scheduledDate,
       'scheduled_at': scheduledAt,
     };
+  }
+
+  DoseLogModel copyWith({
+    String? id,
+    String? medicineId,
+    String? medicineName,
+    String? dose,
+    String? scheduledTime,
+    String? status,
+    String? takenAt,
+    bool? takenLate,
+    String? scheduledDate,
+    String? scheduledAt,
+  }) {
+    return DoseLogModel(
+      id: id ?? this.id,
+      medicineId: medicineId ?? this.medicineId,
+      medicineName: medicineName ?? this.medicineName,
+      dose: dose ?? this.dose,
+      scheduledTime: scheduledTime ?? this.scheduledTime,
+      status: status ?? this.status,
+      takenAt: takenAt ?? this.takenAt,
+      takenLate: takenLate ?? this.takenLate,
+      scheduledDate: scheduledDate ?? this.scheduledDate,
+      scheduledAt: scheduledAt ?? this.scheduledAt,
+    );
   }
 }
 
@@ -155,7 +185,7 @@ class DoseSummaryModel {
   final int missed;
   final int pending;
   final int due;
-  final int adherencePct;
+  final int? adherencePct;
   final String adherenceStatus; // 'green' | 'yellow' | 'red'
 
   const DoseSummaryModel({
@@ -175,7 +205,7 @@ class DoseSummaryModel {
       missed: json['missed'] as int? ?? 0,
       pending: json['pending'] as int? ?? 0,
       due: json['due'] as int? ?? 0,
-      adherencePct: json['adherence_pct'] as int? ?? 100,
+      adherencePct: json['adherence_pct'] as int?,
       adherenceStatus: json['adherence_status'] as String? ?? 'green',
     );
   }
@@ -190,6 +220,26 @@ class DoseSummaryModel {
       'adherence_pct': adherencePct,
       'adherence_status': adherenceStatus,
     };
+  }
+
+  DoseSummaryModel copyWith({
+    int? total,
+    int? taken,
+    int? missed,
+    int? pending,
+    int? due,
+    int? adherencePct,
+    String? adherenceStatus,
+  }) {
+    return DoseSummaryModel(
+      total: total ?? this.total,
+      taken: taken ?? this.taken,
+      missed: missed ?? this.missed,
+      pending: pending ?? this.pending,
+      due: due ?? this.due,
+      adherencePct: adherencePct ?? this.adherencePct,
+      adherenceStatus: adherenceStatus ?? this.adherenceStatus,
+    );
   }
 }
 
@@ -230,6 +280,105 @@ class TodayDosesResponseModel {
       'date': date,
       'doses': doses.map((e) => e.toJson()).toList(),
       'summary': summary.toJson(),
+    };
+  }
+
+  TodayDosesResponseModel copyWith({
+    String? date,
+    List<DoseLogModel>? doses,
+    DoseSummaryModel? summary,
+  }) {
+    return TodayDosesResponseModel(
+      date: date ?? this.date,
+      doses: doses ?? this.doses,
+      summary: summary ?? this.summary,
+    );
+  }
+}
+
+class RecordDoseResponseModel {
+  final String id;
+  final String status;
+  final String? takenAt;
+  final bool takenLate;
+
+  const RecordDoseResponseModel({
+    required this.id,
+    required this.status,
+    this.takenAt,
+    this.takenLate = false,
+  });
+
+  factory RecordDoseResponseModel.fromJson(Map<String, dynamic> json) {
+    return RecordDoseResponseModel(
+      id: json['id'] as String? ?? '',
+      status: json['status'] as String? ?? 'taken',
+      takenAt: json['taken_at'] as String?,
+      takenLate: json['taken_late'] as bool? ?? false,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'status': status,
+      'taken_at': takenAt,
+      'taken_late': takenLate,
+    };
+  }
+}
+
+class DayAdherenceModel {
+  final String date;
+  final int? adherencePct;
+  final String status; // 'green' | 'yellow' | 'red'
+
+  const DayAdherenceModel({
+    required this.date,
+    this.adherencePct,
+    required this.status,
+  });
+
+  factory DayAdherenceModel.fromJson(Map<String, dynamic> json) {
+    return DayAdherenceModel(
+      date: json['date'] as String? ?? '',
+      adherencePct: json['adherence_pct'] as int?,
+      status: json['status'] as String? ?? 'green',
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'date': date,
+      'adherence_pct': adherencePct,
+      'status': status,
+    };
+  }
+}
+
+class WeeklyAdherenceResponseModel {
+  final List<DayAdherenceModel> days;
+  final double? averagePct;
+
+  const WeeklyAdherenceResponseModel({
+    required this.days,
+    this.averagePct,
+  });
+
+  factory WeeklyAdherenceResponseModel.fromJson(Map<String, dynamic> json) {
+    return WeeklyAdherenceResponseModel(
+      days: (json['days'] as List<dynamic>?)
+              ?.map((e) => DayAdherenceModel.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      averagePct: (json['average_pct'] as num?)?.toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'days': days.map((e) => e.toJson()).toList(),
+      'average_pct': averagePct,
     };
   }
 }

@@ -16,6 +16,26 @@ class FakeListMedicineRepository extends MedicineRepository {
   bool deactivateCalled = false;
   String? deactivatedId;
 
+  TodayDosesResponseModel todayDosesToReturn = const TodayDosesResponseModel(
+    date: '2026-10-22',
+    doses: [],
+    summary: DoseSummaryModel(
+      total: 0,
+      taken: 0,
+      missed: 0,
+      pending: 0,
+      due: 0,
+      adherencePct: 100,
+      adherenceStatus: 'green',
+    ),
+  );
+
+  WeeklyAdherenceResponseModel adherenceToReturn =
+      const WeeklyAdherenceResponseModel(
+    days: [],
+    averagePct: null,
+  );
+
   FakeListMedicineRepository({
     this.medicinesToReturn = const [],
     this.shouldThrow = false,
@@ -35,6 +55,16 @@ class FakeListMedicineRepository extends MedicineRepository {
     deactivatedId = id;
     final med = medicinesToReturn.firstWhere((m) => m.id == id);
     return med.copyWith(isActive: false);
+  }
+
+  @override
+  Future<TodayDosesResponseModel> getTodayDoses() async {
+    return todayDosesToReturn;
+  }
+
+  @override
+  Future<WeeklyAdherenceResponseModel> getAdherence({int days = 7}) async {
+    return adherenceToReturn;
   }
 }
 
@@ -300,6 +330,137 @@ void main() {
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
+    });
+
+    testWidgets(
+        'renders today doses grouped by Morning, Afternoon, Evening, and Night in time order with Taken action',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final repo = FakeListMedicineRepository(
+        medicinesToReturn: [
+          MedicineModel(
+            id: 'med-1',
+            name: 'Metformin',
+            dose: '500mg',
+            frequency: 'twice',
+            times: ['08:00', '20:00'],
+            startDate: '2026-10-22',
+            isActive: true,
+          ),
+        ],
+      );
+
+      repo.todayDosesToReturn = const TodayDosesResponseModel(
+        date: '2026-10-22',
+        doses: [
+          DoseLogModel(
+            id: 'dose_morning_1',
+            medicineId: 'med-1',
+            medicineName: 'Metformin 500mg',
+            dose: '500mg',
+            scheduledTime: '08:00',
+            status: 'pending',
+            takenLate: false,
+          ),
+          DoseLogModel(
+            id: 'dose_afternoon_1',
+            medicineId: 'med-2',
+            medicineName: 'Insulin',
+            dose: '10 units',
+            scheduledTime: '13:00',
+            status: 'taken',
+            takenLate: false,
+          ),
+          DoseLogModel(
+            id: 'dose_evening_1',
+            medicineId: 'med-3',
+            medicineName: 'Vitamin D',
+            dose: '1 capsule',
+            scheduledTime: '18:00',
+            status: 'missed',
+            takenLate: false,
+          ),
+          DoseLogModel(
+            id: 'dose_night_1',
+            medicineId: 'med-1',
+            medicineName: 'Metformin 500mg',
+            dose: '500mg',
+            scheduledTime: '21:00',
+            status: 'pending',
+            takenLate: false,
+          ),
+        ],
+        summary: DoseSummaryModel(
+          total: 4,
+          taken: 1,
+          missed: 1,
+          pending: 2,
+          due: 3,
+          adherencePct: 33,
+          adherenceStatus: 'red',
+        ),
+      );
+
+      repo.adherenceToReturn = const WeeklyAdherenceResponseModel(
+        days: [
+          DayAdherenceModel(
+            date: '2026-10-22',
+            adherencePct: 33,
+            status: 'red',
+          ),
+        ],
+        averagePct: 33,
+      );
+
+      await tester.pumpWidget(buildTestableWidget(repo: repo));
+      await tester.pumpAndSettle();
+
+      // Check section titles
+      expect(find.text("Today's Schedule"), findsOneWidget);
+      expect(find.text('My Medicine List'), findsOneWidget);
+
+      // Check grouped headers
+      expect(find.text('Morning'), findsOneWidget);
+      expect(find.text('Afternoon'), findsOneWidget);
+      expect(find.text('Evening'), findsOneWidget);
+      expect(find.text('Night'), findsOneWidget);
+
+      // Check medicine dose tiles
+      expect(find.byKey(const Key('dose_tile_dose_morning_1')), findsOneWidget);
+      expect(find.byKey(const Key('dose_tile_dose_afternoon_1')), findsOneWidget);
+      expect(find.byKey(const Key('dose_tile_dose_evening_1')), findsOneWidget);
+      expect(find.byKey(const Key('dose_tile_dose_night_1')), findsOneWidget);
+
+      // Check Taken action buttons
+      // Morning (pending): Taken button visible
+      expect(
+        find.byKey(const Key('dose_taken_button_dose_morning_1')),
+        findsOneWidget,
+      );
+      // Afternoon (taken): Taken button hidden
+      expect(
+        find.byKey(const Key('dose_taken_button_dose_afternoon_1')),
+        findsNothing,
+      );
+      // Evening (missed): Taken button visible
+      expect(
+        find.byKey(const Key('dose_taken_button_dose_evening_1')),
+        findsOneWidget,
+      );
+      // Night (pending): Taken button visible
+      expect(
+        find.byKey(const Key('dose_taken_button_dose_night_1')),
+        findsOneWidget,
+      );
+
+      // Check medicine list item from Slice 2.1 is present
+      expect(find.byKey(const Key('medicine_card_med-1')), findsOneWidget);
     });
   });
 }

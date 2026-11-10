@@ -1,5 +1,13 @@
+from datetime import timedelta
 from typing import Any
+import uuid
 
+from app.core.datetime_utils import (
+    build_scheduled_at,
+    parse_datetime_dhaka,
+    to_iso_dhaka,
+)
+from app.core.errors import NotFoundError, ValidationError
 from app.core.firebase import get_firestore_client
 
 
@@ -189,6 +197,175 @@ class MedicineRepository:
         else:
             results = [doc.to_dict() for doc in docs if doc.to_dict()]
         return results
+
+    def run_in_transaction(self, func: Any, *args: Any, **kwargs: Any) -> Any:
+        transaction = self.db.transaction()
+        if hasattr(transaction, "_clean_up"):
+            from firebase_admin import firestore
+            return firestore.transactional(func)(transaction, *args, **kwargs)
+        return func(transaction, *args, **kwargs)
+
+    async def record_dose_in_transaction(
+        self,
+        user_id: str,
+        dose_log_id: str,
+        taken_at_str: str,
+        taken_at_dt: Any,
+        today_str: str,
+        now: Any,
+        grace_minutes: int = 30,
+    ) -> tuple[dict[str, Any], bool]:
+        dose_ref = (
+            self.db.collection("users")
+            .document(user_id)
+            .collection("dose_logs")
+            .document(dose_log_id)
+        )
+        summary_ref = (
+            self.db.collection("users")
+            .document(user_id)
+            .collection("daily_summaries")
+            .document(today_str)
+        )
+
+        def _tx_callback(transaction: Any) -> tuple[dict[str, Any], bool]:
+            # 1. READS
+            dose_snap = dose_ref.get(transaction=transaction)
+            if not dose_snap.exists:
+                raise NotFoundError(message="Dose log not found", error_code="NOT_FOUND")
+
+            summary_snap = summary_ref.get(transaction=transaction)
+
+            dose_data = dose_snap.to_dict() or {}
+
+            # 2. VALIDATIONS
+            dose_date = dose_data.get("scheduled_date")
+            if not dose_date:
+                parts = dose_log_id.split("_")
+                if len(parts) >= 2 and len(parts[0]) == 8:
+                    dose_date = f"{parts[0][:4]}-{parts[0][4:6]}-{parts[0][6:]}"
+
+            if dose_date != today_str:
+                raise ValidationError(
+                    message="Only doses scheduled for today can be recorded",
+                    status_code=422,
+                    error_code="VALIDATION_ERROR",
+                )
+
+            current_status = dose_data.get("status")
+            if current_status == "taken":
+                # Idempotent: return existing data, no writes, no double counting
+                return dose_data, False
+
+            if current_status not in ("pending", "missed"):
+                raise ValidationError(
+                    message=f"Cannot record dose with status: {current_status}",
+                    status_code=422,
+                    error_code="VALIDATION_ERROR",
+                )
+
+            was_missed = (current_status == "missed")
+
+            # 3. Determine taken_late
+            sched_at_dt = parse_datetime_dhaka(dose_data.get("scheduled_at"))
+            if not sched_at_dt:
+                sched_at_dt = build_scheduled_at(today_str, dose_data.get("scheduled_time", "00:00"))
+
+            if was_missed:
+                taken_late = True
+            elif sched_at_dt and taken_at_dt > sched_at_dt + timedelta(minutes=grace_minutes):
+                taken_late = True
+            else:
+                taken_late = False
+
+            # 4. WRITES
+            dose_update = {
+                "status": "taken",
+                "taken_at": taken_at_str,
+                "taken_late": taken_late,
+            }
+            transaction.update(dose_ref, dose_update)
+
+            # Daily summary update
+            summary_data = summary_snap.to_dict() if summary_snap.exists else {}
+            old_taken = summary_data.get("taken_doses", 0)
+            old_missed = summary_data.get("missed_doses", 0)
+            old_pending = summary_data.get("pending_doses", 0)
+
+            new_taken = old_taken + 1
+            if was_missed:
+                new_missed = max(0, old_missed - 1)
+                new_pending = old_pending
+            else:
+                new_missed = old_missed
+                new_pending = max(0, old_pending - 1)
+
+            new_due = max(summary_data.get("due_doses", 0), new_taken + new_missed)
+            if new_due == 0:
+                new_pct = None
+                new_status = "green"
+            else:
+                new_pct = round((new_taken / new_due) * 100)
+                if new_pct < 50 or new_missed >= 2:
+                    new_status = "red"
+                elif 50 <= new_pct <= 79:
+                    new_status = "yellow"
+                else:
+                    new_status = "green"
+
+            summary_update = {
+                "date": today_str,
+                "taken_doses": new_taken,
+                "missed_doses": new_missed,
+                "pending_doses": new_pending,
+                "due_doses": new_due,
+                "adherence_pct": new_pct,
+                "adherence_status": new_status,
+                "updated_at": to_iso_dhaka(now),
+            }
+            transaction.set(summary_ref, summary_update, merge=True)
+
+            if was_missed:
+                alert_id = f"alert-{uuid.uuid4().hex[:12]}"
+                alert_data = {
+                    "id": alert_id,
+                    "type": "dose_taken_late",
+                    "severity": "info",
+                    "sender_id": user_id,
+                    "recipient_id": user_id,
+                    "patient_id": user_id,
+                    "title": "Dose Taken Late",
+                    "body": f"Missed dose for {dose_data.get('medicine_name', 'medicine')} was taken late.",
+                    "data": {
+                        "dose_log_id": dose_log_id,
+                        "medicine_id": dose_data.get("medicine_id", ""),
+                        "medicine_name": dose_data.get("medicine_name", ""),
+                        "scheduled_time": dose_data.get("scheduled_time", ""),
+                        "taken_at": taken_at_str,
+                    },
+                    "channel": "fcm",
+                    "delivered": False,
+                    "read": False,
+                    "created_at": to_iso_dhaka(now),
+                }
+                alert_ref = self.db.collection("alerts").document(alert_id)
+                transaction.set(alert_ref, alert_data)
+
+            updated_dose = {**dose_data, **dose_update}
+            return updated_dose, was_missed
+
+        return self.run_in_transaction(_tx_callback)
+
+    async def get_alert(self, alert_id: str) -> dict[str, Any] | None:
+        doc_ref = self.db.collection("alerts").document(alert_id)
+        doc = doc_ref.get()
+        if hasattr(doc, "__await__"):
+            doc = await doc
+        if not doc.exists:
+            return None
+        data = doc.to_dict() or {}
+        data["id"] = doc.id
+        return data
 
 
 _medicine_repository: MedicineRepository | None = None

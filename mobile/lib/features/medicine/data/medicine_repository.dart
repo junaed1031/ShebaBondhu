@@ -71,6 +71,40 @@ class MedicineRepository {
       throw ApiException.fromDioException(e);
     }
   }
+
+  Future<RecordDoseResponseModel> recordDose(
+    String doseLogId, {
+    String? takenAt,
+  }) async {
+    try {
+      final response = await apiClient.post(
+        '/medicines/doses',
+        data: {
+          'dose_log_id': doseLogId,
+          'taken_at':? takenAt,
+        },
+      );
+      return RecordDoseResponseModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<WeeklyAdherenceResponseModel> getAdherence({int days = 7}) async {
+    try {
+      final response = await apiClient.get(
+        '/medicines/adherence',
+        queryParameters: {'days': days},
+      );
+      return WeeklyAdherenceResponseModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
 }
 
 final medicineRepositoryProvider = Provider<MedicineRepository>((ref) {

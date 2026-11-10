@@ -682,6 +682,56 @@ class AppLocalizationsBn extends AppLocalizations {
   String get doseStatusMissed => 'বাদ পড়েছে';
 
   @override
+  String get doseStatusTakenLate => 'দেরিতে নেওয়া হয়েছে';
+
+  @override
+  String get doseActionTaken => 'খেয়েছি';
+
+  @override
+  String get doseMarkedTaken => 'ওষুধ গ্রহণ সম্পন্ন হয়েছে';
+
+  @override
+  String get doseMarkFailed => 'ওষুধ গ্রহণ রেকর্ড করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get timeGroupMorning => 'সকাল';
+
+  @override
+  String get timeGroupAfternoon => 'দুপুর';
+
+  @override
+  String get timeGroupEvening => 'সন্ধ্যা';
+
+  @override
+  String get timeGroupNight => 'রাত';
+
+  @override
+  String get weeklyAdherenceTitle => 'সাপ্তাহিক ওষুধের নিয়মমান্য';
+
+  @override
+  String weeklyAdherenceAverage(String pct) {
+    return 'গড় নিয়মমান্য: $pct%';
+  }
+
+  @override
+  String get weeklyAdherenceOverall => 'মোট নিয়মমান্য';
+
+  @override
+  String get noAdherenceData => 'গত ৭ দিনের কোনো রেকর্ড পাওয়া যায়নি';
+
+  @override
+  String get loadingAdherence => 'সাপ্তাহিক নিয়মমান্য লোড হচ্ছে...';
+
+  @override
+  String get failedToLoadAdherence => 'নিয়মমান্য লোড করা যায়নি';
+
+  @override
+  String get todayScheduleTitle => 'আজকের সময়সূচি';
+
+  @override
+  String get allMedicinesSectionTitle => 'আমার ওষুধের তালিকা';
+
+  @override
   String get viewAllMedicines => 'সবগুলো দেখুন';
 
   @override
