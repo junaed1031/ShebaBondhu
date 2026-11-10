@@ -7,6 +7,24 @@ import 'package:sheba_bondhu/core/utils/date_utils.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/reminder_scheduler.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
+import 'package:sheba_bondhu/features/medicine/widgets/dose_tile.dart';
+
+enum TimeOfDayGroup { morning, afternoon, evening, night }
+
+TimeOfDayGroup getTimeOfDayGroup(String timeString) {
+  final parts = timeString.split(':');
+  if (parts.isEmpty) return TimeOfDayGroup.morning;
+  final hour = int.tryParse(parts[0]) ?? 8;
+  if (hour >= 5 && hour < 12) {
+    return TimeOfDayGroup.morning;
+  } else if (hour >= 12 && hour < 17) {
+    return TimeOfDayGroup.afternoon;
+  } else if (hour >= 17 && hour < 20) {
+    return TimeOfDayGroup.evening;
+  } else {
+    return TimeOfDayGroup.night;
+  }
+}
 
 class MedicineListScreen extends ConsumerStatefulWidget {
   const MedicineListScreen({super.key});
@@ -36,6 +54,8 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _checkExactAlarmPermission();
+      ref.read(todayDosesProvider.notifier).refresh();
+      ref.read(weeklyAdherenceProvider.notifier).refresh();
     }
   }
 
@@ -187,6 +207,200 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
     );
   }
 
+  Widget _buildTimeGroupSection({
+    required BuildContext context,
+    required String title,
+    required IconData icon,
+    required Color color,
+    required List<DoseLogModel> doses,
+  }) {
+    if (doses.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, size: 20, color: color),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.secondaryContainer
+                      .withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${doses.length}',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSecondaryContainer,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...doses.map((dose) => DoseTile(dose: dose)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTodayDosesSection(
+    BuildContext context,
+    AppLocalizations? l10n,
+    ThemeData theme,
+  ) {
+    final todayDosesAsync = ref.watch(todayDosesProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              Icons.calendar_today_rounded,
+              size: 22,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                l10n?.todayScheduleTitle ?? "Today's Schedule",
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        todayDosesAsync.when(
+          loading: () => Container(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            alignment: Alignment.center,
+            child: const SizedBox(
+              width: 24,
+              height: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+          error: (err, stack) => Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.errorContainer.withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.error_outline_rounded,
+                    color: theme.colorScheme.error),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n?.todaysMedicinesError ??
+                        "Could not load today's medicines",
+                    style: TextStyle(color: theme.colorScheme.error),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      ref.read(todayDosesProvider.notifier).refresh(),
+                  child: Text(l10n?.retry ?? 'Retry'),
+                ),
+              ],
+            ),
+          ),
+          data: (todayDoses) {
+            if (todayDoses.doses.isEmpty) {
+              return const SizedBox.shrink();
+            }
+
+            // Sort doses in chronological time order
+            final sortedDoses = List<DoseLogModel>.from(todayDoses.doses)
+              ..sort((a, b) => a.scheduledTime.compareTo(b.scheduledTime));
+
+            final morningDoses = sortedDoses
+                .where((d) =>
+                    getTimeOfDayGroup(d.scheduledTime) ==
+                    TimeOfDayGroup.morning)
+                .toList();
+            final afternoonDoses = sortedDoses
+                .where((d) =>
+                    getTimeOfDayGroup(d.scheduledTime) ==
+                    TimeOfDayGroup.afternoon)
+                .toList();
+            final eveningDoses = sortedDoses
+                .where((d) =>
+                    getTimeOfDayGroup(d.scheduledTime) ==
+                    TimeOfDayGroup.evening)
+                .toList();
+            final nightDoses = sortedDoses
+                .where((d) =>
+                    getTimeOfDayGroup(d.scheduledTime) ==
+                    TimeOfDayGroup.night)
+                .toList();
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildTimeGroupSection(
+                  context: context,
+                  title: l10n?.timeGroupMorning ?? 'Morning',
+                  icon: Icons.wb_sunny_outlined,
+                  color: Colors.amber.shade700,
+                  doses: morningDoses,
+                ),
+                _buildTimeGroupSection(
+                  context: context,
+                  title: l10n?.timeGroupAfternoon ?? 'Afternoon',
+                  icon: Icons.wb_sunny_rounded,
+                  color: Colors.orange.shade700,
+                  doses: afternoonDoses,
+                ),
+                _buildTimeGroupSection(
+                  context: context,
+                  title: l10n?.timeGroupEvening ?? 'Evening',
+                  icon: Icons.nights_stay_outlined,
+                  color: Colors.indigo.shade600,
+                  doses: eveningDoses,
+                ),
+                _buildTimeGroupSection(
+                  context: context,
+                  title: l10n?.timeGroupNight ?? 'Night',
+                  icon: Icons.bedtime_rounded,
+                  color: Colors.deepPurple.shade600,
+                  doses: nightDoses,
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
   Widget _buildMedicineCard(
     BuildContext context,
     MedicineModel med,
@@ -231,7 +445,6 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header: Name & Dose + Edit/Deactivate Buttons
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -272,7 +485,6 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                   ],
                 ),
               ),
-              // Action buttons (touch target min 48dp)
               IconButton(
                 key: Key('edit_medicine_button_${med.id}'),
                 tooltip: l10n?.editMedicine ?? 'Edit',
@@ -294,12 +506,9 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               ),
             ],
           ),
-
           const SizedBox(height: 12),
           const Divider(height: 1),
           const SizedBox(height: 12),
-
-          // Frequency & Times
           Row(
             children: [
               Icon(
@@ -317,7 +526,6 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
             ],
           ),
           const SizedBox(height: 8),
-
           Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -353,8 +561,6 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               );
             }).toList(),
           ),
-
-          // Instructions if present
           if (med.instructions != null && med.instructions!.isNotEmpty) ...[
             const SizedBox(height: 10),
             Row(
@@ -377,8 +583,6 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               ],
             ),
           ],
-
-          // Dates
           const SizedBox(height: 8),
           Row(
             children: [
@@ -406,6 +610,8 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final medicinesAsync = ref.watch(medicineListProvider);
+    final todayDosesAsync = ref.watch(todayDosesProvider);
+    final hasTodayDoses = todayDosesAsync.value?.doses.isNotEmpty == true;
 
     return Scaffold(
       appBar: AppBar(
@@ -414,6 +620,16 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          IconButton(
+            key: const Key('view_adherence_button'),
+            tooltip: l10n?.weeklyAdherenceTitle ?? 'Weekly Adherence',
+            icon: const Icon(Icons.bar_chart_rounded),
+            onPressed: () {
+              try {
+                context.push('/medicines/adherence');
+              } catch (_) {}
+            },
+          ),
           if (kDebugMode)
             IconButton(
               key: const Key('test_reminder_button'),
@@ -580,9 +796,14 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                   }
 
                   return RefreshIndicator(
-                    onRefresh: () =>
+                    onRefresh: () async {
+                      await Future.wait([
                         ref.read(medicineListProvider.notifier).refresh(),
-                    child: ListView.builder(
+                        ref.read(todayDosesProvider.notifier).refresh(),
+                        ref.read(weeklyAdherenceProvider.notifier).refresh(),
+                      ]);
+                    },
+                    child: ListView(
                       key: const Key('medicine_list_view'),
                       padding: const EdgeInsets.only(
                         left: 20,
@@ -590,15 +811,41 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                         top: 20,
                         bottom: 88, // Space for FAB
                       ),
-                      itemCount: medicines.length,
-                      itemBuilder: (context, index) {
-                        return _buildMedicineCard(
-                          context,
-                          medicines[index],
-                          l10n,
-                          theme,
-                        );
-                      },
+                      children: [
+                        if (hasTodayDoses) ...[
+                          _buildTodayDosesSection(context, l10n, theme),
+                          const SizedBox(height: 20),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.medication_rounded,
+                                size: 22,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  l10n?.allMedicinesSectionTitle ??
+                                      'My Medicine List',
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 20,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        ...medicines.map(
+                          (med) => _buildMedicineCard(
+                            context,
+                            med,
+                            l10n,
+                            theme,
+                          ),
+                        ),
+                      ],
                     ),
                   );
                 },

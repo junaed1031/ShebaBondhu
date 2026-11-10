@@ -244,11 +244,7 @@ class ReminderScheduler {
       }
 
       // 3. Calculate reminders for next 7 days
-      try {
-        tz.local;
-      } catch (_) {
-        NotificationService.initializeTimezones();
-      }
+      NotificationService.initializeTimezones();
       final now = referenceNow ?? DateTime.now();
       final reminders = calculateRemindersForMedicines(
         medicines: medicines,
@@ -291,11 +287,7 @@ class ReminderScheduler {
   /// Schedules a test notification 10 seconds from now (for debug builds).
   Future<void> scheduleTestReminder({String? languageCode}) async {
     try {
-      try {
-        tz.local;
-      } catch (_) {
-        NotificationService.initializeTimezones();
-      }
+      NotificationService.initializeTimezones();
       final now = DateTime.now();
       final testTime = now.add(const Duration(seconds: 10));
       final tzScheduledDate = tz.TZDateTime.from(testTime, tz.local);
@@ -352,6 +344,25 @@ class ReminderScheduler {
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>();
       await androidPlugin?.requestExactAlarmsPermission();
+    }
+  }
+
+  /// Cancels any scheduled local notification for a specific dose instance.
+  Future<void> cancelReminderForDose(DoseLogModel dose) async {
+    try {
+      DateTime date;
+      if (dose.scheduledDate != null && dose.scheduledDate!.isNotEmpty) {
+        date = DateTime.tryParse(dose.scheduledDate!) ?? DateTime.now();
+      } else if (dose.scheduledAt != null && dose.scheduledAt!.isNotEmpty) {
+        date = DateTime.tryParse(dose.scheduledAt!) ?? DateTime.now();
+      } else {
+        date = DateTime.now();
+      }
+      final id = generateNotificationId(dose.medicineId, dose.scheduledTime, date);
+      await notificationsPlugin.cancel(id: id);
+      debugPrint('Cancelled notification id=$id for dose=${dose.id}');
+    } catch (e) {
+      debugPrint('ReminderScheduler.cancelReminderForDose error: $e');
     }
   }
 }

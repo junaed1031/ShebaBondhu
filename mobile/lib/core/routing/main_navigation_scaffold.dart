@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 
-class MainNavigationScaffold extends StatelessWidget {
+class MainNavigationScaffold extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
 
   const MainNavigationScaffold({
@@ -11,19 +13,47 @@ class MainNavigationScaffold extends StatelessWidget {
   });
 
   @override
+  ConsumerState<MainNavigationScaffold> createState() =>
+      _MainNavigationScaffoldState();
+}
+
+class _MainNavigationScaffoldState
+    extends ConsumerState<MainNavigationScaffold>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(todayDosesProvider.notifier).refresh();
+      ref.read(weeklyAdherenceProvider.notifier).refresh();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
 
     return Scaffold(
-      body: navigationShell,
+      body: widget.navigationShell,
       bottomNavigationBar: NavigationBar(
         key: const Key('main_bottom_nav_bar'),
-        selectedIndex: navigationShell.currentIndex,
+        selectedIndex: widget.navigationShell.currentIndex,
         onDestinationSelected: (index) {
-          navigationShell.goBranch(
+          widget.navigationShell.goBranch(
             index,
-            initialLocation: index == navigationShell.currentIndex,
+            initialLocation: index == widget.navigationShell.currentIndex,
           );
         },
         backgroundColor: theme.colorScheme.surface,
@@ -66,4 +96,3 @@ class MainNavigationScaffold extends StatelessWidget {
     );
   }
 }
-
