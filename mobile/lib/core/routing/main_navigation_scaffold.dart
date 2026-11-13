@@ -1,7 +1,14 @@
+import 'dart:async';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/features/auth/data/auth_repository.dart';
+import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
+import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 
 class MainNavigationScaffold extends ConsumerStatefulWidget {
@@ -20,14 +27,126 @@ class MainNavigationScaffold extends ConsumerStatefulWidget {
 class _MainNavigationScaffoldState
     extends ConsumerState<MainNavigationScaffold>
     with WidgetsBindingObserver {
+  StreamSubscription<RemoteMessage>? _foregroundMessageSub;
+  StreamSubscription<RemoteMessage>? _messageOpenedSub;
+  StreamSubscription<String>? _tokenRefreshSub;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _setupPushNotifications();
+
+    if (NotificationService.pendingFamilyTabNavigation) {
+      NotificationService.pendingFamilyTabNavigation = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        NotificationService.openFamilyTab();
+      });
+    } else if (NotificationService.pendingMedicineTabNavigation) {
+      NotificationService.pendingMedicineTabNavigation = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        NotificationService.openMedicineTab();
+      });
+    }
+  }
+
+  void _setupPushNotifications() {
+    try {
+      // 1. Terminated app launch by notification tap
+      FirebaseMessaging.instance
+          .getInitialMessage()
+          .then((RemoteMessage? message) {
+        if (message != null) {
+          debugPrint('FCM getInitialMessage tapped: ${message.messageId}');
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            NotificationService.openFamilyTab();
+          });
+        }
+      });
+
+      // 2. Foreground FCM messages
+      _foregroundMessageSub =
+          FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
+        debugPrint('FCM onMessage (foreground): ${message.messageId}');
+        final title = message.notification?.title ??
+            message.data['title'] ??
+            'ShebaBondhu';
+        final body = message.notification?.body ?? message.data['body'] ?? '';
+
+        // Show local notification with channel 'family'
+        try {
+          final notificationService = NotificationService();
+          await notificationService.showFamilyNotification(
+            title: title,
+            body: body,
+            payload: 'family',
+          );
+        } catch (e) {
+          debugPrint('Error showing local family notification: $e');
+        }
+
+        // Show in-app banner (SnackBar) if mounted
+        if (mounted) {
+          final l10n = AppLocalizations.of(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                body.isNotEmpty ? '$title: $body' : title,
+              ),
+              action: SnackBarAction(
+                label: l10n?.navFamily ?? 'Family',
+                onPressed: () => NotificationService.openFamilyTab(),
+              ),
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        }
+
+        // Refresh family lists
+        ref.read(guardianListProvider.notifier).refresh();
+        ref.read(patientListProvider.notifier).refresh();
+      });
+
+      // 3. Background FCM notification tap
+      _messageOpenedSub = FirebaseMessaging.onMessageOpenedApp
+          .listen((RemoteMessage message) {
+        debugPrint('FCM onMessageOpenedApp tapped: ${message.messageId}');
+        NotificationService.openFamilyTab();
+      });
+
+      // 4. Token refresh listener
+      _tokenRefreshSub =
+          // ignore: deprecated_member_use
+          FirebaseMessaging.instance.onTokenRefresh.listen((String newToken) async {
+        debugPrint('FCM onTokenRefresh: $newToken');
+        final user = ref.read(sessionProvider).firebaseUser;
+        if (user != null && newToken.isNotEmpty) {
+          final platform = defaultTargetPlatform == TargetPlatform.android
+              ? 'android'
+              : defaultTargetPlatform == TargetPlatform.iOS
+                  ? 'ios'
+                  : 'web';
+          try {
+            await ref.read(authRepositoryProvider).updateFcmToken(
+                  token: newToken,
+                  deviceId: user.uid,
+                  platform: platform,
+                );
+          } catch (e) {
+            debugPrint('Error updating refreshed FCM token: $e');
+          }
+        }
+      });
+    } catch (e) {
+      debugPrint('Error setting up push notifications: $e');
+    }
   }
 
   @override
   void dispose() {
+    _foregroundMessageSub?.cancel();
+    _messageOpenedSub?.cancel();
+    _tokenRefreshSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -35,8 +154,15 @@ class _MainNavigationScaffoldState
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      ref.read(todayDosesProvider.notifier).refresh();
-      ref.read(weeklyAdherenceProvider.notifier).refresh();
+      final isGuardian =
+          ref.read(sessionProvider).userProfile?.role == 'guardian';
+      if (isGuardian) {
+        ref.read(patientListProvider.notifier).refresh();
+      } else {
+        ref.read(todayDosesProvider.notifier).refresh();
+        ref.read(weeklyAdherenceProvider.notifier).refresh();
+        ref.read(guardianListProvider.notifier).refresh();
+      }
     }
   }
 
@@ -44,54 +170,92 @@ class _MainNavigationScaffoldState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final session = ref.watch(sessionProvider);
+    final isGuardian = session.userProfile?.role == 'guardian';
+
+    final int selectedIndex;
+    final List<NavigationDestination> destinations;
+
+    if (isGuardian) {
+      // Guardian sees only 2 tabs: Home (branch 0) and Family (branch 4)
+      selectedIndex = widget.navigationShell.currentIndex == 4 ? 1 : 0;
+      destinations = [
+        NavigationDestination(
+          key: const Key('nav_destination_home'),
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home),
+          label: l10n?.navHome ?? 'Home',
+        ),
+        NavigationDestination(
+          key: const Key('nav_destination_family'),
+          icon: const Icon(Icons.people_outline),
+          selectedIcon: const Icon(Icons.people),
+          label: l10n?.navFamily ?? 'Family',
+        ),
+      ];
+    } else {
+      // Patient (default) sees all 5 tabs
+      selectedIndex = widget.navigationShell.currentIndex;
+      destinations = [
+        NavigationDestination(
+          key: const Key('nav_destination_home'),
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home),
+          label: l10n?.navHome ?? 'Home',
+        ),
+        NavigationDestination(
+          key: const Key('nav_destination_sheba_ai'),
+          icon: const Icon(Icons.chat_bubble_outline),
+          selectedIcon: const Icon(Icons.chat_bubble),
+          label: l10n?.navShebaAi ?? 'Sheba AI',
+        ),
+        NavigationDestination(
+          key: const Key('nav_destination_medicine'),
+          icon: const Icon(Icons.medication_outlined),
+          selectedIcon: const Icon(Icons.medication),
+          label: l10n?.navMedicine ?? 'Medicine',
+        ),
+        NavigationDestination(
+          key: const Key('nav_destination_doctor'),
+          icon: const Icon(Icons.medical_services_outlined),
+          selectedIcon: const Icon(Icons.medical_services),
+          label: l10n?.navDoctor ?? 'Doctor',
+        ),
+        NavigationDestination(
+          key: const Key('nav_destination_family'),
+          icon: const Icon(Icons.people_outline),
+          selectedIcon: const Icon(Icons.people),
+          label: l10n?.navFamily ?? 'Family',
+        ),
+      ];
+    }
 
     return Scaffold(
       body: widget.navigationShell,
       bottomNavigationBar: NavigationBar(
         key: const Key('main_bottom_nav_bar'),
-        selectedIndex: widget.navigationShell.currentIndex,
+        selectedIndex: selectedIndex,
         onDestinationSelected: (index) {
-          widget.navigationShell.goBranch(
-            index,
-            initialLocation: index == widget.navigationShell.currentIndex,
-          );
+          if (isGuardian) {
+            // Index 0 -> Branch 0 (Home), Index 1 -> Branch 4 (Family)
+            final targetBranch = (index == 1) ? 4 : 0;
+            widget.navigationShell.goBranch(
+              targetBranch,
+              initialLocation:
+                  targetBranch == widget.navigationShell.currentIndex,
+            );
+          } else {
+            widget.navigationShell.goBranch(
+              index,
+              initialLocation: index == widget.navigationShell.currentIndex,
+            );
+          }
         },
         backgroundColor: theme.colorScheme.surface,
         indicatorColor: theme.colorScheme.primaryContainer,
         elevation: 3,
         height: 72,
-        destinations: [
-          NavigationDestination(
-            key: const Key('nav_destination_home'),
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home),
-            label: l10n?.navHome ?? 'Home',
-          ),
-          NavigationDestination(
-            key: const Key('nav_destination_sheba_ai'),
-            icon: const Icon(Icons.chat_bubble_outline),
-            selectedIcon: const Icon(Icons.chat_bubble),
-            label: l10n?.navShebaAi ?? 'Sheba AI',
-          ),
-          NavigationDestination(
-            key: const Key('nav_destination_medicine'),
-            icon: const Icon(Icons.medication_outlined),
-            selectedIcon: const Icon(Icons.medication),
-            label: l10n?.navMedicine ?? 'Medicine',
-          ),
-          NavigationDestination(
-            key: const Key('nav_destination_doctor'),
-            icon: const Icon(Icons.medical_services_outlined),
-            selectedIcon: const Icon(Icons.medical_services),
-            label: l10n?.navDoctor ?? 'Doctor',
-          ),
-          NavigationDestination(
-            key: const Key('nav_destination_family'),
-            icon: const Icon(Icons.people_outline),
-            selectedIcon: const Icon(Icons.people),
-            label: l10n?.navFamily ?? 'Family',
-          ),
-        ],
+        destinations: destinations,
       ),
     );
   }

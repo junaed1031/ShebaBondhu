@@ -1477,6 +1477,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{taken} of {total} doses taken'**
   String dosesSummary(int taken, int total);
+
+  /// No description provided for @familyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family & Guardians'**
+  String get familyTitle;
+
+  /// No description provided for @familyTitleGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'My Patients'**
+  String get familyTitleGuardian;
+
+  /// No description provided for @inviteGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a guardian'**
+  String get inviteGuardian;
+
+  /// No description provided for @inviteCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian Invite Code'**
+  String get inviteCardTitle;
+
+  /// No description provided for @inviteCardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this code with your family member or guardian to connect.'**
+  String get inviteCardSubtitle;
+
+  /// No description provided for @codeExpiresAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires: {time}'**
+  String codeExpiresAt(String time);
+
+  /// No description provided for @codeExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Valid for 48 hours'**
+  String get codeExpiresIn;
+
+  /// No description provided for @copyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Code'**
+  String get copyCode;
+
+  /// No description provided for @codeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code copied to clipboard'**
+  String get codeCopied;
+
+  /// No description provided for @shareCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Share Code'**
+  String get shareCode;
+
+  /// No description provided for @shareSubject.
+  ///
+  /// In en, this message translates to:
+  /// **'ShebaBondhu Guardian Invite Code'**
+  String get shareSubject;
+
+  /// No description provided for @shareMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this invite code to connect with me on ShebaBondhu: {code}. It expires in 48 hours.'**
+  String shareMessage(String code);
+
+  /// No description provided for @generatingCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating code...'**
+  String get generatingCode;
+
+  /// No description provided for @generateNewCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate new code'**
+  String get generateNewCode;
+
+  /// No description provided for @generateCodeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to generate invite code'**
+  String get generateCodeFailed;
+
+  /// No description provided for @guardiansListTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected Guardians'**
+  String get guardiansListTitle;
+
+  /// No description provided for @pendingRequestsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Requests'**
+  String get pendingRequestsTitle;
+
+  /// No description provided for @activeGuardiansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Guardians'**
+  String get activeGuardiansTitle;
+
+  /// No description provided for @noGuardiansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No guardians connected'**
+  String get noGuardiansTitle;
+
+  /// No description provided for @noGuardiansDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite a family member or caregiver to monitor your health and receive alerts.'**
+  String get noGuardiansDesc;
+
+  /// No description provided for @familyStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get familyStatusPending;
+
+  /// No description provided for @familyStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get familyStatusActive;
+
+  /// No description provided for @accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get accept;
+
+  /// No description provided for @decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get decline;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @removeGuardianTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Guardian'**
+  String get removeGuardianTitle;
+
+  /// No description provided for @removeGuardianConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to remove {name}? They will no longer have access to your health updates.'**
+  String removeGuardianConfirm(String name);
+
+  /// No description provided for @removePatientTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Patient'**
+  String get removePatientTitle;
+
+  /// No description provided for @removePatientConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to disconnect from {name}? You will no longer receive their health alerts.'**
+  String removePatientConfirm(String name);
+
+  /// No description provided for @guardianRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian removed successfully'**
+  String get guardianRemoved;
+
+  /// No description provided for @patientRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected from patient'**
+  String get patientRemoved;
+
+  /// No description provided for @requestAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian request accepted'**
+  String get requestAccepted;
+
+  /// No description provided for @requestDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardian request declined'**
+  String get requestDeclined;
+
+  /// No description provided for @connectWithPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect with a patient'**
+  String get connectWithPatient;
+
+  /// No description provided for @connectScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect with Patient'**
+  String get connectScreenTitle;
+
+  /// No description provided for @connectScreenSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 8-character invite code provided by the patient.'**
+  String get connectScreenSubtitle;
+
+  /// No description provided for @inviteCodeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite Code'**
+  String get inviteCodeLabel;
+
+  /// No description provided for @inviteCodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. A7X9K2BM'**
+  String get inviteCodeHint;
+
+  /// No description provided for @inviteCodeRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code is required'**
+  String get inviteCodeRequired;
+
+  /// No description provided for @inviteCodeLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code must be 8 characters'**
+  String get inviteCodeLength;
+
+  /// No description provided for @connectButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connectButton;
+
+  /// No description provided for @connecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get connecting;
+
+  /// No description provided for @connectSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection request sent successfully'**
+  String get connectSuccess;
+
+  /// No description provided for @errorInvalidCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid invite code. Please check and try again.'**
+  String get errorInvalidCode;
+
+  /// No description provided for @errorExpiredCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This invite code has expired. Please ask the patient for a new code.'**
+  String get errorExpiredCode;
+
+  /// No description provided for @errorAlreadyUsedCode.
+  ///
+  /// In en, this message translates to:
+  /// **'This invite code has already been used.'**
+  String get errorAlreadyUsedCode;
+
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many failed attempts. Please try again in an hour.'**
+  String get errorRateLimited;
+
+  /// No description provided for @errorAlreadyConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'You are already connected or have a pending request with this patient.'**
+  String get errorAlreadyConnected;
+
+  /// No description provided for @errorSelfConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot connect to yourself.'**
+  String get errorSelfConnect;
+
+  /// No description provided for @noPatientsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No patients connected'**
+  String get noPatientsTitle;
+
+  /// No description provided for @noPatientsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect with a patient using their invite code to monitor their health.'**
+  String get noPatientsDesc;
+
+  /// No description provided for @guardianDashboardComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient dashboard coming soon'**
+  String get guardianDashboardComingSoon;
+
+  /// No description provided for @guardianDashboardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Health trends, dose adherence, and alert history for {name} will be available in Slice 6.2.'**
+  String guardianDashboardSubtitle(String name);
+
+  /// No description provided for @connectedPatientsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected Patients'**
+  String get connectedPatientsTitle;
+
+  /// No description provided for @dashboardComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Dashboard coming soon'**
+  String get dashboardComingSoon;
+
+  /// No description provided for @familyNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family Update'**
+  String get familyNotificationTitle;
 }
 
 class _AppLocalizationsDelegate

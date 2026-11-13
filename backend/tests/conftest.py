@@ -14,8 +14,11 @@ from app.core.security import (
     set_user_repository,
 )
 from app.main import create_app
+from app.modules.guardian.repository import set_guardian_repository
+from app.modules.guardian.service import set_guardian_service
 from app.modules.medicine.repository import set_medicine_repository
 from app.modules.notification.repository import set_fcm_token_repository
+from app.modules.notification.service import set_notification_service
 
 test_router = APIRouter(prefix="/test-auth", tags=["Testing"])
 
@@ -236,6 +239,9 @@ def fake_db() -> Generator[FakeFirestore, None, None]:
     set_user_repository(None)
     set_fcm_token_repository(None)
     set_medicine_repository(None)
+    set_guardian_repository(None)
+    set_guardian_service(None)
+    set_notification_service(None)
 
 
 @pytest.fixture

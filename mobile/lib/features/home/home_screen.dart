@@ -8,6 +8,7 @@ import 'package:sheba_bondhu/core/network/api_client.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
 import 'package:sheba_bondhu/features/home/widgets/medicine_card.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 
@@ -47,7 +48,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      ref.read(todayDosesProvider.notifier).refresh();
+      final role = ref.read(sessionProvider).userProfile?.role;
+      if (role == 'guardian') {
+        ref.read(patientListProvider.notifier).refresh();
+      } else {
+        ref.read(todayDosesProvider.notifier).refresh();
+      }
     }
   }
 
@@ -594,11 +600,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ],
                     ),
                   ),
-                // Today's Medicines Card (Read-only)
+                // Today's Medicines Card (Read-only for patient)
                 if (session.userProfile?.role == null ||
                     session.userProfile?.role == 'patient') ...[
                   const SizedBox(height: 24),
                   const TodayMedicinesCard(),
+                ],
+                // Connected Patients placeholder (for guardian)
+                if (session.userProfile?.role == 'guardian') ...[
+                  const SizedBox(height: 24),
+                  _buildGuardianPatientsSection(context, l10n, theme),
                 ],
               ],
             ),
@@ -610,4 +621,237 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 ),
 );
 }
+
+  Widget _buildGuardianPatientsSection(
+    BuildContext context,
+    AppLocalizations? l10n,
+    ThemeData theme,
+  ) {
+    final patientsAsync = ref.watch(patientListProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Icon(
+              Icons.people_outline_rounded,
+              color: theme.colorScheme.primary,
+              size: 24,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              l10n?.connectedPatientsTitle ?? 'Connected Patients',
+              key: const Key('connected_patients_heading'),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        patientsAsync.when(
+          loading: () => const Card(
+            child: Padding(
+              padding: EdgeInsets.all(32.0),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ),
+          error: (err, _) => Card(
+            color: theme.colorScheme.errorContainer.withValues(alpha: 0.4),
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                children: [
+                  Text(
+                    err.toString(),
+                    style: TextStyle(color: theme.colorScheme.error),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () =>
+                        ref.read(patientListProvider.notifier).refresh(),
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(l10n?.retry ?? 'Retry'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          data: (patients) {
+            if (patients.isEmpty) {
+              return Card(
+                elevation: 1,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color:
+                        theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.elderly_rounded,
+                        size: 48,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        l10n?.noPatientsTitle ?? 'No patients connected',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        l10n?.noPatientsDesc ??
+                            'Connect with a patient using their invite code to monitor their health.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        key: const Key('guardian_home_connect_button'),
+                        onPressed: () => context.push('/family/connect'),
+                        icon: const Icon(Icons.link_rounded),
+                        label: Text(
+                          l10n?.connectWithPatient ?? 'Connect with a patient',
+                        ),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+
+            return Column(
+              children: patients.map((patient) {
+                final isPending = patient.isPending;
+                final statusText = isPending
+                    ? (l10n?.familyStatusPending ?? 'Pending')
+                    : (l10n?.familyStatusActive ?? 'Active');
+                final statusColor =
+                    isPending ? Colors.orange.shade800 : Colors.green.shade700;
+                final statusBgColor =
+                    isPending ? Colors.orange.shade50 : Colors.green.shade50;
+
+                return Card(
+                  key: Key('guardian_patient_card_${patient.id}'),
+                  elevation: 2,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: theme.colorScheme.outlineVariant
+                          .withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            CircleAvatar(
+                              backgroundColor:
+                                  theme.colorScheme.secondaryContainer,
+                              child: Icon(
+                                Icons.person_rounded,
+                                color: theme.colorScheme.onSecondaryContainer,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    patient.name,
+                                    style:
+                                        theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 18,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: statusBgColor,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color:
+                                            statusColor.withValues(alpha: 0.4),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      statusText,
+                                      style:
+                                          theme.textTheme.labelSmall?.copyWith(
+                                        color: statusColor,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surfaceContainerHighest
+                                .withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.dashboard_customize_outlined,
+                                size: 20,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'dashboard coming soon',
+                                  key: Key(
+                                      'patient_dashboard_coming_soon_${patient.id}'),
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            );
+          },
+        ),
+      ],
+    );
+  }
 }

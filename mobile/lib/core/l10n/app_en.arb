@@ -311,6 +311,97 @@
         "type": "int"
       }
     }
-  }
+  },
+  "familyTitle": "Family & Guardians",
+  "familyTitleGuardian": "My Patients",
+  "inviteGuardian": "Invite a guardian",
+  "inviteCardTitle": "Guardian Invite Code",
+  "inviteCardSubtitle": "Share this code with your family member or guardian to connect.",
+  "codeExpiresAt": "Expires: {time}",
+  "@codeExpiresAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "codeExpiresIn": "Valid for 48 hours",
+  "copyCode": "Copy Code",
+  "codeCopied": "Invite code copied to clipboard",
+  "shareCode": "Share Code",
+  "shareSubject": "ShebaBondhu Guardian Invite Code",
+  "shareMessage": "Use this invite code to connect with me on ShebaBondhu: {code}. It expires in 48 hours.",
+  "@shareMessage": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "generatingCode": "Generating code...",
+  "generateNewCode": "Generate new code",
+  "generateCodeFailed": "Failed to generate invite code",
+  "guardiansListTitle": "Connected Guardians",
+  "pendingRequestsTitle": "Pending Requests",
+  "activeGuardiansTitle": "Active Guardians",
+  "noGuardiansTitle": "No guardians connected",
+  "noGuardiansDesc": "Invite a family member or caregiver to monitor your health and receive alerts.",
+  "familyStatusPending": "Pending",
+  "familyStatusActive": "Active",
+  "accept": "Accept",
+  "decline": "Decline",
+  "remove": "Remove",
+  "removeGuardianTitle": "Remove Guardian",
+  "removeGuardianConfirm": "Are you sure you want to remove {name}? They will no longer have access to your health updates.",
+  "@removeGuardianConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removePatientTitle": "Remove Patient",
+  "removePatientConfirm": "Are you sure you want to disconnect from {name}? You will no longer receive their health alerts.",
+  "@removePatientConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "guardianRemoved": "Guardian removed successfully",
+  "patientRemoved": "Disconnected from patient",
+  "requestAccepted": "Guardian request accepted",
+  "requestDeclined": "Guardian request declined",
+  "connectWithPatient": "Connect with a patient",
+  "connectScreenTitle": "Connect with Patient",
+  "connectScreenSubtitle": "Enter the 8-character invite code provided by the patient.",
+  "inviteCodeLabel": "Invite Code",
+  "inviteCodeHint": "e.g. A7X9K2BM",
+  "inviteCodeRequired": "Invite code is required",
+  "inviteCodeLength": "Invite code must be 8 characters",
+  "connectButton": "Connect",
+  "connecting": "Connecting...",
+  "connectSuccess": "Connection request sent successfully",
+  "errorInvalidCode": "Invalid invite code. Please check and try again.",
+  "errorExpiredCode": "This invite code has expired. Please ask the patient for a new code.",
+  "errorAlreadyUsedCode": "This invite code has already been used.",
+  "errorRateLimited": "Too many failed attempts. Please try again in an hour.",
+  "errorAlreadyConnected": "You are already connected or have a pending request with this patient.",
+  "errorSelfConnect": "You cannot connect to yourself.",
+  "noPatientsTitle": "No patients connected",
+  "noPatientsDesc": "Connect with a patient using their invite code to monitor their health.",
+  "guardianDashboardComingSoon": "Patient dashboard coming soon",
+  "guardianDashboardSubtitle": "Health trends, dose adherence, and alert history for {name} will be available in Slice 6.2.",
+  "@guardianDashboardSubtitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "connectedPatientsTitle": "Connected Patients",
+  "dashboardComingSoon": "Dashboard coming soon",
+  "familyNotificationTitle": "Family Update"
 }
 

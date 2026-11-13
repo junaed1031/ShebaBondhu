@@ -84,6 +84,22 @@ class FcmTokenRepository:
                 await res
             return doc_data
 
+    async def remove_token(self, uid: str, token: str) -> None:
+        """Remove a specific device token for a user from fcm_tokens."""
+        doc_ref = self.db.collection("fcm_tokens").document(uid)
+        doc = doc_ref.get()
+        if hasattr(doc, "__await__"):
+            doc = await doc
+        if not doc.exists:
+            return
+        data = doc.to_dict() or {}
+        tokens = list(data.get("tokens", []))
+        remaining = [t for t in tokens if t.get("token") != token]
+        now = to_iso_utc(datetime.now(timezone.utc))
+        res = doc_ref.set({"user_id": uid, "tokens": remaining, "updated_at": now})
+        if hasattr(res, "__await__"):
+            await res
+
 
 _fcm_token_repository: FcmTokenRepository | None = None
 

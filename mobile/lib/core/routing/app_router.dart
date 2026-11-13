@@ -8,6 +8,9 @@ import 'package:sheba_bondhu/features/auth/screens/login_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/register_step1_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/register_step2_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/verify_email_screen.dart';
+import 'package:sheba_bondhu/features/family/screens/connect_screen.dart';
+import 'package:sheba_bondhu/features/family/screens/family_screen.dart';
+import 'package:sheba_bondhu/features/family/screens/invite_screen.dart';
 import 'package:sheba_bondhu/features/home/home_screen.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/screens/add_medicine_screen.dart';
@@ -63,6 +66,14 @@ class RouterNotifier extends ChangeNotifier {
         }
         if (isLoggingIn || isRegistering || isVerifyingEmail || location == '/') {
           return '/home';
+        }
+        if (session.userProfile?.role == 'guardian') {
+          if (location.startsWith('/chat') ||
+              location.startsWith('/medicines') ||
+              location.startsWith('/medicine') ||
+              location.startsWith('/doctor')) {
+            return '/home';
+          }
         }
         return null;
 
@@ -144,12 +155,21 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/family',
                 name: 'family',
-                builder: (context, state) =>
-                    const ComingSoonScreen(feature: ComingSoonFeature.family),
+                builder: (context, state) => const FamilyScreen(),
               ),
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/family/invite',
+        name: 'family-invite',
+        builder: (context, state) => const InviteScreen(),
+      ),
+      GoRoute(
+        path: '/family/connect',
+        name: 'family-connect',
+        builder: (context, state) => const ConnectScreen(),
       ),
       GoRoute(
         path: '/medicine',

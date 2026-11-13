@@ -3,20 +3,10 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from app.core.security import User, get_current_user
-from app.modules.notification.repository import (
-    FcmTokenRepository,
-    get_fcm_token_repository,
-)
 from app.modules.notification.schemas import FCMTokenResponse, FCMTokenUpdate
-from app.modules.notification.service import NotificationService
+from app.modules.notification.service import NotificationService, get_notification_service
 
 router = APIRouter(tags=["Notification"])
-
-
-def get_notification_service(
-    fcm_repo: FcmTokenRepository = Depends(get_fcm_token_repository),
-) -> NotificationService:
-    return NotificationService(fcm_repo=fcm_repo)
 
 
 @router.put(
