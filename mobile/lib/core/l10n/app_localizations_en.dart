@@ -740,4 +740,190 @@ class AppLocalizationsEn extends AppLocalizations {
   String dosesSummary(int taken, int total) {
     return '$taken of $total doses taken';
   }
+
+  @override
+  String get familyTitle => 'Family & Guardians';
+
+  @override
+  String get familyTitleGuardian => 'My Patients';
+
+  @override
+  String get inviteGuardian => 'Invite a guardian';
+
+  @override
+  String get inviteCardTitle => 'Guardian Invite Code';
+
+  @override
+  String get inviteCardSubtitle =>
+      'Share this code with your family member or guardian to connect.';
+
+  @override
+  String codeExpiresAt(String time) {
+    return 'Expires: $time';
+  }
+
+  @override
+  String get codeExpiresIn => 'Valid for 48 hours';
+
+  @override
+  String get copyCode => 'Copy Code';
+
+  @override
+  String get codeCopied => 'Invite code copied to clipboard';
+
+  @override
+  String get shareCode => 'Share Code';
+
+  @override
+  String get shareSubject => 'ShebaBondhu Guardian Invite Code';
+
+  @override
+  String shareMessage(String code) {
+    return 'Use this invite code to connect with me on ShebaBondhu: $code. It expires in 48 hours.';
+  }
+
+  @override
+  String get generatingCode => 'Generating code...';
+
+  @override
+  String get generateNewCode => 'Generate new code';
+
+  @override
+  String get generateCodeFailed => 'Failed to generate invite code';
+
+  @override
+  String get guardiansListTitle => 'Connected Guardians';
+
+  @override
+  String get pendingRequestsTitle => 'Pending Requests';
+
+  @override
+  String get activeGuardiansTitle => 'Active Guardians';
+
+  @override
+  String get noGuardiansTitle => 'No guardians connected';
+
+  @override
+  String get noGuardiansDesc =>
+      'Invite a family member or caregiver to monitor your health and receive alerts.';
+
+  @override
+  String get familyStatusPending => 'Pending';
+
+  @override
+  String get familyStatusActive => 'Active';
+
+  @override
+  String get accept => 'Accept';
+
+  @override
+  String get decline => 'Decline';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get removeGuardianTitle => 'Remove Guardian';
+
+  @override
+  String removeGuardianConfirm(String name) {
+    return 'Are you sure you want to remove $name? They will no longer have access to your health updates.';
+  }
+
+  @override
+  String get removePatientTitle => 'Remove Patient';
+
+  @override
+  String removePatientConfirm(String name) {
+    return 'Are you sure you want to disconnect from $name? You will no longer receive their health alerts.';
+  }
+
+  @override
+  String get guardianRemoved => 'Guardian removed successfully';
+
+  @override
+  String get patientRemoved => 'Disconnected from patient';
+
+  @override
+  String get requestAccepted => 'Guardian request accepted';
+
+  @override
+  String get requestDeclined => 'Guardian request declined';
+
+  @override
+  String get connectWithPatient => 'Connect with a patient';
+
+  @override
+  String get connectScreenTitle => 'Connect with Patient';
+
+  @override
+  String get connectScreenSubtitle =>
+      'Enter the 8-character invite code provided by the patient.';
+
+  @override
+  String get inviteCodeLabel => 'Invite Code';
+
+  @override
+  String get inviteCodeHint => 'e.g. A7X9K2BM';
+
+  @override
+  String get inviteCodeRequired => 'Invite code is required';
+
+  @override
+  String get inviteCodeLength => 'Invite code must be 8 characters';
+
+  @override
+  String get connectButton => 'Connect';
+
+  @override
+  String get connecting => 'Connecting...';
+
+  @override
+  String get connectSuccess => 'Connection request sent successfully';
+
+  @override
+  String get errorInvalidCode =>
+      'Invalid invite code. Please check and try again.';
+
+  @override
+  String get errorExpiredCode =>
+      'This invite code has expired. Please ask the patient for a new code.';
+
+  @override
+  String get errorAlreadyUsedCode => 'This invite code has already been used.';
+
+  @override
+  String get errorRateLimited =>
+      'Too many failed attempts. Please try again in an hour.';
+
+  @override
+  String get errorAlreadyConnected =>
+      'You are already connected or have a pending request with this patient.';
+
+  @override
+  String get errorSelfConnect => 'You cannot connect to yourself.';
+
+  @override
+  String get noPatientsTitle => 'No patients connected';
+
+  @override
+  String get noPatientsDesc =>
+      'Connect with a patient using their invite code to monitor their health.';
+
+  @override
+  String get guardianDashboardComingSoon => 'Patient dashboard coming soon';
+
+  @override
+  String guardianDashboardSubtitle(String name) {
+    return 'Health trends, dose adherence, and alert history for $name will be available in Slice 6.2.';
+  }
+
+  @override
+  String get connectedPatientsTitle => 'Connected Patients';
+
+  @override
+  String get dashboardComingSoon => 'Dashboard coming soon';
+
+  @override
+  String get familyNotificationTitle => 'Family Update';
 }

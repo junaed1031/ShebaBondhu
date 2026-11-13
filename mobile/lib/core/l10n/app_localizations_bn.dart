@@ -738,4 +738,192 @@ class AppLocalizationsBn extends AppLocalizations {
   String dosesSummary(int taken, int total) {
     return '$total টির মধ্যে $taken টি ডোজ নেওয়া হয়েছে';
   }
+
+  @override
+  String get familyTitle => 'পরিবার ও অভিভাবক';
+
+  @override
+  String get familyTitleGuardian => 'আমার রোগী';
+
+  @override
+  String get inviteGuardian => 'অভিভাবক আমন্ত্রণ করুন';
+
+  @override
+  String get inviteCardTitle => 'অভিভাবক আমন্ত্রণ কোড';
+
+  @override
+  String get inviteCardSubtitle =>
+      'যুক্ত হতে এই কোডটি আপনার পরিবারের সদস্য বা অভিভাবকের সাথে শেয়ার করুন।';
+
+  @override
+  String codeExpiresAt(String time) {
+    return 'মেয়াদ শেষ: $time';
+  }
+
+  @override
+  String get codeExpiresIn => '৪৮ ঘণ্টার জন্য প্রযোজ্য';
+
+  @override
+  String get copyCode => 'কোড কপি করুন';
+
+  @override
+  String get codeCopied => 'ইনভাইট কোড কপি করা হয়েছে';
+
+  @override
+  String get shareCode => 'কোড শেয়ার করুন';
+
+  @override
+  String get shareSubject => 'সেবাবন্ধু অভিভাবক আমন্ত্রণ কোড';
+
+  @override
+  String shareMessage(String code) {
+    return 'সেবাবন্ধু অ্যাপে আমার অভিভাবক হিসেবে যুক্ত হতে এই ইনভাইট কোডটি ব্যবহার করুন: $code। এর মেয়াদ ৪৮ ঘণ্টা।';
+  }
+
+  @override
+  String get generatingCode => 'কোড তৈরি হচ্ছে...';
+
+  @override
+  String get generateNewCode => 'নতুন কোড তৈরি করুন';
+
+  @override
+  String get generateCodeFailed => 'আমন্ত্রণ কোড তৈরি করতে ব্যর্থ হয়েছে';
+
+  @override
+  String get guardiansListTitle => 'সংযুক্ত অভিভাবকবৃন্দ';
+
+  @override
+  String get pendingRequestsTitle => 'অপেক্ষারত অনুরোধ';
+
+  @override
+  String get activeGuardiansTitle => 'সক্রিয় অভিভাবকবৃন্দ';
+
+  @override
+  String get noGuardiansTitle => 'কোন অভিভাবক যুক্ত নেই';
+
+  @override
+  String get noGuardiansDesc =>
+      'আপনার স্বাস্থ্যের খোঁজখবর রাখতে এবং জরুরি সতর্কবার্তা পেতে পরিবারের কাউকে আমন্ত্রণ জানান।';
+
+  @override
+  String get familyStatusPending => 'অপেক্ষারত';
+
+  @override
+  String get familyStatusActive => 'সক্রিয়';
+
+  @override
+  String get accept => 'গ্রহণ করুন';
+
+  @override
+  String get decline => 'প্রত্যাখ্যান করুন';
+
+  @override
+  String get remove => 'মুছে ফেলুন';
+
+  @override
+  String get removeGuardianTitle => 'অভিভাবক মুছে ফেলুন';
+
+  @override
+  String removeGuardianConfirm(String name) {
+    return 'আপনি কি নিশ্চিতভাবে $name-কে অভিভাবক তালিকা থেকে মুছে ফেলতে চান? তারা আর আপনার স্বাস্থ্যের আপডেট দেখতে পারবেন না।';
+  }
+
+  @override
+  String get removePatientTitle => 'রোগী মুছে ফেলুন';
+
+  @override
+  String removePatientConfirm(String name) {
+    return 'আপনি কি নিশ্চিতভাবে $name-এর সংযোগ বিচ্ছিন্ন করতে চান? আপনি আর তাদের জরুরি সতর্কবার্তা পাবেন না।';
+  }
+
+  @override
+  String get guardianRemoved => 'অভিভাবক সফলভাবে মুছে ফেলা হয়েছে';
+
+  @override
+  String get patientRemoved => 'রোগীর সাথে সংযোগ বিচ্ছিন্ন করা হয়েছে';
+
+  @override
+  String get requestAccepted => 'অভিভাবকের অনুরোধ গ্রহণ করা হয়েছে';
+
+  @override
+  String get requestDeclined => 'অভিভাবকের অনুরোধ প্রত্যাখ্যান করা হয়েছে';
+
+  @override
+  String get connectWithPatient => 'রোগীর সাথে যুক্ত হোন';
+
+  @override
+  String get connectScreenTitle => 'রোগীর সাথে যুক্ত হোন';
+
+  @override
+  String get connectScreenSubtitle =>
+      'রোগীর দেওয়া ৮ অক্ষরের ইনভাইট কোডটি লিখুন।';
+
+  @override
+  String get inviteCodeLabel => 'ইনভাইট কোড';
+
+  @override
+  String get inviteCodeHint => 'যেমন: A7X9K2BM';
+
+  @override
+  String get inviteCodeRequired => 'ইনভাইট কোড দেওয়া আবশ্যক';
+
+  @override
+  String get inviteCodeLength => 'ইনভাইট কোডটি ৮ অক্ষরের হতে হবে';
+
+  @override
+  String get connectButton => 'যুক্ত হোন';
+
+  @override
+  String get connecting => 'সংযুক্ত করা হচ্ছে...';
+
+  @override
+  String get connectSuccess => 'সংযোগের অনুরোধ সফলভাবে পাঠানো হয়েছে';
+
+  @override
+  String get errorInvalidCode =>
+      'অকার্যকর ইনভাইট কোড। অনুগ্রহ করে সঠিক কোড দিন।';
+
+  @override
+  String get errorExpiredCode =>
+      'এই ইনভাইট কোডের মেয়াদ শেষ হয়ে গেছে। রোগীকে নতুন কোড দিতে বলুন।';
+
+  @override
+  String get errorAlreadyUsedCode =>
+      'এই ইনভাইট কোডটি ইতিমধ্যে ব্যবহার করা হয়েছে।';
+
+  @override
+  String get errorRateLimited =>
+      'অতিরিক্ত ভুল চেষ্টার কারণে সংযোগ সাময়িকভাবে বন্ধ। এক ঘণ্টা পর চেষ্টা করুন।';
+
+  @override
+  String get errorAlreadyConnected =>
+      'আপনি ইতিমধ্যে এই রোগীর সাথে যুক্ত আছেন অথবা আপনার অনুরোধ অপেক্ষারত আছে।';
+
+  @override
+  String get errorSelfConnect =>
+      'আপনি নিজের অ্যাকাউন্টে অভিভাবক হিসেবে যুক্ত হতে পারবেন না।';
+
+  @override
+  String get noPatientsTitle => 'কোন রোগী যুক্ত নেই';
+
+  @override
+  String get noPatientsDesc =>
+      'রোগীর স্বাস্থ্যের দেখভাল করতে তাদের ইনভাইট কোড দিয়ে যুক্ত হোন।';
+
+  @override
+  String get guardianDashboardComingSoon => 'রোগীর ড্যাশবোর্ড শীঘ্রই আসছে';
+
+  @override
+  String guardianDashboardSubtitle(String name) {
+    return '$name-এর স্বাস্থ্য পরিসংখ্যান ও অ্যালার্ট শীঘ্রই স্লাইস ৬.২-এ যুক্ত হবে।';
+  }
+
+  @override
+  String get connectedPatientsTitle => 'সংযুক্ত রোগীগণ';
+
+  @override
+  String get dashboardComingSoon => 'ড্যাশবোর্ড শীঘ্রই আসছে';
+
+  @override
+  String get familyNotificationTitle => 'পারিবারিক আপডেট';
 }
