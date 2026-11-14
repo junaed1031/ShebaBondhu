@@ -20,7 +20,11 @@ class NotificationService:
         channels: list[NotificationChannel] | None = None,
         fcm_repo: FcmTokenRepository | None = None,
     ) -> None:
-        self.fcm_repo = fcm_repo or get_fcm_token_repository()
+        self.fcm_repo = (
+            get_fcm_token_repository()
+            if fcm_repo is None or hasattr(fcm_repo, "dependency")
+            else fcm_repo
+        )
         if channels is None:
             self.channels: list[NotificationChannel] = [FCMChannel(fcm_repo=self.fcm_repo)]
         else:
@@ -71,7 +75,8 @@ def get_notification_service(
     """Dependency provider for NotificationService."""
     global _notification_service
     if _notification_service is None:
-        _notification_service = NotificationService(fcm_repo=fcm_repo)
+        actual_repo = get_fcm_token_repository() if hasattr(fcm_repo, "dependency") else fcm_repo
+        _notification_service = NotificationService(fcm_repo=actual_repo)
     return _notification_service
 
 

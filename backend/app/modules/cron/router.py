@@ -5,7 +5,11 @@ from fastapi import APIRouter, Depends, Header
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AuthenticationError
-from app.modules.cron.schemas import CronGenerateDosesResponse
+from app.modules.cron.schemas import (
+    CronGenerateDosesResponse,
+    CronMissedDosesResponse,
+)
+from app.modules.cron.service import CronService, get_cron_service
 from app.modules.medicine.service import MedicineService, get_medicine_service
 
 router = APIRouter(prefix="/internal/cron", tags=["Cron"])
@@ -47,3 +51,19 @@ async def generate_doses(
     existing doses that were taken.
     """
     return await medicine_service.generate_doses_for_all_patients()
+
+
+@router.post(
+    "/missed-doses",
+    response_model=CronMissedDosesResponse,
+    dependencies=[Depends(verify_cron_secret)],
+)
+async def process_missed_doses(
+    cron_service: CronService = Depends(get_cron_service),
+) -> Any:
+    """
+    Missed-dose cron endpoint:
+    Detects pending doses overdue by more than MISSED_GRACE_MINUTES via collection-group query.
+    Marks them as missed in a transaction, updates daily summaries, and sends one guardian alert per patient.
+    """
+    return await cron_service.process_missed_doses()

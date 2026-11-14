@@ -587,13 +587,61 @@ The missed-dose cron requires a **collection group index** on the `dose_logs` su
 db.collection_group("dose_logs")
   .where("status", "==", "pending")
   .where("scheduled_at", "<", cutoff_time)  # cutoff = now - MISSED_GRACE_MINUTES
+  .order_by("scheduled_at")
+  .limit(500)
 ```
 
 This requires a **collection group composite index** on `dose_logs` with fields:
-- `status` ASC
-- `scheduled_at` ASC
+- `status` ASC (Ascending)
+- `scheduled_at` ASC (Ascending)
+- Query scope: **Collection group** (NOT Collection)
 
-This index must be deployed to Firestore (via `firestore.indexes.json` or the Firebase console) before the cron job can run.
+### Steps to create the index
+
+#### Method 1: Firebase Console (UI)
+1. Open the [Firebase Console](https://console.firebase.google.com).
+2. Select your project (`shebabondhu-dev` or production project).
+3. In the left navigation menu, go to **Build** > **Firestore Database**.
+4. Click on the **Indexes** tab at the top, then click the **Composite** tab.
+5. Click **Create Index** (or **Add Index**).
+6. Fill in the index configuration:
+   - **Collection ID:** `dose_logs`
+   - **Query scope:** Select **Collection group** *(Important: do not select Collection)*
+   - **Fields to index:**
+     1. Field path: `status` | Query scope: Ascending
+     2. Field path: `scheduled_at` | Query scope: Ascending
+7. Click **Create index**.
+8. Wait for the status to change from `Building` to `Enabled` (usually takes 1–3 minutes).
+
+#### Method 2: Firebase CLI (`firestore.indexes.json`)
+1. In your project's `firestore.indexes.json`, add the following index definition:
+```json
+{
+  "indexes": [
+    {
+      "collectionGroup": "dose_logs",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "scheduled_at", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}
+```
+2. Deploy the index using the Firebase CLI:
+```bash
+firebase deploy --only firestore:indexes
+```
+
+#### Missing-Index Error & Direct Link
+If you execute the cron endpoint before creating the index, Firestore will return a `400 / 412 FAILED_PRECONDITION` error with a message similar to:
+```
+The query requires an index. You can create it here:
+https://console.firebase.google.com/v1/r/project/<PROJECT_ID>/firestore/indexes?create_composite=ClVwcm9qZWN0cy88UFJPSkVDVF9JRD4vZGF0YWJhc2VzLyhkZWZhdWx0KS9jb2xsZWN0aW9uR3JvdXBzL2Rvc2VfbG9ncy9pbmRleGVzL18QARoKCgZzdGF0dXMQARoQCgxzY2hlZHVsZWRfYXQQAhoMCghfX25hbWVfXxAC
+```
+Clicking this link directly opens Firebase Console with `dose_logs`, `Collection group`, `status (ASC)`, and `scheduled_at (ASC)` pre-filled. Simply click **Create index** to finish setup.
 
 ---
 

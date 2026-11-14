@@ -7,3 +7,12 @@ class CronGenerateDosesResponse(BaseModel):
     run_at: str
 
     model_config = ConfigDict(extra="ignore")
+
+
+class CronMissedDosesResponse(BaseModel):
+    doses_marked_missed: int
+    patients_alerted: int
+    alerts_failed: int
+    skipped_no_guardians: int
+
+    model_config = ConfigDict(extra="ignore")

@@ -14,6 +14,8 @@ from app.core.security import (
     set_user_repository,
 )
 from app.main import create_app
+from app.modules.cron.service import set_cron_service
+from app.agents.guardian_alert import set_guardian_alert_agent
 from app.modules.guardian.repository import set_guardian_repository
 from app.modules.guardian.service import set_guardian_service
 from app.modules.medicine.repository import set_medicine_repository
@@ -45,9 +47,15 @@ async def doctor_only_endpoint(
 
 
 class FakeDocSnapshot:
-    def __init__(self, doc_id: str, data: dict[str, Any] | None) -> None:
+    def __init__(
+        self,
+        doc_id: str,
+        data: dict[str, Any] | None,
+        reference: Any = None,
+    ) -> None:
         self.id = doc_id
         self._data = data
+        self.reference = reference
 
     @property
     def exists(self) -> bool:
@@ -81,14 +89,18 @@ class FakeQuery:
                 filtered.append(doc)
             elif op == "!=" and doc_val != val:
                 filtered.append(doc)
-            elif op == "<" and doc_val is not None and doc_val < val:
-                filtered.append(doc)
-            elif op == "<=" and doc_val is not None and doc_val <= val:
-                filtered.append(doc)
-            elif op == ">" and doc_val is not None and doc_val > val:
-                filtered.append(doc)
-            elif op == ">=" and doc_val is not None and doc_val >= val:
-                filtered.append(doc)
+            elif op == "<" and doc_val is not None:
+                if doc_val < val:
+                    filtered.append(doc)
+            elif op == "<=" and doc_val is not None:
+                if doc_val <= val:
+                    filtered.append(doc)
+            elif op == ">" and doc_val is not None:
+                if doc_val > val:
+                    filtered.append(doc)
+            elif op == ">=" and doc_val is not None:
+                if doc_val >= val:
+                    filtered.append(doc)
         return FakeQuery(filtered)
 
     def order_by(self, field: str, direction: Any = None) -> "FakeQuery":
@@ -98,6 +110,9 @@ class FakeQuery:
             return val if val is not None else ""
 
         return FakeQuery(sorted(self.items, key=key_func))
+
+    def limit(self, count: int) -> "FakeQuery":
+        return FakeQuery(self.items[:count])
 
     def stream(self):
         for item in self.items:
@@ -109,20 +124,26 @@ class FakeQuery:
 
 class FakeDocRef:
     def __init__(
-        self, store: dict[str, dict[str, Any]], collection_name: str, doc_id: str
+        self,
+        store: dict[str, dict[str, Any]],
+        collection_name: str,
+        doc_id: str,
+        parent: Any = None,
     ) -> None:
         self.store = store
         self.collection_name = collection_name
         self.id = doc_id
+        self.parent = parent
+        self.path = f"{collection_name}/{doc_id}"
 
     def collection(self, subcollection_name: str) -> "FakeCollectionRef":
         sub_path = f"{self.collection_name}/{self.id}/{subcollection_name}"
-        return FakeCollectionRef(self.store, sub_path)
+        return FakeCollectionRef(self.store, sub_path, parent=self)
 
     def get(self, *args: Any, **kwargs: Any) -> FakeDocSnapshot:
         col = self.store.get(self.collection_name, {})
         data = col.get(self.id)
-        return FakeDocSnapshot(self.id, data)
+        return FakeDocSnapshot(self.id, data, reference=self)
 
     def set(self, data: dict[str, Any], merge: bool = False) -> None:
         if self.collection_name not in self.store:
@@ -147,16 +168,21 @@ class FakeDocRef:
 
 class FakeCollectionRef:
     def __init__(
-        self, store: dict[str, dict[str, Any]], collection_name: str
+        self,
+        store: dict[str, dict[str, Any]],
+        collection_name: str,
+        parent: Any = None,
     ) -> None:
         self.store = store
         self.collection_name = collection_name
+        self.id = collection_name.split("/")[-1]
+        self.parent = parent
 
     def document(self, doc_id: str | None = None) -> FakeDocRef:
         if not doc_id:
             import uuid
             doc_id = uuid.uuid4().hex[:12]
-        return FakeDocRef(self.store, self.collection_name, doc_id)
+        return FakeDocRef(self.store, self.collection_name, doc_id, parent=self)
 
     def where(
         self,
@@ -167,20 +193,51 @@ class FakeCollectionRef:
         filter: Any = None,
     ) -> FakeQuery:
         col_docs = self.store.get(self.collection_name, {})
-        snapshots = [FakeDocSnapshot(doc_id, data) for doc_id, data in col_docs.items()]
+        snapshots = [
+            FakeDocSnapshot(
+                doc_id,
+                data,
+                reference=FakeDocRef(self.store, self.collection_name, doc_id, parent=self),
+            )
+            for doc_id, data in col_docs.items()
+        ]
         query = FakeQuery(snapshots)
         return query.where(field, op, val, filter=filter)
 
     def order_by(self, field: str, direction: Any = None) -> FakeQuery:
         col_docs = self.store.get(self.collection_name, {})
-        snapshots = [FakeDocSnapshot(doc_id, data) for doc_id, data in col_docs.items()]
+        snapshots = [
+            FakeDocSnapshot(
+                doc_id,
+                data,
+                reference=FakeDocRef(self.store, self.collection_name, doc_id, parent=self),
+            )
+            for doc_id, data in col_docs.items()
+        ]
         query = FakeQuery(snapshots)
         return query.order_by(field, direction)
+
+    def limit(self, count: int) -> FakeQuery:
+        col_docs = self.store.get(self.collection_name, {})
+        snapshots = [
+            FakeDocSnapshot(
+                doc_id,
+                data,
+                reference=FakeDocRef(self.store, self.collection_name, doc_id, parent=self),
+            )
+            for doc_id, data in col_docs.items()
+        ]
+        query = FakeQuery(snapshots)
+        return query.limit(count)
 
     def stream(self):
         col_docs = self.store.get(self.collection_name, {})
         for doc_id, data in col_docs.items():
-            yield FakeDocSnapshot(doc_id, data)
+            yield FakeDocSnapshot(
+                doc_id,
+                data,
+                reference=FakeDocRef(self.store, self.collection_name, doc_id, parent=self),
+            )
 
     def get(self):
         return list(self.stream())
@@ -225,6 +282,22 @@ class FakeFirestore:
     def collection(self, collection_name: str) -> FakeCollectionRef:
         return FakeCollectionRef(self.store, collection_name)
 
+    def collection_group(self, collection_id: str) -> FakeQuery:
+        snapshots: list[FakeDocSnapshot] = []
+        for col_name, docs_dict in self.store.items():
+            if col_name == collection_id or col_name.endswith(f"/{collection_id}"):
+                parts = col_name.split("/")
+                parent_doc_ref = None
+                if len(parts) >= 3 and parts[0] == "users":
+                    user_id = parts[1]
+                    user_col_ref = FakeCollectionRef(self.store, "users")
+                    parent_doc_ref = FakeDocRef(self.store, "users", user_id, parent=user_col_ref)
+                col_ref = FakeCollectionRef(self.store, col_name, parent=parent_doc_ref)
+                for doc_id, data in docs_dict.items():
+                    doc_ref = FakeDocRef(self.store, col_name, doc_id, parent=col_ref)
+                    snapshots.append(FakeDocSnapshot(doc_id, data, reference=doc_ref))
+        return FakeQuery(snapshots)
+
     def transaction(self) -> FakeTransaction:
         return FakeTransaction(self.store)
 
@@ -242,6 +315,8 @@ def fake_db() -> Generator[FakeFirestore, None, None]:
     set_guardian_repository(None)
     set_guardian_service(None)
     set_notification_service(None)
+    set_cron_service(None)
+    set_guardian_alert_agent(None)
 
 
 @pytest.fixture
