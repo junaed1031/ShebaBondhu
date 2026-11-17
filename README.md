@@ -205,15 +205,6 @@ ShebaBondhu is designed to provide healthcare assistance, medication management,
 - Web-based guardian dashboard.
 - Cloud deployment and scalability improvements.
 
-## 👨‍💻 Development Team
-
-**Developed by Ellitta Tech**
-
-We are working to make healthcare assistance smarter, simpler, and more accessible through technology.
-
-**Project:** ShebaBondhu
-**Organization:** Ellitta Tech
-**GitHub:** [junaed1031](https://github.com/junaed1031)
 
 ---
 
