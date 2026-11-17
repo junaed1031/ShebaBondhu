@@ -102,3 +102,119 @@ ShebaBondhu/
 │
 └── README.md
 ```
+## ⚙️ Installation & Setup
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/junaed1031/ShebaBondhu.git
+
+cd ShebaBondhu
+```
+
+### 2. Mobile Application Setup
+
+Navigate to the mobile directory:
+
+```bash
+cd mobile
+```
+
+Install dependencies:
+
+```bash
+flutter pub get
+```
+
+Configure Firebase for your development environment and ensure the required Firebase configuration files are available.
+
+Run the application:
+
+```bash
+flutter run
+```
+
+### 3. Backend Setup
+
+Navigate to the backend directory:
+
+```bash
+cd backend
+```
+
+Create a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Activate the virtual environment.
+
+**Windows:**
+
+```bash
+.venv\Scripts\activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Configure environment variables using `.env.example` as a reference.
+
+Add your Firebase service account credentials securely. Never commit private keys or `.env` files to GitHub.
+
+Start the backend server:
+
+```bash
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+### 4. API Documentation
+
+After starting the backend, access the interactive API documentation:
+
+- Swagger UI: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- ReDoc: [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
+- Health Check: [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health)
+
+## 🔐 Security & Privacy
+
+- Firebase-based authentication.
+- Secure password handling through Firebase Authentication.
+- Backend authentication using Firebase ID tokens.
+- Role-based access control.
+- Sensitive credentials are stored outside the source code.
+- Patient healthcare information should be accessed only by authorized users.
+
+## 🩺 Important Disclaimer
+
+ShebaBondhu is designed to provide healthcare assistance, medication management, reminders, and general health information.
+
+**It is not a replacement for professional medical advice, diagnosis, or treatment.** Users should always consult qualified healthcare professionals for medical decisions.
+
+## 🚀 Future Roadmap
+
+- AI-powered healthcare assistant.
+- Improved patient-guardian communication.
+- Advanced medication adherence analytics.
+- Enhanced notification and alert system.
+- Multilingual support (Bangla & English).
+- Web-based guardian dashboard.
+- Cloud deployment and scalability improvements.
+
+## 👨‍💻 Development Team
+
+**Developed by Ellitta Tech**
+
+We are working to make healthcare assistance smarter, simpler, and more accessible through technology.
+
+**Project:** ShebaBondhu
+**Organization:** Ellitta Tech
+**GitHub:** [junaed1031](https://github.com/junaed1031)
+
+---
+
+\<p align="center">   Made with ❤️ to make healthcare more accessible. \</p>
