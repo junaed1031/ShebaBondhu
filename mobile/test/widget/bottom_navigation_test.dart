@@ -242,10 +242,10 @@ void main() {
       expect(find.byKey(const Key('nav_destination_medicine')), findsNothing);
       expect(find.byKey(const Key('nav_destination_doctor')), findsNothing);
 
-      // Verify Home tab displays connected patient and placeholder
+      // Verify Home tab displays connected patient and adherence status chip
       expect(find.text('Connected Patients'), findsOneWidget);
       expect(find.text('Abdul Alim'), findsOneWidget);
-      expect(find.text('dashboard coming soon'), findsOneWidget);
+      expect(find.text('All taken / nothing due'), findsOneWidget);
 
       // Tap on Family tab
       await tester.tap(find.byKey(const Key('nav_destination_family')));

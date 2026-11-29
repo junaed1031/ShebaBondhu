@@ -40,9 +40,10 @@ class GuardianListNotifier extends AsyncNotifier<List<GuardianLinkItemModel>> {
 }
 
 final guardianListProvider =
-    AsyncNotifierProvider<GuardianListNotifier, List<GuardianLinkItemModel>>(() {
-  return GuardianListNotifier();
-});
+    AsyncNotifierProvider<GuardianListNotifier, List<GuardianLinkItemModel>>(
+  () => GuardianListNotifier(),
+  retry: (retryCount, error) => null,
+);
 
 // --- Guardian Patients List Provider ---
 
@@ -70,9 +71,10 @@ class PatientListNotifier extends AsyncNotifier<List<GuardianLinkItemModel>> {
 }
 
 final patientListProvider =
-    AsyncNotifierProvider<PatientListNotifier, List<GuardianLinkItemModel>>(() {
-  return PatientListNotifier();
-});
+    AsyncNotifierProvider<PatientListNotifier, List<GuardianLinkItemModel>>(
+  () => PatientListNotifier(),
+  retry: (retryCount, error) => null,
+);
 
 // --- Invite Code Provider (Patient) ---
 

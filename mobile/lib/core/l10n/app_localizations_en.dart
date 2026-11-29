@@ -1128,4 +1128,96 @@ class AppLocalizationsEn extends AppLocalizations {
   String readingAverageStat(String value) {
     return 'Avg: $value';
   }
+
+  @override
+  String get guardianStatusGreen => 'All taken / nothing due';
+
+  @override
+  String get guardianStatusYellow => 'A dose is late';
+
+  @override
+  String get guardianStatusRed => 'Missed';
+
+  @override
+  String get goToFamilyToConnect => 'Go to Family tab to connect';
+
+  @override
+  String get loadingPatients => 'Loading connected patients...';
+
+  @override
+  String get failedToLoadPatients => 'Could not load connected patients';
+
+  @override
+  String patientDashboardTitle(String name) {
+    return '$name\'s Health';
+  }
+
+  @override
+  String get patientDashboardDefaultTitle => 'Patient Dashboard';
+
+  @override
+  String get loadingPatientDashboard => 'Loading patient dashboard...';
+
+  @override
+  String get failedToLoadPatientDashboard => 'Could not load patient status';
+
+  @override
+  String get todaysMedicineStatusTitle => 'Today\'s Medicine Status';
+
+  @override
+  String adherencePctLabel(String pct) {
+    return '$pct% adherence';
+  }
+
+  @override
+  String get countTakenLabel => 'Taken';
+
+  @override
+  String get countMissedLabel => 'Missed';
+
+  @override
+  String get countPendingLabel => 'Pending';
+
+  @override
+  String get callOnWhatsApp => 'Call on WhatsApp';
+
+  @override
+  String get whatsappUnavailableHint =>
+      'Patient has not added a phone number for WhatsApp.';
+
+  @override
+  String get whatsappCannotOpen => 'Could not open WhatsApp on this device.';
+
+  @override
+  String get doctorButtonLabel => 'Doctor';
+
+  @override
+  String get latestReadingsTitle => 'Latest Readings & Trends';
+
+  @override
+  String get sugarTrendTitle => 'Blood Sugar Trend';
+
+  @override
+  String get bpTrendTitle => 'Blood Pressure Trend';
+
+  @override
+  String get alertHistoryTitle => 'Alert History';
+
+  @override
+  String get loadingAlerts => 'Loading alerts...';
+
+  @override
+  String get failedToLoadAlerts => 'Could not load alert history';
+
+  @override
+  String get noAlertsYet => 'No alerts recorded yet';
+
+  @override
+  String get loadMoreAlerts => 'Load more';
+
+  @override
+  String get missedDoseDetailsLabel => 'Missed doses:';
+
+  @override
+  String get accessRemovedByPatient => 'Access removed by the patient';
 }
