@@ -11,6 +11,7 @@ import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/push_notification_handler.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
+import 'package:sheba_bondhu/features/readings/providers/reading_provider.dart';
 
 class MainNavigationScaffold extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
@@ -204,6 +205,7 @@ class _MainNavigationScaffoldState
       } else {
         ref.read(todayDosesProvider.notifier).refresh();
         ref.read(weeklyAdherenceProvider.notifier).refresh();
+        ref.read(healthSnapshotProvider.notifier).refresh();
         ref.read(guardianListProvider.notifier).refresh();
       }
     }

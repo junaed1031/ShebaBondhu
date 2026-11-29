@@ -15,6 +15,7 @@ from app.modules.health.router import router as health_router
 from app.modules.medicine.router import router as medicine_router
 from app.modules.notification.router import router as notification_router
 from app.modules.profile.router import router as profile_router
+from app.modules.readings.router import router as readings_router
 
 request_id_ctx: contextvars.ContextVar[str] = contextvars.ContextVar(
     "request_id", default=""
@@ -123,6 +124,7 @@ def create_app() -> FastAPI:
     application.include_router(notification_router)
     application.include_router(guardian_router)
     application.include_router(medicine_router)
+    application.include_router(readings_router)
     application.include_router(cron_router)
 
     return application

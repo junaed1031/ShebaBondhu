@@ -204,29 +204,48 @@ One document per scheduled dose instance per day. **Doc ID is deterministic:** `
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `id` | string | ✓ | Auto-generated |
-| `type` | string | ✓ | "sugar" / "blood_pressure" |
-| `value` | number | ✓ | Sugar: mg/dL. BP: systolic |
-| `value_secondary` | number | | BP only: diastolic |
-| `unit` | string | ✓ | "mg/dL" / "mmHg" |
-| `context` | string | | "fasting" / "after_meal" / "random" (sugar only) |
-| `recorded_at` | timestamp | ✓ | When the reading was taken |
+| `id` | string | ✓ | Auto-generated (`read-...`) |
+| `type` | string | ✓ | `"sugar"` / `"bp"` |
+| `value` | number | | Sugar only (as entered): `20–600` (`mg/dL`) or `1.1–33.3` (`mmol/L`); `null` for `"bp"` |
+| `unit` | string | ✓ | `"mg/dL"` or `"mmol/L"` for sugar; `"mmHg"` for bp |
+| `systolic` | number | | BP only: systolic (`60–300`); `null` for `"sugar"` |
+| `diastolic` | number | | BP only: diastolic (`30–200`, `systolic > diastolic`); `null` for `"sugar"` |
+| `context` | string | | `"fasting"` / `"after_meal"` / `"random"` (sugar only) |
+| `measured_at` | timestamp | ✓ | When the reading was measured (`ISO 8601` in `Asia/Dhaka`) |
 | `notes` | string | | Optional user note |
-| `created_at` | timestamp | ✓ | |
+| `created_at` | timestamp | ✓ | Server creation timestamp |
 
-**Example (sugar):**
+**Example (sugar in mg/dL):**
 
 ```json
 {
   "id": "read-001",
   "type": "sugar",
   "value": 180,
-  "value_secondary": null,
   "unit": "mg/dL",
+  "systolic": null,
+  "diastolic": null,
   "context": "fasting",
-  "recorded_at": "2026-10-22T07:00:00+06:00",
+  "measured_at": "2026-10-22T07:00:00+06:00",
   "notes": "",
   "created_at": "2026-10-22T07:05:00+06:00"
+}
+```
+
+**Example (sugar in mmol/L):**
+
+```json
+{
+  "id": "read-002",
+  "type": "sugar",
+  "value": 10.0,
+  "unit": "mmol/L",
+  "systolic": null,
+  "diastolic": null,
+  "context": "after_meal",
+  "measured_at": "2026-10-22T14:00:00+06:00",
+  "notes": "",
+  "created_at": "2026-10-22T14:02:00+06:00"
 }
 ```
 
@@ -234,13 +253,14 @@ One document per scheduled dose instance per day. **Doc ID is deterministic:** `
 
 ```json
 {
-  "id": "read-002",
-  "type": "blood_pressure",
-  "value": 140,
-  "value_secondary": 90,
+  "id": "read-003",
+  "type": "bp",
+  "value": null,
   "unit": "mmHg",
+  "systolic": 140,
+  "diastolic": 90,
   "context": null,
-  "recorded_at": "2026-10-22T07:00:00+06:00",
+  "measured_at": "2026-10-22T07:00:00+06:00",
   "notes": "Felt slightly dizzy",
   "created_at": "2026-10-22T07:05:00+06:00"
 }
@@ -304,8 +324,8 @@ Doc ID is the date string: `"2026-10-22"`.
 | `due_doses` | number | ✓ | Doses already due: taken + missed + overdue pending |
 | `adherence_pct` | number | ✓ | (taken / due) * 100. If `due == 0`, value is 100. |
 | `adherence_status` | string | ✓ | "green" / "yellow" / "red" |
-| `latest_sugar` | map | | `{ value, context, recorded_at }` |
-| `latest_bp` | map | | `{ systolic, diastolic, recorded_at }` |
+| `latest_sugar` | map | | `{ value, unit, context, measured_at }` |
+| `latest_bp` | map | | `{ systolic, diastolic, measured_at }` |
 | `has_emergency` | boolean | ✓ | Any RED alert today |
 | `updated_at` | timestamp | ✓ | |
 
@@ -328,8 +348,8 @@ Doc ID is the date string: `"2026-10-22"`.
   "due_doses": 4,
   "adherence_pct": 75,
   "adherence_status": "yellow",
-  "latest_sugar": { "value": 180, "context": "fasting", "recorded_at": "2026-10-22T07:00:00+06:00" },
-  "latest_bp": { "value": 140, "diastolic": 90, "recorded_at": "2026-10-22T07:00:00+06:00" },
+  "latest_sugar": { "value": 180, "unit": "mg/dL", "context": "fasting", "measured_at": "2026-10-22T07:00:00+06:00" },
+  "latest_bp": { "systolic": 140, "diastolic": 90, "measured_at": "2026-10-22T07:00:00+06:00" },
   "has_emergency": false,
   "updated_at": "2026-10-22T20:15:00+06:00"
 }
@@ -457,7 +477,7 @@ Firestore automatically indexes each field. The following **composite indexes** 
 |-----------|--------|--------------|
 | `users/{uid}/dose_logs` | `scheduled_date` ASC, `scheduled_time` ASC | Today's doses sorted by time |
 | `dose_logs` (collection group) | `status` ASC, `scheduled_at` ASC | Cron: find pending doses before a cutoff time |
-| `users/{uid}/readings` | `type` ASC, `recorded_at` DESC | Latest readings by type |
+| `users/{uid}/readings` | `type` ASC, `measured_at` DESC | Latest readings by type |
 | `users/{uid}/daily_summaries` | `date` DESC | Weekly adherence view (last 7 days) |
 | `guardian_links` | `guardian_id` ASC, `status` ASC | Guardian's active patients |
 | `guardian_links` | `patient_id` ASC, `status` ASC | Patient's active guardians |
@@ -642,6 +662,32 @@ The query requires an index. You can create it here:
 https://console.firebase.google.com/v1/r/project/<PROJECT_ID>/firestore/indexes?create_composite=ClVwcm9qZWN0cy88UFJPSkVDVF9JRD4vZGF0YWJhc2VzLyhkZWZhdWx0KS9jb2xsZWN0aW9uR3JvdXBzL2Rvc2VfbG9ncy9pbmRleGVzL18QARoKCgZzdGF0dXMQARoQCgxzY2hlZHVsZWRfYXQQAhoMCghfX25hbWVfXxAC
 ```
 Clicking this link directly opens Firebase Console with `dose_logs`, `Collection group`, `status (ASC)`, and `scheduled_at (ASC)` pre-filled. Simply click **Create index** to finish setup.
+
+### Composite Index for Filtered Readings (`GET /readings?type=...`)
+
+Querying a patient's `readings` subcollection with `type` equality filter + `measured_at` range/descending sort (`where("type", "==", ...).where("measured_at", ">=", ...).order_by("measured_at", DESCENDING)`) requires a **collection-scoped composite index** on `readings`:
+
+- **Collection ID:** `readings`
+- **Query scope:** `Collection`
+- **Fields:**
+  1. `type` — `ASCENDING`
+  2. `measured_at` — `DESCENDING`
+  3. (`__name__` — `DESCENDING`, added automatically by Firestore)
+
+In `firestore.indexes.json`:
+
+```json
+{
+  "collectionGroup": "readings",
+  "queryScope": "COLLECTION",
+  "fields": [
+    { "fieldPath": "type", "order": "ASCENDING" },
+    { "fieldPath": "measured_at", "order": "DESCENDING" }
+  ]
+}
+```
+
+If queried before creating this index, Firestore returns `400 FailedPrecondition: The query requires an index.` with a direct Firebase Console creation link.
 
 ---
 

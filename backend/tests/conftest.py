@@ -21,6 +21,8 @@ from app.modules.guardian.service import set_guardian_service
 from app.modules.medicine.repository import set_medicine_repository
 from app.modules.notification.repository import set_fcm_token_repository
 from app.modules.notification.service import set_notification_service
+from app.modules.readings.repository import set_reading_repository
+from app.modules.readings.service import set_reading_service
 
 test_router = APIRouter(prefix="/test-auth", tags=["Testing"])
 
@@ -109,7 +111,8 @@ class FakeQuery:
             val = d.get(field)
             return val if val is not None else ""
 
-        return FakeQuery(sorted(self.items, key=key_func))
+        reverse = str(direction).upper() in ("DESCENDING", "DESC")
+        return FakeQuery(sorted(self.items, key=key_func, reverse=reverse))
 
     def limit(self, count: int) -> "FakeQuery":
         return FakeQuery(self.items[:count])
@@ -315,6 +318,8 @@ def fake_db() -> Generator[FakeFirestore, None, None]:
     set_guardian_repository(None)
     set_guardian_service(None)
     set_notification_service(None)
+    set_reading_repository(None)
+    set_reading_service(None)
     set_cron_service(None)
     set_guardian_alert_agent(None)
 

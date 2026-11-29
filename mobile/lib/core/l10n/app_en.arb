@@ -404,6 +404,93 @@
   "dashboardComingSoon": "Dashboard coming soon",
   "familyNotificationTitle": "Family Update",
   "alertsChannelName": "Alerts",
-  "alertsChannelDescription": "High-importance alerts for missed doses and urgent updates"
+  "alertsChannelDescription": "High-importance alerts for missed doses and urgent updates",
+
+  "healthSnapshotTitle": "Health Snapshot",
+  "readingsSectionLink": "Readings",
+  "noReadingsYet": "No readings yet",
+  "addReading": "Add reading",
+  "healthSnapshotLoading": "Loading readings...",
+  "healthSnapshotError": "Could not load readings",
+  "latestSugarLabel": "Sugar",
+  "latestBpLabel": "Blood Pressure",
+  "measuredAtLabel": "Measured {time}",
+  "@measuredAtLabel": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "trendUpTooltip": "Trend: up",
+  "trendDownTooltip": "Trend: down",
+  "trendStableTooltip": "Trend: stable",
+
+  "addReadingTitle": "Add Reading",
+  "readingTypeSugar": "Sugar",
+  "readingTypeBp": "Blood pressure",
+  "sugarValueLabel": "Blood Sugar",
+  "sugarValueHintMgDl": "20 – 600",
+  "sugarValueHintMmolL": "1.1 – 33.3",
+  "sugarUnitLabel": "Unit",
+  "unitMgDl": "mg/dL",
+  "unitMmolL": "mmol/L",
+  "unitMmHg": "mmHg",
+  "sugarContextLabel": "When measured (Optional)",
+  "contextFasting": "Fasting",
+  "contextAfterMeal": "After meal",
+  "contextRandom": "Random",
+  "bpSystolicLabel": "Systolic (Top)",
+  "bpSystolicHint": "60 – 300",
+  "bpDiastolicLabel": "Diastolic (Bottom)",
+  "bpDiastolicHint": "30 – 200",
+  "readingDateLabel": "Date",
+  "readingTimeLabel": "Time",
+  "readingNotesLabel": "Notes (Optional)",
+  "readingNotesHint": "Optional note",
+  "saveReading": "Save Reading",
+  "readingSaved": "Reading saved",
+  "readingSaveFailed": "Failed to save reading",
+
+  "sugarRequired": "Please enter a sugar value",
+  "sugarInvalidNumber": "Please enter a valid number",
+  "sugarRangeMgDl": "Enter a value between 20 and 600 mg/dL",
+  "sugarRangeMmolL": "Enter a value between 1.1 and 33.3 mmol/L",
+  "systolicRequired": "Please enter systolic pressure",
+  "diastolicRequired": "Please enter diastolic pressure",
+  "bpWholeNumber": "Please enter a whole number",
+  "systolicRangeError": "Systolic must be between 60 and 300 mmHg",
+  "diastolicRangeError": "Diastolic must be between 30 and 200 mmHg",
+  "systolicGreaterThanDiastolic": "Systolic must be greater than diastolic",
+  "measuredAtFutureError": "Measurement time cannot be in the future",
+  "measuredAtTooOldError": "Measurement time cannot be older than 30 days",
+
+  "readingsHistoryTitle": "Readings",
+  "days7Filter": "7 days",
+  "days30Filter": "30 days",
+  "trendChartTitle": "Trend",
+  "sugarAxisLabel": "Sugar ({unit})",
+  "@sugarAxisLabel": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "bpAxisLabel": "BP (mmHg)",
+  "systolicLegend": "Systolic",
+  "diastolicLegend": "Diastolic",
+  "noTrendData": "No readings in this period",
+  "noHistoryReadings": "No readings recorded in this period",
+  "loadingReadingsHistory": "Loading reading history...",
+  "failedToLoadReadingsHistory": "Failed to load reading history",
+  "readingAverageStat": "Avg: {value}",
+  "@readingAverageStat": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  }
 }
 

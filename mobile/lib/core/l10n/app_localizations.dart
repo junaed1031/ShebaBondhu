@@ -1825,6 +1825,378 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'High-importance alerts for missed doses and urgent updates'**
   String get alertsChannelDescription;
+
+  /// No description provided for @healthSnapshotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Health Snapshot'**
+  String get healthSnapshotTitle;
+
+  /// No description provided for @readingsSectionLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings'**
+  String get readingsSectionLink;
+
+  /// No description provided for @noReadingsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No readings yet'**
+  String get noReadingsYet;
+
+  /// No description provided for @addReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Add reading'**
+  String get addReading;
+
+  /// No description provided for @healthSnapshotLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading readings...'**
+  String get healthSnapshotLoading;
+
+  /// No description provided for @healthSnapshotError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load readings'**
+  String get healthSnapshotError;
+
+  /// No description provided for @latestSugarLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sugar'**
+  String get latestSugarLabel;
+
+  /// No description provided for @latestBpLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood Pressure'**
+  String get latestBpLabel;
+
+  /// No description provided for @measuredAtLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured {time}'**
+  String measuredAtLabel(String time);
+
+  /// No description provided for @trendUpTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend: up'**
+  String get trendUpTooltip;
+
+  /// No description provided for @trendDownTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend: down'**
+  String get trendDownTooltip;
+
+  /// No description provided for @trendStableTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend: stable'**
+  String get trendStableTooltip;
+
+  /// No description provided for @addReadingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Reading'**
+  String get addReadingTitle;
+
+  /// No description provided for @readingTypeSugar.
+  ///
+  /// In en, this message translates to:
+  /// **'Sugar'**
+  String get readingTypeSugar;
+
+  /// No description provided for @readingTypeBp.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood pressure'**
+  String get readingTypeBp;
+
+  /// No description provided for @sugarValueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood Sugar'**
+  String get sugarValueLabel;
+
+  /// No description provided for @sugarValueHintMgDl.
+  ///
+  /// In en, this message translates to:
+  /// **'20 – 600'**
+  String get sugarValueHintMgDl;
+
+  /// No description provided for @sugarValueHintMmolL.
+  ///
+  /// In en, this message translates to:
+  /// **'1.1 – 33.3'**
+  String get sugarValueHintMmolL;
+
+  /// No description provided for @sugarUnitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get sugarUnitLabel;
+
+  /// No description provided for @unitMgDl.
+  ///
+  /// In en, this message translates to:
+  /// **'mg/dL'**
+  String get unitMgDl;
+
+  /// No description provided for @unitMmolL.
+  ///
+  /// In en, this message translates to:
+  /// **'mmol/L'**
+  String get unitMmolL;
+
+  /// No description provided for @unitMmHg.
+  ///
+  /// In en, this message translates to:
+  /// **'mmHg'**
+  String get unitMmHg;
+
+  /// No description provided for @sugarContextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'When measured (Optional)'**
+  String get sugarContextLabel;
+
+  /// No description provided for @contextFasting.
+  ///
+  /// In en, this message translates to:
+  /// **'Fasting'**
+  String get contextFasting;
+
+  /// No description provided for @contextAfterMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'After meal'**
+  String get contextAfterMeal;
+
+  /// No description provided for @contextRandom.
+  ///
+  /// In en, this message translates to:
+  /// **'Random'**
+  String get contextRandom;
+
+  /// No description provided for @bpSystolicLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Systolic (Top)'**
+  String get bpSystolicLabel;
+
+  /// No description provided for @bpSystolicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'60 – 300'**
+  String get bpSystolicHint;
+
+  /// No description provided for @bpDiastolicLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Diastolic (Bottom)'**
+  String get bpDiastolicLabel;
+
+  /// No description provided for @bpDiastolicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'30 – 200'**
+  String get bpDiastolicHint;
+
+  /// No description provided for @readingDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get readingDateLabel;
+
+  /// No description provided for @readingTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get readingTimeLabel;
+
+  /// No description provided for @readingNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (Optional)'**
+  String get readingNotesLabel;
+
+  /// No description provided for @readingNotesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional note'**
+  String get readingNotesHint;
+
+  /// No description provided for @saveReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Reading'**
+  String get saveReading;
+
+  /// No description provided for @readingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading saved'**
+  String get readingSaved;
+
+  /// No description provided for @readingSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save reading'**
+  String get readingSaveFailed;
+
+  /// No description provided for @sugarRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a sugar value'**
+  String get sugarRequired;
+
+  /// No description provided for @sugarInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid number'**
+  String get sugarInvalidNumber;
+
+  /// No description provided for @sugarRangeMgDl.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value between 20 and 600 mg/dL'**
+  String get sugarRangeMgDl;
+
+  /// No description provided for @sugarRangeMmolL.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value between 1.1 and 33.3 mmol/L'**
+  String get sugarRangeMmolL;
+
+  /// No description provided for @systolicRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter systolic pressure'**
+  String get systolicRequired;
+
+  /// No description provided for @diastolicRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter diastolic pressure'**
+  String get diastolicRequired;
+
+  /// No description provided for @bpWholeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a whole number'**
+  String get bpWholeNumber;
+
+  /// No description provided for @systolicRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Systolic must be between 60 and 300 mmHg'**
+  String get systolicRangeError;
+
+  /// No description provided for @diastolicRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Diastolic must be between 30 and 200 mmHg'**
+  String get diastolicRangeError;
+
+  /// No description provided for @systolicGreaterThanDiastolic.
+  ///
+  /// In en, this message translates to:
+  /// **'Systolic must be greater than diastolic'**
+  String get systolicGreaterThanDiastolic;
+
+  /// No description provided for @measuredAtFutureError.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement time cannot be in the future'**
+  String get measuredAtFutureError;
+
+  /// No description provided for @measuredAtTooOldError.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurement time cannot be older than 30 days'**
+  String get measuredAtTooOldError;
+
+  /// No description provided for @readingsHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Readings'**
+  String get readingsHistoryTitle;
+
+  /// No description provided for @days7Filter.
+  ///
+  /// In en, this message translates to:
+  /// **'7 days'**
+  String get days7Filter;
+
+  /// No description provided for @days30Filter.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days'**
+  String get days30Filter;
+
+  /// No description provided for @trendChartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend'**
+  String get trendChartTitle;
+
+  /// No description provided for @sugarAxisLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sugar ({unit})'**
+  String sugarAxisLabel(String unit);
+
+  /// No description provided for @bpAxisLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'BP (mmHg)'**
+  String get bpAxisLabel;
+
+  /// No description provided for @systolicLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Systolic'**
+  String get systolicLegend;
+
+  /// No description provided for @diastolicLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Diastolic'**
+  String get diastolicLegend;
+
+  /// No description provided for @noTrendData.
+  ///
+  /// In en, this message translates to:
+  /// **'No readings in this period'**
+  String get noTrendData;
+
+  /// No description provided for @noHistoryReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'No readings recorded in this period'**
+  String get noHistoryReadings;
+
+  /// No description provided for @loadingReadingsHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading reading history...'**
+  String get loadingReadingsHistory;
+
+  /// No description provided for @failedToLoadReadingsHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load reading history'**
+  String get failedToLoadReadingsHistory;
+
+  /// No description provided for @readingAverageStat.
+  ///
+  /// In en, this message translates to:
+  /// **'Avg: {value}'**
+  String readingAverageStat(String value);
 }
 
 class _AppLocalizationsDelegate
