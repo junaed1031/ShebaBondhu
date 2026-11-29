@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
@@ -71,8 +71,145 @@ class MyGuardiansResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class MyPatientItem(BaseModel):
+    id: str
+    patient_id: str
+    name: str
+    status: str
+    created_at: str
+    today_status: Literal["green", "yellow", "red"] | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class MyPatientsResponse(BaseModel):
-    patients: list[GuardianLinkItem]
+    patients: list[MyPatientItem]
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianDoseItem(BaseModel):
+    medicine_name: str
+    dose: str
+    scheduled_time: str
+    status: Literal["pending", "taken", "missed", "skipped"]
+    taken_at: str | None = None
+    taken_late: bool = False
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianLatestSugar(BaseModel):
+    value: float
+    unit: str
+    context: str | None = None
+    measured_at: str
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianLatestBp(BaseModel):
+    systolic: int
+    diastolic: int
+    measured_at: str
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianTodayStatus(BaseModel):
+    adherence_status: Literal["green", "yellow", "red"]
+    adherence_pct: int | None = None
+    total_doses: int
+    taken_doses: int
+    missed_doses: int
+    pending_doses: int
+    doses: list[GuardianDoseItem]
+    latest_sugar: GuardianLatestSugar | None = None
+    latest_bp: GuardianLatestBp | None = None
+    has_emergency: bool = False
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianDayAdherence(BaseModel):
+    date: str
+    adherence_pct: int | None = None
+    status: Literal["green", "yellow", "red"]
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianPatientStatusResponse(BaseModel):
+    patient_name: str
+    today: GuardianTodayStatus
+    weekly_adherence: list[GuardianDayAdherence]
+    whatsapp_call_url: str | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianReadingItem(BaseModel):
+    id: str
+    type: Literal["sugar", "bp"]
+    value: float | None = None
+    unit: str
+    systolic: int | None = None
+    diastolic: int | None = None
+    context: str | None = None
+    measured_at: str
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianDiastolicStats(BaseModel):
+    average: float
+    min: float
+    max: float
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianReadingTrend(BaseModel):
+    type: Literal["sugar", "bp"]
+    unit: str | None = None
+    count: int
+    average: float | None = None
+    min: float | None = None
+    max: float | None = None
+    diastolic: GuardianDiastolicStats | None = None
+    direction: Literal["up", "down", "stable"] | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianReadingsResponse(BaseModel):
+    readings: list[GuardianReadingItem]
+    trend: GuardianReadingTrend | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianMissedDoseItem(BaseModel):
+    medicine_name: str
+    scheduled_time: str
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianAlertItem(BaseModel):
+    id: str
+    type: str
+    created_at: str
+    text: str
+    patient_name: str
+    missed_doses: list[GuardianMissedDoseItem] | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianAlertsResponse(BaseModel):
+    alerts: list[GuardianAlertItem]
+    next_cursor: str | None = None
 
     model_config = ConfigDict(extra="forbid")
 

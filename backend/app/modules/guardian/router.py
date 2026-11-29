@@ -1,23 +1,36 @@
+from datetime import datetime
 import logging
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.core.security import User, require_role
 from app.modules.guardian.schemas import (
     ConnectRequest,
+    GuardianAlertsResponse,
     GuardianLinkResponse,
+    GuardianPatientStatusResponse,
+    GuardianReadingsResponse,
     InviteCodeResponse,
     LinkActionRequest,
     MyGuardiansResponse,
     MyPatientsResponse,
     RevokeResponse,
 )
-from app.modules.guardian.service import GuardianService, get_guardian_service
+from app.modules.guardian.service import (
+    GuardianService,
+    get_guardian_service,
+    require_active_guardian_link,
+)
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/guardian", tags=["Guardian"])
+
+
+def get_now() -> datetime | None:
+    """Optional clock injection dependency for deterministic testing."""
+    return None
 
 
 @router.post(
@@ -113,7 +126,73 @@ async def list_my_guardians(
 async def list_my_patients(
     current_user: User = Depends(require_role("guardian")),
     service: GuardianService = Depends(get_guardian_service),
+    now: datetime | None = Depends(get_now),
 ) -> MyPatientsResponse:
-    """List connected and pending patients. Returns only allowed fields."""
-    return await service.list_my_patients(guardian=current_user)
+    """List connected and pending patients with today_status. Returns only allowed fields."""
+    return await service.list_my_patients(guardian=current_user, now=now)
+
+
+@router.get(
+    "/patients/{patient_id}/status",
+    response_model=GuardianPatientStatusResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get patient status dashboard (guardian only, active link required)",
+)
+async def get_patient_status(
+    patient_id: str,
+    link: dict[str, Any] = Depends(require_active_guardian_link),
+    service: GuardianService = Depends(get_guardian_service),
+    now: datetime | None = Depends(get_now),
+) -> GuardianPatientStatusResponse:
+    """Return today's adherence, doses, latest readings, weekly adherence, and WhatsApp URL."""
+    return await service.get_patient_status(link=link, patient_id=patient_id, now=now)
+
+
+@router.get(
+    "/patients/{patient_id}/readings",
+    response_model=GuardianReadingsResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get patient readings and trend (guardian only, active link required)",
+)
+async def get_patient_readings(
+    patient_id: str,
+    type: Literal["sugar", "bp"] | None = Query(
+        default=None, description="Filter by reading type ('sugar' or 'bp')"
+    ),
+    days: int = Query(
+        default=7, ge=1, le=90, description="Lookback window in days (default 7, max 90)"
+    ),
+    link: dict[str, Any] = Depends(require_active_guardian_link),
+    service: GuardianService = Depends(get_guardian_service),
+    now: datetime | None = Depends(get_now),
+) -> GuardianReadingsResponse:
+    """Return readings and trend summary for an actively linked patient."""
+    return await service.get_patient_readings(
+        patient_id=patient_id,
+        reading_type=type,
+        days=days,
+        now=now,
+    )
+
+
+@router.get(
+    "/alerts",
+    response_model=GuardianAlertsResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Get alert history for a linked patient (guardian only)",
+)
+async def get_patient_alerts(
+    patient_id: str = Query(..., min_length=1, description="Linked patient UID"),
+    limit: int = Query(default=20, ge=1, le=100, description="Max alerts per page"),
+    cursor: str | None = Query(default=None, description="Pagination cursor (last alert ID)"),
+    link: dict[str, Any] = Depends(require_active_guardian_link),
+    service: GuardianService = Depends(get_guardian_service),
+) -> GuardianAlertsResponse:
+    """List alert history for an actively linked patient, newest first."""
+    return await service.get_patient_alerts(
+        link=link,
+        patient_id=patient_id,
+        limit=limit,
+        cursor=cursor,
+    )
 

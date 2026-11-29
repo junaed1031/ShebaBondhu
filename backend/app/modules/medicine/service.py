@@ -437,6 +437,144 @@ class MedicineService:
         await self.medicine_repo.save_daily_summary(user_id, date_str, summary_doc)
         return summary_doc
 
+    async def get_today_adherence_status(
+        self,
+        user_id: str,
+        now: Any | None = None,
+    ) -> str:
+        """
+        Read-only helper returning today's adherence color status ('green'|'yellow'|'red')
+        computed from today's dose_logs using compute_adherence (zero writes).
+        """
+        now_dt = now or now_dhaka()
+        today_str = now_dt.strftime("%Y-%m-%d")
+        doses = await self.medicine_repo.list_dose_logs_for_date(user_id, today_str)
+        adherence_res = compute_adherence(doses, now_dt)
+        return str(adherence_res["status"])
+
+    async def get_patient_status_for_guardian(
+        self,
+        user_id: str,
+        days: int = 7,
+        now: Any | None = None,
+    ) -> dict[str, Any]:
+        """
+        Read-only helper for the guardian dashboard status endpoint.
+        Reads only today's dose_logs (plus unique medicine docs for dose text)
+        and the last `days` daily_summaries docs (no scanning of old dose_logs or readings).
+        """
+        now_dt = now or now_dhaka()
+        today_dt = now_dt.date()
+        today_str = today_dt.strftime("%Y-%m-%d")
+
+        raw_doses = await self.medicine_repo.list_dose_logs_for_date(user_id, today_str)
+        sorted_raw_doses = sorted(raw_doses, key=lambda d: d.get("scheduled_time", ""))
+
+        # Resolve dose text (e.g. "500mg") cheaply for medicines present in today's doses
+        med_ids_needed = {
+            str(d.get("medicine_id") or "")
+            for d in sorted_raw_doses
+            if d.get("medicine_id") and not d.get("dose")
+        }
+        med_info_map: dict[str, dict[str, Any]] = {}
+        for med_id in med_ids_needed:
+            med_doc = await self.medicine_repo.get_medicine(user_id, med_id)
+            if med_doc:
+                med_info_map[med_id] = med_doc
+
+        doses_out: list[dict[str, Any]] = []
+        for d in sorted_raw_doses:
+            med_id = str(d.get("medicine_id") or "")
+            med_doc = med_info_map.get(med_id, {})
+            doses_out.append(
+                {
+                    "medicine_name": d.get("medicine_name") or med_doc.get("name") or "",
+                    "dose": d.get("dose") or med_doc.get("dose") or "",
+                    "scheduled_time": d.get("scheduled_time", ""),
+                    "status": d.get("status", "pending"),
+                    "taken_at": d.get("taken_at"),
+                    "taken_late": bool(d.get("taken_late", False)),
+                }
+            )
+
+        today_adh = compute_adherence(raw_doses, now_dt)
+
+        weekly_adherence: list[dict[str, Any]] = []
+        latest_sugar: dict[str, Any] | None = None
+        latest_bp: dict[str, Any] | None = None
+        has_emergency = False
+
+        for i in range(days):
+            cur_date_str = (today_dt - timedelta(days=i)).strftime("%Y-%m-%d")
+            summary = await self.medicine_repo.get_daily_summary(user_id, cur_date_str)
+
+            if i == 0:
+                weekly_adherence.append(
+                    {
+                        "date": today_str,
+                        "adherence_pct": today_adh["adherence_pct"],
+                        "status": today_adh["status"],
+                    }
+                )
+                if summary:
+                    has_emergency = bool(summary.get("has_emergency", False))
+            else:
+                if summary:
+                    weekly_adherence.append(
+                        {
+                            "date": cur_date_str,
+                            "adherence_pct": summary.get("adherence_pct"),
+                            "status": summary.get("adherence_status") or "green",
+                        }
+                    )
+                else:
+                    weekly_adherence.append(
+                        {
+                            "date": cur_date_str,
+                            "adherence_pct": None,
+                            "status": "green",
+                        }
+                    )
+
+            if summary:
+                if latest_sugar is None and isinstance(summary.get("latest_sugar"), dict):
+                    s = summary["latest_sugar"]
+                    if s.get("value") is not None and s.get("unit") and s.get("measured_at"):
+                        latest_sugar = {
+                            "value": float(s["value"]),
+                            "unit": str(s["unit"]),
+                            "context": s.get("context"),
+                            "measured_at": str(s["measured_at"]),
+                        }
+                if latest_bp is None and isinstance(summary.get("latest_bp"), dict):
+                    b = summary["latest_bp"]
+                    if (
+                        b.get("systolic") is not None
+                        and b.get("diastolic") is not None
+                        and b.get("measured_at")
+                    ):
+                        latest_bp = {
+                            "systolic": int(b["systolic"]),
+                            "diastolic": int(b["diastolic"]),
+                            "measured_at": str(b["measured_at"]),
+                        }
+
+        return {
+            "today": {
+                "adherence_status": today_adh["status"],
+                "adherence_pct": today_adh["adherence_pct"],
+                "total_doses": today_adh["total"],
+                "taken_doses": today_adh["taken"],
+                "missed_doses": today_adh["missed"],
+                "pending_doses": today_adh["pending"],
+                "doses": doses_out,
+                "latest_sugar": latest_sugar,
+                "latest_bp": latest_bp,
+                "has_emergency": has_emergency,
+            },
+            "weekly_adherence": weekly_adherence,
+        }
+
 
 _medicine_service: MedicineService | None = None
 

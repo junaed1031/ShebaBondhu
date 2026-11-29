@@ -5,6 +5,7 @@ import pytest
 from fastapi import APIRouter, Depends
 from fastapi.testclient import TestClient
 
+from app.core.config import get_settings
 from app.core.firebase import set_firestore_client
 from app.core.security import (
     User,
@@ -306,8 +307,10 @@ class FakeFirestore:
 
 
 @pytest.fixture
-def fake_db() -> Generator[FakeFirestore, None, None]:
+def fake_db(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeFirestore, None, None]:
     """Provide clean FakeFirestore instance."""
+    monkeypatch.setenv("MISSED_GRACE_MINUTES", "30")
+    get_settings.cache_clear()
     db = FakeFirestore()
     set_firestore_client(db)
     yield db
@@ -322,6 +325,7 @@ def fake_db() -> Generator[FakeFirestore, None, None]:
     set_reading_service(None)
     set_cron_service(None)
     set_guardian_alert_agent(None)
+    get_settings.cache_clear()
 
 
 @pytest.fixture
