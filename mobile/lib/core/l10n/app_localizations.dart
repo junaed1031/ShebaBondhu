@@ -1813,6 +1813,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Family Update'**
   String get familyNotificationTitle;
+
+  /// No description provided for @alertsChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts'**
+  String get alertsChannelName;
+
+  /// No description provided for @alertsChannelDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'High-importance alerts for missed doses and urgent updates'**
+  String get alertsChannelDescription;
 }
 
 class _AppLocalizationsDelegate

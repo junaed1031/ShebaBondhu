@@ -21,8 +21,13 @@ from app.modules.medicine.schemas import MedicineCreate, MedicineUpdate
 
 
 class MedicineService:
-    def __init__(self, medicine_repo: MedicineRepository | None = None) -> None:
+    def __init__(
+        self,
+        medicine_repo: MedicineRepository | None = None,
+        guardian_alert_agent: Any | None = None,
+    ) -> None:
         self.medicine_repo = medicine_repo or get_medicine_repository()
+        self.guardian_alert_agent = guardian_alert_agent
 
     async def list_medicines(
         self, user_id: str, active_only: bool = True
@@ -339,7 +344,7 @@ class MedicineService:
         settings = get_settings()
         grace_minutes = settings.MISSED_GRACE_MINUTES
 
-        dose_data, _ = await self.medicine_repo.record_dose_in_transaction(
+        dose_data, was_missed = await self.medicine_repo.record_dose_in_transaction(
             user_id=user_id,
             dose_log_id=dose_log_id,
             taken_at_str=taken_at_str,
@@ -348,6 +353,25 @@ class MedicineService:
             now=now_dt,
             grace_minutes=grace_minutes,
         )
+
+        if was_missed:
+            try:
+                alert_id = dose_data.get("late_alert_id")
+                from app.agents.guardian_alert import get_guardian_alert_agent
+                agent = self.guardian_alert_agent or get_guardian_alert_agent()
+                await agent.send_dose_taken_late_alert(
+                    patient_id=user_id,
+                    dose_data=dose_data,
+                    alert_id=alert_id,
+                    now=now_dt,
+                )
+            except Exception as exc:
+                import logging
+                logging.getLogger(__name__).warning(
+                    "Failed to send late taken alert for user %s: %s",
+                    user_id,
+                    type(exc).__name__,
+                )
 
         return {
             "id": dose_data.get("id", dose_log_id),

@@ -19,6 +19,7 @@ FastAPI modular monolith backend for the ShebaBondhu digital health assistant fo
    - `FIREBASE_WEB_API_KEY`: Firebase Web API key (from Firebase Console > Project Settings > General)
    - `APP_ENV`: `development` | `staging` | `production`
    - `CRON_SECRET`: Secret token for protecting internal cron tasks
+   - `MISSED_GRACE_MINUTES`: Minutes after scheduled time before a dose is marked missed (default: `30`)
 
 > **Important:** Never commit `.env` or `serviceAccountKey.json` to version control. Both are ignored in `.gitignore`.
 
@@ -130,6 +131,7 @@ Under the **Environment Variables** section, add the following variables:
 | `FIREBASE_WEB_API_KEY` | Firebase Web API key for Auth operations | `AIzaSy...` (from Firebase Console > Project Settings) |
 | `APP_ENV` | Application environment mode | `production` (or `staging`) |
 | `CRON_SECRET` | Secure random string for cron protection | *A strong random alphanumeric string* |
+| `MISSED_GRACE_MINUTES` | Minutes after scheduled time before marking dose missed | `30` |
 
 > **Note on `PORT`:** Render automatically injects the `PORT` environment variable (typically `10000`) into the running container. The `Dockerfile` reads `${PORT:-8000}` and instructs `uvicorn` to bind to `0.0.0.0` on that port. You do not need to manually configure `PORT` unless overriding.
 

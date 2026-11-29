@@ -1,0 +1,109 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
+
+/// Handles push notification payload routing, foreground display, and tap actions.
+class PushNotificationHandler {
+  final NotificationService _notificationService;
+
+  PushNotificationHandler({NotificationService? notificationService})
+      : _notificationService = notificationService ?? NotificationService();
+
+  /// Determines the route/screen to open when a push notification is tapped.
+  /// Returns the target route string (e.g. '/home' or '/family'), or null if ignored.
+  static String? getRouteForPush({
+    required Map<String, dynamic> data,
+    required String? userRole,
+  }) {
+    final type = data['type'] as String?;
+    if (type == 'missed_dose' || type == 'dose_taken_late') {
+      if (userRole != 'guardian') {
+        // If the signed-in user is not a guardian, ignore these types
+        return null;
+      }
+      // Opens the guardian Home screen (patient list placeholder)
+      return '/home';
+    }
+
+    // Default: family connection push types open the Family screen
+    return '/family';
+  }
+
+  /// Handles foreground push notifications.
+  /// If type is missed_dose or dose_taken_late, verifies that the user is a guardian,
+  /// then displays a local notification on the high-importance 'alerts' channel.
+  /// If the user is not a guardian, the push is ignored.
+  Future<bool> handleForegroundMessage({
+    required RemoteMessage message,
+    required String? userRole,
+    void Function(String route, String title, String body)? onShowBanner,
+    VoidCallback? onRefresh,
+  }) async {
+    final type = message.data['type'] as String?;
+    final title = message.notification?.title ??
+        message.data['title'] as String? ??
+        'ShebaBondhu';
+    final body =
+        message.notification?.body ?? message.data['body'] as String? ?? '';
+
+    if (type == 'missed_dose' || type == 'dose_taken_late') {
+      if (userRole != 'guardian') {
+        debugPrint('Ignoring $type push because user is not a guardian');
+        return false;
+      }
+
+      await _notificationService.showAlertNotification(
+        title: title,
+        body: body,
+        payload: type,
+      );
+
+      onShowBanner?.call('/home', title, body);
+      onRefresh?.call();
+      return true;
+    }
+
+    // Existing family notifications
+    await _notificationService.showFamilyNotification(
+      title: title,
+      body: body,
+      payload: 'family',
+    );
+
+    onShowBanner?.call('/family', title, body);
+    onRefresh?.call();
+    return true;
+  }
+
+  /// Handles tapping a notification from background or terminated states.
+  /// Returns true if handled/navigated, false if ignored.
+  bool handleNotificationTap({
+    required RemoteMessage message,
+    required String? userRole,
+    required void Function(String route) navigate,
+    VoidCallback? onRefresh,
+  }) {
+    final route = getRouteForPush(
+      data: message.data,
+      userRole: userRole,
+    );
+
+    if (route == null) {
+      debugPrint(
+        'Ignoring push tap because user is not authorized (role: $userRole, type: ${message.data['type']})',
+      );
+      return false;
+    }
+
+    navigate(route);
+    onRefresh?.call();
+    return true;
+  }
+}
+
+/// Provider for PushNotificationHandler instance.
+final pushNotificationHandlerProvider = Provider<PushNotificationHandler>((ref) {
+  final notificationService = ref.watch(notificationServiceProvider);
+  return PushNotificationHandler(notificationService: notificationService);
+});

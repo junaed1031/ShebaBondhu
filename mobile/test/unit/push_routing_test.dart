@@ -1,0 +1,421 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
+import 'package:sheba_bondhu/features/medicine/notifications/push_notification_handler.dart';
+
+class FakeLocalNotificationsPlugin extends Fake
+    implements FlutterLocalNotificationsPlugin {
+  final List<Map<String, dynamic>> shownNotifications = [];
+
+  @override
+  Future<void> show({
+    required int id,
+    String? title,
+    String? body,
+    NotificationDetails? notificationDetails,
+    String? payload,
+  }) async {
+    shownNotifications.add({
+      'id': id,
+      'title': title,
+      'body': body,
+      'details': notificationDetails,
+      'payload': payload,
+    });
+  }
+}
+
+class FakeNotificationService extends NotificationService {
+  final List<Map<String, String?>> alertNotifications = [];
+  final List<Map<String, String?>> familyNotifications = [];
+
+  @override
+  Future<void> showAlertNotification({
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    alertNotifications.add({
+      'title': title,
+      'body': body,
+      'payload': payload,
+    });
+  }
+
+  @override
+  Future<void> showFamilyNotification({
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    familyNotifications.add({
+      'title': title,
+      'body': body,
+      'payload': payload,
+    });
+  }
+}
+
+void main() {
+  group('PushNotificationHandler Routing & Role Enforcement Tests', () {
+    test('missed_dose routes to /home for guardian', () {
+      final route = PushNotificationHandler.getRouteForPush(
+        data: {'type': 'missed_dose', 'patient_id': 'p1'},
+        userRole: 'guardian',
+      );
+      expect(route, equals('/home'));
+    });
+
+    test('missed_dose is ignored (returns null) for non-guardian roles', () {
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'missed_dose', 'patient_id': 'p1'},
+          userRole: 'patient',
+        ),
+        isNull,
+      );
+
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'missed_dose', 'patient_id': 'p1'},
+          userRole: 'doctor',
+        ),
+        isNull,
+      );
+
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'missed_dose', 'patient_id': 'p1'},
+          userRole: null,
+        ),
+        isNull,
+      );
+    });
+
+    test('dose_taken_late routes to /home for guardian', () {
+      final route = PushNotificationHandler.getRouteForPush(
+        data: {'type': 'dose_taken_late', 'patient_id': 'p1', 'dose_log_id': 'd1'},
+        userRole: 'guardian',
+      );
+      expect(route, equals('/home'));
+    });
+
+    test('dose_taken_late is ignored (returns null) for non-guardian roles', () {
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'dose_taken_late', 'patient_id': 'p1'},
+          userRole: 'patient',
+        ),
+        isNull,
+      );
+
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'dose_taken_late', 'patient_id': 'p1'},
+          userRole: 'doctor',
+        ),
+        isNull,
+      );
+
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'dose_taken_late', 'patient_id': 'p1'},
+          userRole: null,
+        ),
+        isNull,
+      );
+    });
+
+    test('family push types route to /family regardless of role', () {
+      final routeGuardian = PushNotificationHandler.getRouteForPush(
+        data: {'type': 'guardian_accepted'},
+        userRole: 'guardian',
+      );
+      expect(routeGuardian, equals('/family'));
+
+      final routePatient = PushNotificationHandler.getRouteForPush(
+        data: {'type': 'guardian_request'},
+        userRole: 'patient',
+      );
+      expect(routePatient, equals('/family'));
+    });
+  });
+
+  group('Foreground Push Handling Tests', () {
+    late FakeNotificationService fakeNotificationService;
+    late PushNotificationHandler handler;
+
+    setUp(() {
+      fakeNotificationService = FakeNotificationService();
+      handler = PushNotificationHandler(notificationService: fakeNotificationService);
+    });
+
+    test(
+        'foreground missed_dose for guardian shows alert notification on alerts channel and triggers callbacks',
+        () async {
+      const message = RemoteMessage(
+        data: {'type': 'missed_dose', 'patient_id': 'p1'},
+        notification: RemoteNotification(
+          title: 'Rahela Begum missed a dose',
+          body: 'Open ShebaBondhu to see details',
+        ),
+      );
+
+      String? bannerRoute;
+      String? bannerTitle;
+      String? bannerBody;
+      bool refreshCalled = false;
+
+      final handled = await handler.handleForegroundMessage(
+        message: message,
+        userRole: 'guardian',
+        onShowBanner: (route, title, body) {
+          bannerRoute = route;
+          bannerTitle = title;
+          bannerBody = body;
+        },
+        onRefresh: () {
+          refreshCalled = true;
+        },
+      );
+
+      expect(handled, isTrue);
+      expect(fakeNotificationService.alertNotifications.length, equals(1));
+      expect(fakeNotificationService.familyNotifications, isEmpty);
+
+      final alert = fakeNotificationService.alertNotifications.first;
+      expect(alert['title'], equals('Rahela Begum missed a dose'));
+      expect(alert['body'], equals('Open ShebaBondhu to see details'));
+      expect(alert['payload'], equals('missed_dose'));
+
+      expect(bannerRoute, equals('/home'));
+      expect(bannerTitle, equals('Rahela Begum missed a dose'));
+      expect(bannerBody, equals('Open ShebaBondhu to see details'));
+      expect(refreshCalled, isTrue);
+    });
+
+    test('foreground missed_dose for patient is ignored', () async {
+      const message = RemoteMessage(
+        data: {'type': 'missed_dose', 'patient_id': 'p1'},
+        notification: RemoteNotification(
+          title: 'Rahela Begum missed a dose',
+          body: 'Open ShebaBondhu to see details',
+        ),
+      );
+
+      bool bannerCalled = false;
+      bool refreshCalled = false;
+
+      final handled = await handler.handleForegroundMessage(
+        message: message,
+        userRole: 'patient',
+        onShowBanner: (_, _, _) => bannerCalled = true,
+        onRefresh: () => refreshCalled = true,
+      );
+
+      expect(handled, isFalse);
+      expect(fakeNotificationService.alertNotifications, isEmpty);
+      expect(fakeNotificationService.familyNotifications, isEmpty);
+      expect(bannerCalled, isFalse);
+      expect(refreshCalled, isFalse);
+    });
+
+    test(
+        'foreground dose_taken_late for guardian shows alert notification on alerts channel',
+        () async {
+      const message = RemoteMessage(
+        data: {'type': 'dose_taken_late', 'patient_id': 'p1'},
+        notification: RemoteNotification(
+          title: 'Rahela Begum took the dose',
+          body: 'Open ShebaBondhu to see details',
+        ),
+      );
+
+      final handled = await handler.handleForegroundMessage(
+        message: message,
+        userRole: 'guardian',
+      );
+
+      expect(handled, isTrue);
+      expect(fakeNotificationService.alertNotifications.length, equals(1));
+      expect(fakeNotificationService.alertNotifications.first['title'],
+          equals('Rahela Begum took the dose'));
+      expect(fakeNotificationService.alertNotifications.first['payload'],
+          equals('dose_taken_late'));
+    });
+
+    test('foreground dose_taken_late for non-guardian is ignored', () async {
+      const message = RemoteMessage(
+        data: {'type': 'dose_taken_late', 'patient_id': 'p1'},
+        notification: RemoteNotification(
+          title: 'Rahela Begum took the dose',
+          body: 'Open ShebaBondhu to see details',
+        ),
+      );
+
+      final handled = await handler.handleForegroundMessage(
+        message: message,
+        userRole: 'doctor',
+      );
+
+      expect(handled, isFalse);
+      expect(fakeNotificationService.alertNotifications, isEmpty);
+    });
+
+    test('foreground family push shows family notification', () async {
+      const message = RemoteMessage(
+        data: {'type': 'guardian_accepted'},
+        notification: RemoteNotification(
+          title: 'Family Update',
+          body: 'Guardian accepted your request',
+        ),
+      );
+
+      final handled = await handler.handleForegroundMessage(
+        message: message,
+        userRole: 'patient',
+      );
+
+      expect(handled, isTrue);
+      expect(fakeNotificationService.familyNotifications.length, equals(1));
+      expect(fakeNotificationService.alertNotifications, isEmpty);
+      expect(fakeNotificationService.familyNotifications.first['title'],
+          equals('Family Update'));
+      expect(fakeNotificationService.familyNotifications.first['payload'],
+          equals('family'));
+    });
+  });
+
+  group('Background & Terminated Tap Handling Tests', () {
+    late FakeNotificationService fakeNotificationService;
+    late PushNotificationHandler handler;
+
+    setUp(() {
+      fakeNotificationService = FakeNotificationService();
+      handler = PushNotificationHandler(notificationService: fakeNotificationService);
+    });
+
+    test('tapping missed_dose opens /home for guardian', () {
+      const message = RemoteMessage(
+        data: {'type': 'missed_dose', 'patient_id': 'p1'},
+      );
+
+      String? navigatedRoute;
+      bool refreshed = false;
+
+      final handled = handler.handleNotificationTap(
+        message: message,
+        userRole: 'guardian',
+        navigate: (route) => navigatedRoute = route,
+        onRefresh: () => refreshed = true,
+      );
+
+      expect(handled, isTrue);
+      expect(navigatedRoute, equals('/home'));
+      expect(refreshed, isTrue);
+    });
+
+    test('tapping missed_dose is ignored when not a guardian', () {
+      const message = RemoteMessage(
+        data: {'type': 'missed_dose', 'patient_id': 'p1'},
+      );
+
+      String? navigatedRoute;
+      bool refreshed = false;
+
+      final handled = handler.handleNotificationTap(
+        message: message,
+        userRole: 'patient',
+        navigate: (route) => navigatedRoute = route,
+        onRefresh: () => refreshed = true,
+      );
+
+      expect(handled, isFalse);
+      expect(navigatedRoute, isNull);
+      expect(refreshed, isFalse);
+    });
+
+    test('tapping dose_taken_late opens /home for guardian', () {
+      const message = RemoteMessage(
+        data: {'type': 'dose_taken_late', 'patient_id': 'p1'},
+      );
+
+      String? navigatedRoute;
+
+      final handled = handler.handleNotificationTap(
+        message: message,
+        userRole: 'guardian',
+        navigate: (route) => navigatedRoute = route,
+      );
+
+      expect(handled, isTrue);
+      expect(navigatedRoute, equals('/home'));
+    });
+
+    test('tapping dose_taken_late is ignored when user is doctor or null', () {
+      const message = RemoteMessage(
+        data: {'type': 'dose_taken_late', 'patient_id': 'p1'},
+      );
+
+      String? navigatedRoute;
+
+      final handled = handler.handleNotificationTap(
+        message: message,
+        userRole: null,
+        navigate: (route) => navigatedRoute = route,
+      );
+
+      expect(handled, isFalse);
+      expect(navigatedRoute, isNull);
+    });
+
+    test('tapping family push opens /family', () {
+      const message = RemoteMessage(
+        data: {'type': 'guardian_request'},
+      );
+
+      String? navigatedRoute;
+
+      final handled = handler.handleNotificationTap(
+        message: message,
+        userRole: 'patient',
+        navigate: (route) => navigatedRoute = route,
+      );
+
+      expect(handled, isTrue);
+      expect(navigatedRoute, equals('/family'));
+    });
+  });
+
+  group('NotificationService Alerts Channel Verification Tests', () {
+    test('NotificationService defines alerts channel with high importance details', () {
+      expect(NotificationService.alertsChannelId, equals('alerts'));
+      expect(NotificationService.alertsChannelName, equals('Alerts'));
+      expect(NotificationService.alertsChannelDescription, isNotEmpty);
+    });
+
+    test('showAlertNotification shows notification with alerts channel and payload', () async {
+      final fakePlugin = FakeLocalNotificationsPlugin();
+      final service = NotificationService(plugin: fakePlugin);
+
+      await service.showAlertNotification(
+        title: 'Missed Dose',
+        body: 'Rahela Begum missed a dose',
+        payload: 'missed_dose',
+      );
+
+      expect(fakePlugin.shownNotifications.length, equals(1));
+      final notif = fakePlugin.shownNotifications.first;
+      expect(notif['title'], equals('Missed Dose'));
+      expect(notif['body'], equals('Rahela Begum missed a dose'));
+      expect(notif['payload'], equals('missed_dose'));
+
+      final details = notif['details'] as NotificationDetails;
+      expect(details.android?.channelId, equals('alerts'));
+      expect(details.android?.channelName, equals('Alerts'));
+      expect(details.android?.importance, equals(Importance.max));
+      expect(details.android?.priority, equals(Priority.high));
+    });
+  });
+}

@@ -9,6 +9,7 @@ import 'package:sheba_bondhu/features/auth/data/auth_repository.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
+import 'package:sheba_bondhu/features/medicine/notifications/push_notification_handler.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 
 class MainNavigationScaffold extends ConsumerStatefulWidget {
@@ -47,19 +48,44 @@ class _MainNavigationScaffoldState
       WidgetsBinding.instance.addPostFrameCallback((_) {
         NotificationService.openMedicineTab();
       });
+    } else if (NotificationService.pendingHomeTabNavigation) {
+      NotificationService.pendingHomeTabNavigation = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        NotificationService.openHomeScreen();
+      });
     }
   }
 
   void _setupPushNotifications() {
     try {
+      final pushHandler = ref.read(pushNotificationHandlerProvider);
+
       // 1. Terminated app launch by notification tap
       FirebaseMessaging.instance
           .getInitialMessage()
           .then((RemoteMessage? message) {
         if (message != null) {
           debugPrint('FCM getInitialMessage tapped: ${message.messageId}');
+          final role = ref.read(sessionProvider).userProfile?.role;
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            NotificationService.openFamilyTab();
+            pushHandler.handleNotificationTap(
+              message: message,
+              userRole: role,
+              navigate: (route) {
+                if (route == '/home') {
+                  NotificationService.openHomeScreen();
+                } else {
+                  NotificationService.openFamilyTab();
+                }
+              },
+              onRefresh: () {
+                if (role == 'guardian') {
+                  ref.read(patientListProvider.notifier).refresh();
+                } else {
+                  ref.read(guardianListProvider.notifier).refresh();
+                }
+              },
+            );
           });
         }
       });
@@ -68,50 +94,67 @@ class _MainNavigationScaffoldState
       _foregroundMessageSub =
           FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
         debugPrint('FCM onMessage (foreground): ${message.messageId}');
-        final title = message.notification?.title ??
-            message.data['title'] ??
-            'ShebaBondhu';
-        final body = message.notification?.body ?? message.data['body'] ?? '';
+        final role = ref.read(sessionProvider).userProfile?.role;
 
-        // Show local notification with channel 'family'
-        try {
-          final notificationService = NotificationService();
-          await notificationService.showFamilyNotification(
-            title: title,
-            body: body,
-            payload: 'family',
-          );
-        } catch (e) {
-          debugPrint('Error showing local family notification: $e');
-        }
-
-        // Show in-app banner (SnackBar) if mounted
-        if (mounted) {
-          final l10n = AppLocalizations.of(context);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                body.isNotEmpty ? '$title: $body' : title,
-              ),
-              action: SnackBarAction(
-                label: l10n?.navFamily ?? 'Family',
-                onPressed: () => NotificationService.openFamilyTab(),
-              ),
-              duration: const Duration(seconds: 4),
-            ),
-          );
-        }
-
-        // Refresh family lists
-        ref.read(guardianListProvider.notifier).refresh();
-        ref.read(patientListProvider.notifier).refresh();
+        await pushHandler.handleForegroundMessage(
+          message: message,
+          userRole: role,
+          onShowBanner: (route, title, body) {
+            if (mounted) {
+              final l10n = AppLocalizations.of(context);
+              final actionLabel = route == '/home'
+                  ? (l10n?.navHome ?? 'Home')
+                  : (l10n?.navFamily ?? 'Family');
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    body.isNotEmpty ? '$title: $body' : title,
+                  ),
+                  action: SnackBarAction(
+                    label: actionLabel,
+                    onPressed: () {
+                      if (route == '/home') {
+                        NotificationService.openHomeScreen();
+                      } else {
+                        NotificationService.openFamilyTab();
+                      }
+                    },
+                  ),
+                  duration: const Duration(seconds: 4),
+                ),
+              );
+            }
+          },
+          onRefresh: () {
+            ref.read(guardianListProvider.notifier).refresh();
+            ref.read(patientListProvider.notifier).refresh();
+          },
+        );
       });
 
       // 3. Background FCM notification tap
       _messageOpenedSub = FirebaseMessaging.onMessageOpenedApp
           .listen((RemoteMessage message) {
         debugPrint('FCM onMessageOpenedApp tapped: ${message.messageId}');
-        NotificationService.openFamilyTab();
+        final role = ref.read(sessionProvider).userProfile?.role;
+        pushHandler.handleNotificationTap(
+          message: message,
+          userRole: role,
+          navigate: (route) {
+            if (route == '/home') {
+              NotificationService.openHomeScreen();
+            } else {
+              NotificationService.openFamilyTab();
+            }
+          },
+          onRefresh: () {
+            if (role == 'guardian') {
+              ref.read(patientListProvider.notifier).refresh();
+            } else {
+              ref.read(guardianListProvider.notifier).refresh();
+            }
+          },
+        );
       });
 
       // 4. Token refresh listener

@@ -4,6 +4,7 @@ import uuid
 
 from app.core.datetime_utils import (
     build_scheduled_at,
+    now_dhaka,
     parse_datetime_dhaka,
     to_iso_dhaka,
 )
@@ -350,11 +351,150 @@ class MedicineRepository:
                 }
                 alert_ref = self.db.collection("alerts").document(alert_id)
                 transaction.set(alert_ref, alert_data)
+                dose_update["late_alert_id"] = alert_id
 
             updated_dose = {**dose_data, **dose_update}
             return updated_dose, was_missed
 
         return self.run_in_transaction(_tx_callback)
+
+    async def mark_dose_missed_in_transaction(
+        self,
+        user_id: str,
+        dose_log_id: str,
+        now: Any | None = None,
+    ) -> tuple[dict[str, Any] | None, bool]:
+        """
+        Re-read dose in transaction and mark as missed if still pending.
+        Updates daily summary (missed +1, pending -1).
+        Returns (updated_dose, True) if marked, or (None, False) if skipped.
+        """
+        now_dt = now or now_dhaka()
+        now_iso = to_iso_dhaka(now_dt)
+
+        dose_ref = (
+            self.db.collection("users")
+            .document(user_id)
+            .collection("dose_logs")
+            .document(dose_log_id)
+        )
+
+        def _tx_callback(transaction: Any) -> tuple[dict[str, Any] | None, bool]:
+            # 1. READS
+            dose_snap = dose_ref.get(transaction=transaction)
+            if not dose_snap.exists:
+                return None, False
+
+            dose_data = dose_snap.to_dict() or {}
+            # Only if it is still pending mark it missed
+            if dose_data.get("status") != "pending":
+                return None, False
+
+            dose_date = dose_data.get("scheduled_date")
+            if not dose_date:
+                parts = dose_log_id.split("_")
+                if len(parts) >= 2 and len(parts[0]) == 8:
+                    dose_date = f"{parts[0][:4]}-{parts[0][4:6]}-{parts[0][6:]}"
+                else:
+                    dose_date = now_dt.strftime("%Y-%m-%d")
+
+            summary_ref = (
+                self.db.collection("users")
+                .document(user_id)
+                .collection("daily_summaries")
+                .document(dose_date)
+            )
+            summary_snap = summary_ref.get(transaction=transaction)
+
+            # 2. WRITES
+            dose_update = {
+                "status": "missed",
+                "marked_missed_at": now_iso,
+            }
+            transaction.update(dose_ref, dose_update)
+
+            summary_data = summary_snap.to_dict() if summary_snap.exists else {}
+            old_taken = summary_data.get("taken_doses", 0)
+            old_missed = summary_data.get("missed_doses", 0)
+            old_pending = summary_data.get("pending_doses", 0)
+
+            new_missed = old_missed + 1
+            new_pending = max(0, old_pending - 1)
+            new_taken = old_taken
+
+            new_due = max(summary_data.get("due_doses", 0), new_taken + new_missed)
+            if new_due == 0:
+                new_pct = None
+                new_status = "green"
+            else:
+                new_pct = round((new_taken / new_due) * 100)
+                if new_pct < 50 or new_missed >= 2:
+                    new_status = "red"
+                elif 50 <= new_pct <= 79:
+                    new_status = "yellow"
+                else:
+                    new_status = "green"
+
+            summary_update = {
+                "date": dose_date,
+                "taken_doses": new_taken,
+                "missed_doses": new_missed,
+                "pending_doses": new_pending,
+                "due_doses": new_due,
+                "adherence_pct": new_pct,
+                "adherence_status": new_status,
+                "updated_at": now_iso,
+            }
+            transaction.set(summary_ref, summary_update, merge=True)
+
+            updated_dose = {**dose_data, **dose_update}
+            return updated_dose, True
+
+        return self.run_in_transaction(_tx_callback)
+
+    async def query_overdue_pending_doses(
+        self,
+        cutoff_iso: str,
+        limit: int = 500,
+    ) -> list[Any]:
+        """
+        Query dose_logs using collection group query:
+        status == "pending" AND scheduled_at < cutoff_iso.
+        Limited to at most `limit` doses per run.
+        """
+        query = (
+            self.db.collection_group("dose_logs")
+            .where("status", "==", "pending")
+            .where("scheduled_at", "<", cutoff_iso)
+            .order_by("scheduled_at")
+            .limit(limit)
+        )
+        docs = query.get()
+        if hasattr(docs, "__await__"):
+            docs = await docs
+        return list(docs)
+
+    @staticmethod
+    def extract_patient_id(doc: Any) -> str:
+        """Extract user_id / patient_id from document snapshot or reference."""
+        data = doc.to_dict() or {}
+        if "patient_id" in data and data["patient_id"]:
+            return str(data["patient_id"])
+        if hasattr(doc, "reference") and doc.reference is not None:
+            ref = doc.reference
+            if hasattr(ref, "parent") and ref.parent is not None:
+                parent_col = ref.parent
+                if hasattr(parent_col, "parent") and parent_col.parent is not None:
+                    return str(parent_col.parent.id)
+            if hasattr(ref, "path") and ref.path:
+                parts = ref.path.split("/")
+                if len(parts) >= 2 and parts[0] == "users":
+                    return str(parts[1])
+        if hasattr(doc, "path") and doc.path:
+            parts = doc.path.split("/")
+            if len(parts) >= 2 and parts[0] == "users":
+                return str(parts[1])
+        return ""
 
     async def get_alert(self, alert_id: str) -> dict[str, Any] | None:
         doc_ref = self.db.collection("alerts").document(alert_id)
