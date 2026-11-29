@@ -11,6 +11,7 @@ import 'package:sheba_bondhu/features/auth/screens/verify_email_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/connect_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/family_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/invite_screen.dart';
+import 'package:sheba_bondhu/features/guardian_home/screens/guardian_dashboard_screen.dart';
 import 'package:sheba_bondhu/features/home/home_screen.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/screens/add_medicine_screen.dart';
@@ -77,6 +78,8 @@ class RouterNotifier extends ChangeNotifier {
               location.startsWith('/doctor')) {
             return '/home';
           }
+        } else if (location.startsWith('/guardian/')) {
+          return '/home';
         }
         return null;
 
@@ -173,6 +176,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/family/connect',
         name: 'family-connect',
         builder: (context, state) => const ConnectScreen(),
+      ),
+      GoRoute(
+        path: '/guardian/patients/:patientId',
+        name: 'guardian-patient-dashboard',
+        builder: (context, state) => GuardianDashboardScreen(
+          patientId: state.pathParameters['patientId']!,
+          initialPatientName: state.uri.queryParameters['name'],
+        ),
+      ),
+      GoRoute(
+        path: '/guardian/doctors',
+        name: 'guardian-doctors',
+        builder: (context, state) =>
+            const ComingSoonScreen(feature: ComingSoonFeature.doctor),
       ),
       GoRoute(
         path: '/medicine',

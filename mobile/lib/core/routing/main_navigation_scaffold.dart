@@ -8,6 +8,7 @@ import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_repository.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
+import 'package:sheba_bondhu/features/guardian_home/providers/guardian_dashboard_provider.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/push_notification_handler.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
@@ -127,8 +128,12 @@ class _MainNavigationScaffoldState
             }
           },
           onRefresh: () {
-            ref.read(guardianListProvider.notifier).refresh();
-            ref.read(patientListProvider.notifier).refresh();
+            if (role == 'guardian') {
+              ref.read(patientListProvider.notifier).refresh();
+              ref.read(guardianPushRefreshProvider.notifier).trigger();
+            } else {
+              ref.read(guardianListProvider.notifier).refresh();
+            }
           },
         );
       });

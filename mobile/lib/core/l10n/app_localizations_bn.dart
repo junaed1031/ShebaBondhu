@@ -1129,4 +1129,96 @@ class AppLocalizationsBn extends AppLocalizations {
   String readingAverageStat(String value) {
     return 'গড়: $value';
   }
+
+  @override
+  String get guardianStatusGreen => 'সব নেওয়া হয়েছে / এখনো সময় হয়নি';
+
+  @override
+  String get guardianStatusYellow => 'একটি ডোজ দেরি হচ্ছে';
+
+  @override
+  String get guardianStatusRed => 'বাদ পড়েছে';
+
+  @override
+  String get goToFamilyToConnect => 'যুক্ত হতে পরিবার ট্যাবে যান';
+
+  @override
+  String get loadingPatients => 'সংযুক্ত রোগীদের তথ্য লোড হচ্ছে...';
+
+  @override
+  String get failedToLoadPatients => 'রোগীদের তালিকা লোড করা যায়নি';
+
+  @override
+  String patientDashboardTitle(String name) {
+    return '$name-এর স্বাস্থ্য';
+  }
+
+  @override
+  String get patientDashboardDefaultTitle => 'রোগীর ড্যাশবোর্ড';
+
+  @override
+  String get loadingPatientDashboard => 'রোগীর ড্যাশবোর্ড লোড হচ্ছে...';
+
+  @override
+  String get failedToLoadPatientDashboard => 'রোগীর তথ্য লোড করা যায়নি';
+
+  @override
+  String get todaysMedicineStatusTitle => 'আজকের ওষুধের অবস্থা';
+
+  @override
+  String adherencePctLabel(String pct) {
+    return '$pct% নিয়মমান্য';
+  }
+
+  @override
+  String get countTakenLabel => 'নেওয়া হয়েছে';
+
+  @override
+  String get countMissedLabel => 'বাদ পড়েছে';
+
+  @override
+  String get countPendingLabel => 'অপেক্ষমাণ';
+
+  @override
+  String get callOnWhatsApp => 'হোয়াটসঅ্যাপে কল করুন';
+
+  @override
+  String get whatsappUnavailableHint =>
+      'হোয়াটসঅ্যাপ কলের জন্য রোগীর ফোন নম্বর দেওয়া নেই।';
+
+  @override
+  String get whatsappCannotOpen => 'এই ডিভাইসে হোয়াটসঅ্যাপ খোলা সম্ভব হয়নি।';
+
+  @override
+  String get doctorButtonLabel => 'ডাক্তার';
+
+  @override
+  String get latestReadingsTitle => 'সর্বশেষ রিডিং ও প্রবণতা';
+
+  @override
+  String get sugarTrendTitle => 'রক্তের সুগারের প্রবণতা';
+
+  @override
+  String get bpTrendTitle => 'রক্তচাপের প্রবণতা';
+
+  @override
+  String get alertHistoryTitle => 'সতর্কবার্তার ইতিহাস';
+
+  @override
+  String get loadingAlerts => 'সতর্কবার্তা লোড হচ্ছে...';
+
+  @override
+  String get failedToLoadAlerts => 'সতর্কবার্তার ইতিহাস লোড করা যায়নি';
+
+  @override
+  String get noAlertsYet => 'এখনো কোনো সতর্কবার্তা নেই';
+
+  @override
+  String get loadMoreAlerts => 'আরও দেখুন';
+
+  @override
+  String get missedDoseDetailsLabel => 'মিস হওয়া ডোজ:';
+
+  @override
+  String get accessRemovedByPatient => 'রোগী অ্যাক্সেস সরিয়ে নিয়েছেন';
 }

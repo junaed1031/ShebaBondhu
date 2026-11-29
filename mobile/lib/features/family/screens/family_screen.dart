@@ -314,7 +314,7 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
             error: (err, stack) => _buildErrorView(
               context,
               l10n,
-              err.toString(),
+              l10n?.failedToLoadPatients ?? 'Could not load connected patients',
               () => ref.read(patientListProvider.notifier).refresh(),
             ),
             data: (patients) {

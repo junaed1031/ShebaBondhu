@@ -3,16 +3,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 
 class AdherenceChart extends ConsumerWidget {
-  const AdherenceChart({super.key});
+  final AsyncValue<WeeklyAdherenceResponseModel>? adherenceOverride;
+  final VoidCallback? onRetry;
+
+  const AdherenceChart({
+    super.key,
+    this.adherenceOverride,
+    this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final adherenceAsync = ref.watch(weeklyAdherenceProvider);
+    final AsyncValue<WeeklyAdherenceResponseModel> adherenceAsync =
+        adherenceOverride ?? ref.watch(weeklyAdherenceProvider);
 
     return Container(
       key: const Key('weekly_adherence_card'),
@@ -79,8 +88,8 @@ class AdherenceChart extends ConsumerWidget {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 key: const Key('adherence_retry_button'),
-                onPressed: () =>
-                    ref.read(weeklyAdherenceProvider.notifier).refresh(),
+                onPressed: onRetry ??
+                    () => ref.read(weeklyAdherenceProvider.notifier).refresh(),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: Text(l10n?.retry ?? 'Retry'),
               ),

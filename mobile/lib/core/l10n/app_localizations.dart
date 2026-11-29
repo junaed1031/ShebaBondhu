@@ -2197,6 +2197,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Avg: {value}'**
   String readingAverageStat(String value);
+
+  /// No description provided for @guardianStatusGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'All taken / nothing due'**
+  String get guardianStatusGreen;
+
+  /// No description provided for @guardianStatusYellow.
+  ///
+  /// In en, this message translates to:
+  /// **'A dose is late'**
+  String get guardianStatusYellow;
+
+  /// No description provided for @guardianStatusRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get guardianStatusRed;
+
+  /// No description provided for @goToFamilyToConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Family tab to connect'**
+  String get goToFamilyToConnect;
+
+  /// No description provided for @loadingPatients.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading connected patients...'**
+  String get loadingPatients;
+
+  /// No description provided for @failedToLoadPatients.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load connected patients'**
+  String get failedToLoadPatients;
+
+  /// No description provided for @patientDashboardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s Health'**
+  String patientDashboardTitle(String name);
+
+  /// No description provided for @patientDashboardDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient Dashboard'**
+  String get patientDashboardDefaultTitle;
+
+  /// No description provided for @loadingPatientDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading patient dashboard...'**
+  String get loadingPatientDashboard;
+
+  /// No description provided for @failedToLoadPatientDashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load patient status'**
+  String get failedToLoadPatientDashboard;
+
+  /// No description provided for @todaysMedicineStatusTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Medicine Status'**
+  String get todaysMedicineStatusTitle;
+
+  /// No description provided for @adherencePctLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% adherence'**
+  String adherencePctLabel(String pct);
+
+  /// No description provided for @countTakenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken'**
+  String get countTakenLabel;
+
+  /// No description provided for @countMissedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get countMissedLabel;
+
+  /// No description provided for @countPendingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get countPendingLabel;
+
+  /// No description provided for @callOnWhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Call on WhatsApp'**
+  String get callOnWhatsApp;
+
+  /// No description provided for @whatsappUnavailableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient has not added a phone number for WhatsApp.'**
+  String get whatsappUnavailableHint;
+
+  /// No description provided for @whatsappCannotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open WhatsApp on this device.'**
+  String get whatsappCannotOpen;
+
+  /// No description provided for @doctorButtonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor'**
+  String get doctorButtonLabel;
+
+  /// No description provided for @latestReadingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest Readings & Trends'**
+  String get latestReadingsTitle;
+
+  /// No description provided for @sugarTrendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood Sugar Trend'**
+  String get sugarTrendTitle;
+
+  /// No description provided for @bpTrendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blood Pressure Trend'**
+  String get bpTrendTitle;
+
+  /// No description provided for @alertHistoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert History'**
+  String get alertHistoryTitle;
+
+  /// No description provided for @loadingAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading alerts...'**
+  String get loadingAlerts;
+
+  /// No description provided for @failedToLoadAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load alert history'**
+  String get failedToLoadAlerts;
+
+  /// No description provided for @noAlertsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No alerts recorded yet'**
+  String get noAlertsYet;
+
+  /// No description provided for @loadMoreAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get loadMoreAlerts;
+
+  /// No description provided for @missedDoseDetailsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed doses:'**
+  String get missedDoseDetailsLabel;
+
+  /// No description provided for @accessRemovedByPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Access removed by the patient'**
+  String get accessRemovedByPatient;
 }
 
 class _AppLocalizationsDelegate

@@ -26,32 +26,40 @@ class InviteCodeModel {
 
 class GuardianLinkItemModel {
   final String id;
+  final String patientId;
   final String name;
   final String status;
   final String createdAt;
+  final String? todayStatus;
 
   const GuardianLinkItemModel({
     required this.id,
+    this.patientId = '',
     required this.name,
     required this.status,
     required this.createdAt,
+    this.todayStatus,
   });
 
   factory GuardianLinkItemModel.fromJson(Map<String, dynamic> json) {
     return GuardianLinkItemModel(
       id: json['id'] as String? ?? '',
+      patientId: json['patient_id'] as String? ?? '',
       name: json['name'] as String? ?? '',
       status: json['status'] as String? ?? '',
       createdAt: json['created_at'] as String? ?? '',
+      todayStatus: json['today_status'] as String?,
     );
   }
 
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      if (patientId.isNotEmpty) 'patient_id': patientId,
       'name': name,
       'status': status,
       'created_at': createdAt,
+      if (todayStatus != null) 'today_status': todayStatus,
     };
   }
 

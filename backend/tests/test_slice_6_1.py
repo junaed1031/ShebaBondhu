@@ -737,9 +737,11 @@ def test_lists_return_allowed_fields_only(client: TestClient, fake_db: FakeFires
         patients = res.json()["patients"]
         assert len(patients) == 1
         p_item = patients[0]
-        assert set(p_item.keys()) == {"id", "name", "status", "created_at"}
+        assert set(p_item.keys()) == {"id", "patient_id", "name", "status", "created_at", "today_status"}
+        assert p_item["patient_id"] == "patient-1"
         assert p_item["name"] == "Rahela Begum"
         assert p_item["status"] == "active"
+        assert p_item["today_status"] == "green"
         assert "patient_conditions" not in p_item
         assert "secret_health_data" not in p_item
 

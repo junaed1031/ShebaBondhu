@@ -491,6 +491,50 @@
         "type": "String"
       }
     }
-  }
+  },
+
+  "guardianStatusGreen": "All taken / nothing due",
+  "guardianStatusYellow": "A dose is late",
+  "guardianStatusRed": "Missed",
+  "goToFamilyToConnect": "Go to Family tab to connect",
+  "loadingPatients": "Loading connected patients...",
+  "failedToLoadPatients": "Could not load connected patients",
+  "patientDashboardTitle": "{name}'s Health",
+  "@patientDashboardTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "patientDashboardDefaultTitle": "Patient Dashboard",
+  "loadingPatientDashboard": "Loading patient dashboard...",
+  "failedToLoadPatientDashboard": "Could not load patient status",
+  "todaysMedicineStatusTitle": "Today's Medicine Status",
+  "adherencePctLabel": "{pct}% adherence",
+  "@adherencePctLabel": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "countTakenLabel": "Taken",
+  "countMissedLabel": "Missed",
+  "countPendingLabel": "Pending",
+  "callOnWhatsApp": "Call on WhatsApp",
+  "whatsappUnavailableHint": "Patient has not added a phone number for WhatsApp.",
+  "whatsappCannotOpen": "Could not open WhatsApp on this device.",
+  "doctorButtonLabel": "Doctor",
+  "latestReadingsTitle": "Latest Readings & Trends",
+  "sugarTrendTitle": "Blood Sugar Trend",
+  "bpTrendTitle": "Blood Pressure Trend",
+  "alertHistoryTitle": "Alert History",
+  "loadingAlerts": "Loading alerts...",
+  "failedToLoadAlerts": "Could not load alert history",
+  "noAlertsYet": "No alerts recorded yet",
+  "loadMoreAlerts": "Load more",
+  "missedDoseDetailsLabel": "Missed doses:",
+  "accessRemovedByPatient": "Access removed by the patient"
 }
 

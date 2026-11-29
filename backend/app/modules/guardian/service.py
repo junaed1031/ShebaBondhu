@@ -15,25 +15,41 @@ from app.core.errors import (
     ShebaBondhuError,
     ValidationError,
 )
-from app.core.security import User
+from app.core.security import User, require_role
 from app.modules.guardian.repository import (
     GuardianRepository,
     get_guardian_repository,
     parse_iso_ts,
 )
 from app.modules.guardian.schemas import (
+    GuardianAlertItem,
+    GuardianAlertsResponse,
+    GuardianDayAdherence,
+    GuardianDiastolicStats,
+    GuardianDoseItem,
+    GuardianLatestBp,
+    GuardianLatestSugar,
     GuardianLinkItem,
     GuardianLinkResponse,
+    GuardianMissedDoseItem,
+    GuardianPatientStatusResponse,
+    GuardianReadingItem,
+    GuardianReadingsResponse,
+    GuardianReadingTrend,
+    GuardianTodayStatus,
     InviteCodeResponse,
     MyGuardiansResponse,
+    MyPatientItem,
     MyPatientsResponse,
     RevokeResponse,
 )
+from app.modules.medicine.service import MedicineService, get_medicine_service
 from app.modules.notification.schemas import NotificationMessage
 from app.modules.notification.service import (
     NotificationService,
     get_notification_service,
 )
+from app.modules.readings.service import ReadingService, get_reading_service
 
 logger = logging.getLogger(__name__)
 
@@ -41,14 +57,80 @@ logger = logging.getLogger(__name__)
 INVITE_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 
+def build_whatsapp_call_url(phone: str | None) -> str | None:
+    """Build https://wa.me/<digits> from a patient phone number, or return None."""
+    if not phone or not isinstance(phone, str):
+        return None
+    digits = "".join(ch for ch in phone if ch.isdigit())
+    if not digits:
+        return None
+    return f"https://wa.me/{digits}"
+
+
+async def check_active_guardian_link(
+    guardian_uid: str,
+    patient_id: str,
+    repo: GuardianRepository | None = None,
+) -> dict[str, Any]:
+    """
+    Verify on every call (no caching) that an active guardian_link exists between
+    guardian_uid and patient_id. Any missing, pending, declined, or revoked link
+    raises the same 403 FORBIDDEN without revealing whether the patient exists.
+    """
+    repository = repo or get_guardian_repository()
+    link = await repository.get_active_link(guardian_uid, patient_id)
+    if not link:
+        raise AuthorizationError(
+            message="Forbidden: active guardian link required",
+            error_code="FORBIDDEN",
+        )
+    return link
+
+
+async def require_active_guardian_link(
+    patient_id: str,
+    current_user: User = Depends(require_role("guardian")),
+    repo: GuardianRepository = Depends(get_guardian_repository),
+) -> dict[str, Any]:
+    """
+    Shared FastAPI dependency enforcing guardian role AND an active guardian_link
+    between current_user.uid and patient_id on every request (no caching).
+    """
+    return await check_active_guardian_link(
+        guardian_uid=current_user.uid,
+        patient_id=patient_id,
+        repo=repo,
+    )
+
+
 class GuardianService:
     def __init__(
         self,
         repo: GuardianRepository | None = None,
         notification_service: NotificationService | None = None,
+        medicine_service: MedicineService | None = None,
+        reading_service: ReadingService | None = None,
     ) -> None:
-        self.repo = repo or get_guardian_repository()
-        self.notification_service = notification_service or get_notification_service()
+        self.repo = (
+            get_guardian_repository()
+            if repo is None or hasattr(repo, "dependency")
+            else repo
+        )
+        self.notification_service = (
+            get_notification_service()
+            if notification_service is None or hasattr(notification_service, "dependency")
+            else notification_service
+        )
+        self.medicine_service = (
+            MedicineService()
+            if medicine_service is None or hasattr(medicine_service, "dependency")
+            else medicine_service
+        )
+        self.reading_service = (
+            ReadingService()
+            if reading_service is None or hasattr(reading_service, "dependency")
+            else reading_service
+        )
 
     async def generate_invite_code(self, patient: User) -> InviteCodeResponse:
         """
@@ -320,24 +402,247 @@ class GuardianService:
             )
         return MyGuardiansResponse(guardians=items)
 
-    async def list_my_patients(self, guardian: User) -> MyPatientsResponse:
+    async def list_my_patients(
+        self, guardian: User, now: Any | None = None
+    ) -> MyPatientsResponse:
         """
         List patient links for authenticated guardian.
-        Returns ONLY explicit allowlist of fields: id, name, status, created_at.
-        No health data.
+        Returns ONLY explicit allowlist fields plus today_status ('green'|'yellow'|'red')
+        for active links (None for pending links).
         """
         links = await self.repo.list_for_guardian(guardian.uid)
-        items: list[GuardianLinkItem] = []
+        items: list[MyPatientItem] = []
         for l in links:
+            patient_id = l.get("patient_id") or ""
+            today_status: str | None = None
+            if l.get("status") == "active" and patient_id:
+                await check_active_guardian_link(
+                    guardian.uid, patient_id, repo=self.repo
+                )
+                today_status = await self.medicine_service.get_today_adherence_status(
+                    patient_id, now=now
+                )
+
             items.append(
-                GuardianLinkItem(
+                MyPatientItem(
                     id=l["id"],
+                    patient_id=patient_id,
                     name=l.get("patient_name") or "Patient",
                     status=l["status"],
                     created_at=l.get("created_at") or l.get("requested_at") or "",
+                    today_status=today_status,
                 )
             )
         return MyPatientsResponse(patients=items)
+
+    async def get_patient_status(
+        self,
+        link: dict[str, Any],
+        patient_id: str,
+        now: Any | None = None,
+    ) -> GuardianPatientStatusResponse:
+        """
+        Return allowlisted today's medicine status, latest sugar/BP, weekly adherence,
+        and WhatsApp call URL for an actively linked patient.
+        """
+        contact = await self.repo.get_patient_contact(patient_id)
+        patient_name = contact.get("name") or link.get("patient_name") or "Patient"
+        whatsapp_call_url = build_whatsapp_call_url(contact.get("phone"))
+
+        med_status = await self.medicine_service.get_patient_status_for_guardian(
+            user_id=patient_id,
+            days=7,
+            now=now,
+        )
+        today_raw = med_status["today"]
+
+        doses = [
+            GuardianDoseItem(
+                medicine_name=d["medicine_name"],
+                dose=d["dose"],
+                scheduled_time=d["scheduled_time"],
+                status=d["status"],
+                taken_at=d.get("taken_at"),
+                taken_late=bool(d.get("taken_late", False)),
+            )
+            for d in today_raw["doses"]
+        ]
+
+        latest_sugar_raw = today_raw.get("latest_sugar")
+        latest_sugar = (
+            GuardianLatestSugar(
+                value=latest_sugar_raw["value"],
+                unit=latest_sugar_raw["unit"],
+                context=latest_sugar_raw.get("context"),
+                measured_at=latest_sugar_raw["measured_at"],
+            )
+            if latest_sugar_raw
+            else None
+        )
+
+        latest_bp_raw = today_raw.get("latest_bp")
+        latest_bp = (
+            GuardianLatestBp(
+                systolic=latest_bp_raw["systolic"],
+                diastolic=latest_bp_raw["diastolic"],
+                measured_at=latest_bp_raw["measured_at"],
+            )
+            if latest_bp_raw
+            else None
+        )
+
+        today_status = GuardianTodayStatus(
+            adherence_status=today_raw["adherence_status"],
+            adherence_pct=today_raw["adherence_pct"],
+            total_doses=today_raw["total_doses"],
+            taken_doses=today_raw["taken_doses"],
+            missed_doses=today_raw["missed_doses"],
+            pending_doses=today_raw["pending_doses"],
+            doses=doses,
+            latest_sugar=latest_sugar,
+            latest_bp=latest_bp,
+            has_emergency=bool(today_raw.get("has_emergency", False)),
+        )
+
+        weekly = [
+            GuardianDayAdherence(
+                date=day["date"],
+                adherence_pct=day.get("adherence_pct"),
+                status=day["status"],
+            )
+            for day in med_status["weekly_adherence"]
+        ]
+
+        return GuardianPatientStatusResponse(
+            patient_name=patient_name,
+            today=today_status,
+            weekly_adherence=weekly,
+            whatsapp_call_url=whatsapp_call_url,
+        )
+
+    async def get_patient_readings(
+        self,
+        patient_id: str,
+        reading_type: str | None = None,
+        days: int = 7,
+        now: Any | None = None,
+    ) -> GuardianReadingsResponse:
+        """
+        Return allowlisted readings and trend block for an actively linked patient.
+        Omits notes and internal fields.
+        """
+        raw = await self.reading_service.list_readings(
+            user_id=patient_id,
+            reading_type=reading_type,
+            days=days,
+            now=now,
+        )
+
+        readings_out = [
+            GuardianReadingItem(
+                id=r["id"],
+                type=r["type"],
+                value=r.get("value"),
+                unit=r["unit"],
+                systolic=r.get("systolic"),
+                diastolic=r.get("diastolic"),
+                context=r.get("context"),
+                measured_at=r["measured_at"],
+            )
+            for r in raw["readings"]
+        ]
+
+        trend_raw = raw.get("trend")
+        trend_out: GuardianReadingTrend | None = None
+        if trend_raw is not None:
+            dia_raw = trend_raw.get("diastolic")
+            dia_out = (
+                GuardianDiastolicStats(
+                    average=dia_raw["average"],
+                    min=dia_raw["min"],
+                    max=dia_raw["max"],
+                )
+                if dia_raw is not None
+                else None
+            )
+            trend_out = GuardianReadingTrend(
+                type=trend_raw["type"],
+                unit=trend_raw.get("unit"),
+                count=trend_raw["count"],
+                average=trend_raw.get("average"),
+                min=trend_raw.get("min"),
+                max=trend_raw.get("max"),
+                diastolic=dia_out,
+                direction=trend_raw.get("direction"),
+            )
+
+        return GuardianReadingsResponse(readings=readings_out, trend=trend_out)
+
+    async def get_patient_alerts(
+        self,
+        link: dict[str, Any],
+        patient_id: str,
+        limit: int = 20,
+        cursor: str | None = None,
+    ) -> GuardianAlertsResponse:
+        """
+        Return allowlisted alert history for an actively linked patient, newest first,
+        with cursor pagination.
+        """
+        contact = await self.repo.get_patient_contact(patient_id)
+        patient_name = contact.get("name") or link.get("patient_name") or "Patient"
+
+        raw_alerts, next_cursor = await self.repo.list_alerts_for_patient(
+            patient_id=patient_id,
+            limit=limit,
+            cursor=cursor,
+        )
+
+        alerts_out: list[GuardianAlertItem] = []
+        for a in raw_alerts:
+            alert_type = str(a.get("type") or "")
+            data_map = a.get("data") if isinstance(a.get("data"), dict) else {}
+
+            if alert_type == "emergency":
+                text = (
+                    data_map.get("emergency_notice")
+                    or a.get("title")
+                    or a.get("body")
+                    or f"Emergency alert for {patient_name}"
+                )
+            elif alert_type == "missed_dose":
+                text = a.get("title") or f"{patient_name} missed a dose"
+            elif alert_type == "dose_taken_late":
+                text = a.get("title") or f"{patient_name} took the dose"
+            else:
+                text = a.get("title") or a.get("body") or f"Alert for {patient_name}"
+
+            missed_doses: list[GuardianMissedDoseItem] | None = None
+            if alert_type == "missed_dose":
+                raw_meds = a.get("medicines") or a.get("missed_doses") or []
+                missed_doses = [
+                    GuardianMissedDoseItem(
+                        medicine_name=str(
+                            m.get("medicine_name") or m.get("name") or ""
+                        ),
+                        scheduled_time=str(m.get("scheduled_time") or ""),
+                    )
+                    for m in raw_meds
+                    if isinstance(m, dict)
+                ]
+
+            alerts_out.append(
+                GuardianAlertItem(
+                    id=a["id"],
+                    type=alert_type,
+                    created_at=str(a.get("created_at") or ""),
+                    text=str(text),
+                    patient_name=patient_name,
+                    missed_doses=missed_doses,
+                )
+            )
+
+        return GuardianAlertsResponse(alerts=alerts_out, next_cursor=next_cursor)
 
 
 _guardian_service: GuardianService | None = None
@@ -346,11 +651,36 @@ _guardian_service: GuardianService | None = None
 def get_guardian_service(
     repo: GuardianRepository = Depends(get_guardian_repository),
     notification_service: NotificationService = Depends(get_notification_service),
+    medicine_service: MedicineService = Depends(get_medicine_service),
+    reading_service: ReadingService = Depends(get_reading_service),
 ) -> GuardianService:
     """Dependency provider for GuardianService."""
     global _guardian_service
     if _guardian_service is None:
-        _guardian_service = GuardianService(repo=repo, notification_service=notification_service)
+        actual_repo = (
+            get_guardian_repository() if hasattr(repo, "dependency") else repo
+        )
+        actual_notif = (
+            get_notification_service()
+            if hasattr(notification_service, "dependency")
+            else notification_service
+        )
+        actual_med = (
+            MedicineService()
+            if hasattr(medicine_service, "dependency")
+            else medicine_service
+        )
+        actual_read = (
+            ReadingService()
+            if hasattr(reading_service, "dependency")
+            else reading_service
+        )
+        _guardian_service = GuardianService(
+            repo=actual_repo,
+            notification_service=actual_notif,
+            medicine_service=actual_med,
+            reading_service=actual_read,
+        )
     return _guardian_service
 
 
