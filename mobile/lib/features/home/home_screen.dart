@@ -9,8 +9,10 @@ import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
+import 'package:sheba_bondhu/features/home/widgets/health_snapshot.dart';
 import 'package:sheba_bondhu/features/home/widgets/medicine_card.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
+import 'package:sheba_bondhu/features/readings/providers/reading_provider.dart';
 
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -53,6 +55,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         ref.read(patientListProvider.notifier).refresh();
       } else {
         ref.read(todayDosesProvider.notifier).refresh();
+        ref.read(healthSnapshotProvider.notifier).refresh();
       }
     }
   }
@@ -600,10 +603,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ],
                     ),
                   ),
-                // Today's Medicines Card (Read-only for patient)
+                // Health Snapshot & Today's Medicines Cards (for patient)
                 if (session.userProfile?.role == null ||
                     session.userProfile?.role == 'patient') ...[
                   const SizedBox(height: 24),
+                  const HealthSnapshotCard(),
                   const TodayMedicinesCard(),
                 ],
                 // Connected Patients placeholder (for guardian)

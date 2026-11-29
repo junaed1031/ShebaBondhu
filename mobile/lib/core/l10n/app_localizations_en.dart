@@ -933,4 +933,199 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get alertsChannelDescription =>
       'High-importance alerts for missed doses and urgent updates';
+
+  @override
+  String get healthSnapshotTitle => 'Health Snapshot';
+
+  @override
+  String get readingsSectionLink => 'Readings';
+
+  @override
+  String get noReadingsYet => 'No readings yet';
+
+  @override
+  String get addReading => 'Add reading';
+
+  @override
+  String get healthSnapshotLoading => 'Loading readings...';
+
+  @override
+  String get healthSnapshotError => 'Could not load readings';
+
+  @override
+  String get latestSugarLabel => 'Sugar';
+
+  @override
+  String get latestBpLabel => 'Blood Pressure';
+
+  @override
+  String measuredAtLabel(String time) {
+    return 'Measured $time';
+  }
+
+  @override
+  String get trendUpTooltip => 'Trend: up';
+
+  @override
+  String get trendDownTooltip => 'Trend: down';
+
+  @override
+  String get trendStableTooltip => 'Trend: stable';
+
+  @override
+  String get addReadingTitle => 'Add Reading';
+
+  @override
+  String get readingTypeSugar => 'Sugar';
+
+  @override
+  String get readingTypeBp => 'Blood pressure';
+
+  @override
+  String get sugarValueLabel => 'Blood Sugar';
+
+  @override
+  String get sugarValueHintMgDl => '20 – 600';
+
+  @override
+  String get sugarValueHintMmolL => '1.1 – 33.3';
+
+  @override
+  String get sugarUnitLabel => 'Unit';
+
+  @override
+  String get unitMgDl => 'mg/dL';
+
+  @override
+  String get unitMmolL => 'mmol/L';
+
+  @override
+  String get unitMmHg => 'mmHg';
+
+  @override
+  String get sugarContextLabel => 'When measured (Optional)';
+
+  @override
+  String get contextFasting => 'Fasting';
+
+  @override
+  String get contextAfterMeal => 'After meal';
+
+  @override
+  String get contextRandom => 'Random';
+
+  @override
+  String get bpSystolicLabel => 'Systolic (Top)';
+
+  @override
+  String get bpSystolicHint => '60 – 300';
+
+  @override
+  String get bpDiastolicLabel => 'Diastolic (Bottom)';
+
+  @override
+  String get bpDiastolicHint => '30 – 200';
+
+  @override
+  String get readingDateLabel => 'Date';
+
+  @override
+  String get readingTimeLabel => 'Time';
+
+  @override
+  String get readingNotesLabel => 'Notes (Optional)';
+
+  @override
+  String get readingNotesHint => 'Optional note';
+
+  @override
+  String get saveReading => 'Save Reading';
+
+  @override
+  String get readingSaved => 'Reading saved';
+
+  @override
+  String get readingSaveFailed => 'Failed to save reading';
+
+  @override
+  String get sugarRequired => 'Please enter a sugar value';
+
+  @override
+  String get sugarInvalidNumber => 'Please enter a valid number';
+
+  @override
+  String get sugarRangeMgDl => 'Enter a value between 20 and 600 mg/dL';
+
+  @override
+  String get sugarRangeMmolL => 'Enter a value between 1.1 and 33.3 mmol/L';
+
+  @override
+  String get systolicRequired => 'Please enter systolic pressure';
+
+  @override
+  String get diastolicRequired => 'Please enter diastolic pressure';
+
+  @override
+  String get bpWholeNumber => 'Please enter a whole number';
+
+  @override
+  String get systolicRangeError => 'Systolic must be between 60 and 300 mmHg';
+
+  @override
+  String get diastolicRangeError => 'Diastolic must be between 30 and 200 mmHg';
+
+  @override
+  String get systolicGreaterThanDiastolic =>
+      'Systolic must be greater than diastolic';
+
+  @override
+  String get measuredAtFutureError =>
+      'Measurement time cannot be in the future';
+
+  @override
+  String get measuredAtTooOldError =>
+      'Measurement time cannot be older than 30 days';
+
+  @override
+  String get readingsHistoryTitle => 'Readings';
+
+  @override
+  String get days7Filter => '7 days';
+
+  @override
+  String get days30Filter => '30 days';
+
+  @override
+  String get trendChartTitle => 'Trend';
+
+  @override
+  String sugarAxisLabel(String unit) {
+    return 'Sugar ($unit)';
+  }
+
+  @override
+  String get bpAxisLabel => 'BP (mmHg)';
+
+  @override
+  String get systolicLegend => 'Systolic';
+
+  @override
+  String get diastolicLegend => 'Diastolic';
+
+  @override
+  String get noTrendData => 'No readings in this period';
+
+  @override
+  String get noHistoryReadings => 'No readings recorded in this period';
+
+  @override
+  String get loadingReadingsHistory => 'Loading reading history...';
+
+  @override
+  String get failedToLoadReadingsHistory => 'Failed to load reading history';
+
+  @override
+  String readingAverageStat(String value) {
+    return 'Avg: $value';
+  }
 }

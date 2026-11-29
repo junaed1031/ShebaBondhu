@@ -17,6 +17,8 @@ import 'package:sheba_bondhu/features/medicine/screens/add_medicine_screen.dart'
 import 'package:sheba_bondhu/features/medicine/screens/adherence_screen.dart';
 import 'package:sheba_bondhu/features/medicine/screens/medicine_list_screen.dart';
 import 'package:sheba_bondhu/features/profile/screens/profile_screen.dart';
+import 'package:sheba_bondhu/features/readings/screens/add_reading_screen.dart';
+import 'package:sheba_bondhu/features/readings/screens/reading_history_screen.dart';
 import 'package:sheba_bondhu/shared/widgets/coming_soon_screen.dart';
 
 class RouterNotifier extends ChangeNotifier {
@@ -71,6 +73,7 @@ class RouterNotifier extends ChangeNotifier {
           if (location.startsWith('/chat') ||
               location.startsWith('/medicines') ||
               location.startsWith('/medicine') ||
+              location.startsWith('/readings') ||
               location.startsWith('/doctor')) {
             return '/home';
           }
@@ -200,6 +203,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/medicines/adherence',
         name: 'adherence',
         builder: (context, state) => const AdherenceScreen(),
+      ),
+      GoRoute(
+        path: '/readings',
+        name: 'readings',
+        builder: (context, state) => const ReadingHistoryScreen(),
+      ),
+      GoRoute(
+        path: '/readings/add',
+        name: 'add-reading',
+        builder: (context, state) => AddReadingScreen(
+          initialType: state.uri.queryParameters['type'],
+        ),
       ),
       GoRoute(
         path: '/login',

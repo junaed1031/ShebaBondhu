@@ -933,4 +933,200 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get alertsChannelDescription =>
       'মিস হওয়া ডোজ এবং স্বাস্থ্য সতর্কবার্তার বিজ্ঞপ্তি';
+
+  @override
+  String get healthSnapshotTitle => 'স্বাস্থ্য সংক্ষেপ';
+
+  @override
+  String get readingsSectionLink => 'রিডিংসমূহ';
+
+  @override
+  String get noReadingsYet => 'এখনো কোনো রিডিং নেই';
+
+  @override
+  String get addReading => 'রিডিং যোগ করুন';
+
+  @override
+  String get healthSnapshotLoading => 'রিডিং লোড হচ্ছে...';
+
+  @override
+  String get healthSnapshotError => 'রিডিং লোড করা যায়নি';
+
+  @override
+  String get latestSugarLabel => 'সুগার';
+
+  @override
+  String get latestBpLabel => 'রক্তচাপ';
+
+  @override
+  String measuredAtLabel(String time) {
+    return 'মাপা হয়েছে $time';
+  }
+
+  @override
+  String get trendUpTooltip => 'প্রবণতা: ঊর্ধ্বমুখী';
+
+  @override
+  String get trendDownTooltip => 'প্রবণতা: নিম্নমুখী';
+
+  @override
+  String get trendStableTooltip => 'প্রবণতা: স্থিতিশীল';
+
+  @override
+  String get addReadingTitle => 'নতুন রিডিং যোগ করুন';
+
+  @override
+  String get readingTypeSugar => 'সুগার';
+
+  @override
+  String get readingTypeBp => 'রক্তচাপ';
+
+  @override
+  String get sugarValueLabel => 'রক্তের সুগার';
+
+  @override
+  String get sugarValueHintMgDl => '২০ – ৬০০';
+
+  @override
+  String get sugarValueHintMmolL => '১.১ – ৩৩.৩';
+
+  @override
+  String get sugarUnitLabel => 'একক';
+
+  @override
+  String get unitMgDl => 'mg/dL';
+
+  @override
+  String get unitMmolL => 'mmol/L';
+
+  @override
+  String get unitMmHg => 'mmHg';
+
+  @override
+  String get sugarContextLabel => 'কখন মাপা হয়েছে (ঐচ্ছিক)';
+
+  @override
+  String get contextFasting => 'খালি পেটে';
+
+  @override
+  String get contextAfterMeal => 'খাবারের পরে';
+
+  @override
+  String get contextRandom => 'যেকোনো সময়';
+
+  @override
+  String get bpSystolicLabel => 'সিস্টোলিক (উপরের)';
+
+  @override
+  String get bpSystolicHint => '৬০ – ৩০০';
+
+  @override
+  String get bpDiastolicLabel => 'ডায়াস্টোলিক (নিচের)';
+
+  @override
+  String get bpDiastolicHint => '৩০ – ২০০';
+
+  @override
+  String get readingDateLabel => 'তারিখ';
+
+  @override
+  String get readingTimeLabel => 'সময়';
+
+  @override
+  String get readingNotesLabel => 'নোট (ঐচ্ছিক)';
+
+  @override
+  String get readingNotesHint => 'ঐচ্ছিক নোট';
+
+  @override
+  String get saveReading => 'রিডিং সংরক্ষণ করুন';
+
+  @override
+  String get readingSaved => 'রিডিং সংরক্ষণ করা হয়েছে';
+
+  @override
+  String get readingSaveFailed => 'রিডিং সংরক্ষণ করা যায়নি';
+
+  @override
+  String get sugarRequired => 'সুগারের মান লিখুন';
+
+  @override
+  String get sugarInvalidNumber => 'সঠিক সংখ্যা লিখুন';
+
+  @override
+  String get sugarRangeMgDl => '২০ থেকে ৬০০ mg/dL এর মধ্যে মান লিখুন';
+
+  @override
+  String get sugarRangeMmolL => '১.১ থেকে ৩৩.৩ mmol/L এর মধ্যে মান লিখুন';
+
+  @override
+  String get systolicRequired => 'সিস্টোলিক রক্তচাপ লিখুন';
+
+  @override
+  String get diastolicRequired => 'ডায়াস্টোলিক রক্তচাপ লিখুন';
+
+  @override
+  String get bpWholeNumber => 'পূর্ণসংখ্যা লিখুন';
+
+  @override
+  String get systolicRangeError =>
+      'সিস্টোলিক ৬০ থেকে ৩০০ mmHg এর মধ্যে হতে হবে';
+
+  @override
+  String get diastolicRangeError =>
+      'ডায়াস্টোলিক ৩০ থেকে ২০০ mmHg এর মধ্যে হতে হবে';
+
+  @override
+  String get systolicGreaterThanDiastolic =>
+      'সিস্টোলিক অবশ্যই ডায়াস্টোলিকের চেয়ে বেশি হতে হবে';
+
+  @override
+  String get measuredAtFutureError => 'মাপার সময় ভবিষ্যতের হতে পারবে না';
+
+  @override
+  String get measuredAtTooOldError =>
+      'মাপার সময় ৩০ দিনের বেশি পুরনো হতে পারবে না';
+
+  @override
+  String get readingsHistoryTitle => 'রিডিংসমূহ';
+
+  @override
+  String get days7Filter => '৭ দিন';
+
+  @override
+  String get days30Filter => '৩০ দিন';
+
+  @override
+  String get trendChartTitle => 'প্রবণতা';
+
+  @override
+  String sugarAxisLabel(String unit) {
+    return 'সুগার ($unit)';
+  }
+
+  @override
+  String get bpAxisLabel => 'রক্তচাপ (mmHg)';
+
+  @override
+  String get systolicLegend => 'সিস্টোলিক';
+
+  @override
+  String get diastolicLegend => 'ডায়াস্টোলিক';
+
+  @override
+  String get noTrendData => 'এই সময়ে কোনো রিডিং নেই';
+
+  @override
+  String get noHistoryReadings => 'এই সময়ে কোনো রিডিং রেকর্ড করা হয়নি';
+
+  @override
+  String get loadingReadingsHistory => 'রিডিং ইতিহাস লোড হচ্ছে...';
+
+  @override
+  String get failedToLoadReadingsHistory => 'রিডিং ইতিহাস লোড করা যায়নি';
+
+  @override
+  String readingAverageStat(String value) {
+    return 'গড়: $value';
+  }
 }

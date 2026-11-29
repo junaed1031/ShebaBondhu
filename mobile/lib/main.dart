@@ -6,6 +6,7 @@ import 'package:sheba_bondhu/core/config/app_config.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/routing/app_router.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
+import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
 import 'package:sheba_bondhu/firebase_options.dart';
 
@@ -56,6 +57,11 @@ class ShebaBondhuApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    final profileLanguage = ref.watch(
+      sessionProvider.select((s) => s.userProfile?.language),
+    );
+    final activeLocale =
+        profileLanguage == 'en' ? const Locale('en') : const Locale('bn');
 
     return MaterialApp.router(
       title: 'ShebaBondhu',
@@ -65,7 +71,7 @@ class ShebaBondhuApp extends ConsumerWidget {
       routerConfig: router,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      locale: const Locale('bn'),
+      locale: activeLocale,
     );
   }
 }
