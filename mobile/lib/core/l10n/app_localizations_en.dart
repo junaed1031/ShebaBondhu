@@ -926,4 +926,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get familyNotificationTitle => 'Family Update';
+
+  @override
+  String get alertsChannelName => 'Alerts';
+
+  @override
+  String get alertsChannelDescription =>
+      'High-importance alerts for missed doses and urgent updates';
 }

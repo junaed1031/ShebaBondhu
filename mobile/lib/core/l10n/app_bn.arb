@@ -296,6 +296,8 @@
   "guardianDashboardSubtitle": "{name}-এর স্বাস্থ্য পরিসংখ্যান ও অ্যালার্ট শীঘ্রই স্লাইস ৬.২-এ যুক্ত হবে।",
   "connectedPatientsTitle": "সংযুক্ত রোগীগণ",
   "dashboardComingSoon": "ড্যাশবোর্ড শীঘ্রই আসছে",
-  "familyNotificationTitle": "পারিবারিক আপডেট"
+  "familyNotificationTitle": "পারিবারিক আপডেট",
+  "alertsChannelName": "সতর্কবার্তা",
+  "alertsChannelDescription": "মিস হওয়া ডোজ এবং স্বাস্থ্য সতর্কবার্তার বিজ্ঞপ্তি"
 }
 

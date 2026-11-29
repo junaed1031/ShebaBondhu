@@ -926,4 +926,11 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get familyNotificationTitle => 'পারিবারিক আপডেট';
+
+  @override
+  String get alertsChannelName => 'সতর্কবার্তা';
+
+  @override
+  String get alertsChannelDescription =>
+      'মিস হওয়া ডোজ এবং স্বাস্থ্য সতর্কবার্তার বিজ্ঞপ্তি';
 }

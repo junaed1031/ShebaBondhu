@@ -10,11 +10,17 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin plugin;
   static bool pendingMedicineTabNavigation = false;
   static bool pendingFamilyTabNavigation = false;
+  static bool pendingHomeTabNavigation = false;
 
   static const String familyChannelId = 'family';
   static const String familyChannelName = 'Family Notifications';
   static const String familyChannelDescription =
       'Notifications for family and guardian updates';
+
+  static const String alertsChannelId = 'alerts';
+  static const String alertsChannelName = 'Alerts';
+  static const String alertsChannelDescription =
+      'Notifications for missed doses and urgent health updates';
 
   NotificationService({FlutterLocalNotificationsPlugin? plugin})
       : plugin = plugin ?? FlutterLocalNotificationsPlugin();
@@ -65,8 +71,16 @@ class NotificationService {
           importance: Importance.max,
         ),
       );
+      await androidPlugin?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          alertsChannelId,
+          alertsChannelName,
+          description: alertsChannelDescription,
+          importance: Importance.max,
+        ),
+      );
     } catch (e) {
-      debugPrint('Error creating family notification channel: $e');
+      debugPrint('Error creating notification channels: $e');
     }
   }
 
@@ -75,8 +89,28 @@ class NotificationService {
     debugPrint('Local notification tapped: payload=${response.payload}');
     if (response.payload == 'family') {
       openFamilyTab();
+    } else if (response.payload == 'alerts' ||
+        response.payload == 'missed_dose' ||
+        response.payload == 'dose_taken_late' ||
+        response.payload == 'home') {
+      openHomeScreen();
     } else {
       openMedicineTab();
+    }
+  }
+
+  /// Opens the Guardian Home screen using the root navigator context.
+  static void openHomeScreen() {
+    final context = rootNavigatorKey.currentContext;
+    if (context != null) {
+      try {
+        GoRouter.of(context).go('/home');
+      } catch (e) {
+        debugPrint('Navigation to /home error: $e');
+        pendingHomeTabNavigation = true;
+      }
+    } else {
+      pendingHomeTabNavigation = true;
     }
   }
 
@@ -144,6 +178,40 @@ class NotificationService {
     }
   }
 
+  /// Displays a local notification on the high-importance 'alerts' channel for foreground messages.
+  Future<void> showAlertNotification({
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    const androidDetails = AndroidNotificationDetails(
+      alertsChannelId,
+      alertsChannelName,
+      channelDescription: alertsChannelDescription,
+      importance: Importance.max,
+      priority: Priority.high,
+      icon: '@mipmap/ic_launcher',
+    );
+    const darwinDetails = DarwinNotificationDetails();
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: darwinDetails,
+    );
+
+    final id = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    try {
+      await plugin.show(
+        id: id,
+        title: title,
+        body: body,
+        notificationDetails: details,
+        payload: payload ?? 'alerts',
+      );
+    } catch (e) {
+      debugPrint('Error showing alert notification: $e');
+    }
+  }
+
   /// Checks if the app was launched by tapping a notification.
   Future<bool> checkAppLaunchNotification() async {
     try {
@@ -156,6 +224,12 @@ class NotificationService {
         if (payload == 'family') {
           pendingFamilyTabNavigation = true;
           openFamilyTab();
+        } else if (payload == 'alerts' ||
+            payload == 'missed_dose' ||
+            payload == 'dose_taken_late' ||
+            payload == 'home') {
+          pendingHomeTabNavigation = true;
+          openHomeScreen();
         } else {
           pendingMedicineTabNavigation = true;
           openMedicineTab();

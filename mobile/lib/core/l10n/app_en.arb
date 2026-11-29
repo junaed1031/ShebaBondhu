@@ -402,6 +402,8 @@
   },
   "connectedPatientsTitle": "Connected Patients",
   "dashboardComingSoon": "Dashboard coming soon",
-  "familyNotificationTitle": "Family Update"
+  "familyNotificationTitle": "Family Update",
+  "alertsChannelName": "Alerts",
+  "alertsChannelDescription": "High-importance alerts for missed doses and urgent updates"
 }
 
