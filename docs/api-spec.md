@@ -363,31 +363,65 @@ Version 1.0 | 22 October 2026
 {
   "type": "sugar",
   "value": 180,
+  "unit": "mg/dL",
   "context": "fasting",
-  "recorded_at": "2026-10-22T07:00:00+06:00",
+  "measured_at": "2026-10-22T07:00:00+06:00",
   "notes": ""
 }
 ```
+
+- `type`: `"sugar"` or `"bp"` (required).
+- Sugar fields:
+  - `value` (number, required): stored as entered together with `unit`.
+  - `unit` (string, required): `"mg/dL"` or `"mmol/L"`.
+  - Valid ranges (inclusive): `20–600` for `"mg/dL"`, `1.1–33.3` for `"mmol/L"`.
+  - `context` (string, optional): `"fasting"` | `"after_meal"` | `"random"` (sugar only).
 
 **Request body (blood pressure):**
 
 ```json
 {
-  "type": "blood_pressure",
-  "value": 140,
-  "value_secondary": 90,
-  "recorded_at": "2026-10-22T07:00:00+06:00"
+  "type": "bp",
+  "systolic": 140,
+  "diastolic": 90,
+  "measured_at": "2026-10-22T07:00:00+06:00",
+  "notes": ""
 }
 ```
 
+- Blood pressure fields:
+  - `systolic` (integer, required): `60–300` mmHg.
+  - `diastolic` (integer, required): `30–200` mmHg.
+  - `systolic` must be strictly greater than `diastolic` (`systolic > diastolic`).
+  - Stored `unit` is `"mmHg"`.
+
+**Common fields:**
+- `measured_at` (ISO 8601 timestamp, optional): defaults to `now` in `Asia/Dhaka` (`+06:00`). Rejected if more than `5 minutes` in the future or older than `30 days`.
+- `notes` (string, optional): optional user note.
+
 **Response (201):** Created reading document.
 
+```json
+{
+  "id": "read-001",
+  "type": "sugar",
+  "value": 180,
+  "unit": "mg/dL",
+  "systolic": null,
+  "diastolic": null,
+  "context": "fasting",
+  "measured_at": "2026-10-22T07:00:00+06:00",
+  "notes": "",
+  "created_at": "2026-10-22T07:05:00+06:00"
+}
+```
+
 **Side effects:**
-- Updates `daily_summaries/{today}` with latest reading.
-- If the reading triggers a safety rule (e.g., sugar > 400), raises an event that the Triage Agent + Guardian Alert Agent can process.
+- Atomically updates `daily_summaries/{date}` (where `{date}` is `measured_at`'s `YYYY-MM-DD` date in `Asia/Dhaka`) in the same Firestore transaction (`latest_sugar: { value, unit, context, measured_at }` or `latest_bp: { systolic, diastolic, measured_at }`). A backdated reading does not overwrite a newer `measured_at` already stored on that date.
+- Calls `raise_reading_event(reading)` after every successful `POST` (no-op stub in Slice 3.1; triage rules come in Slice 4.2). A failure inside the hook never fails the request.
 
 **Errors:**
-- `422 VALIDATION_ERROR` — Value out of reasonable range (sugar: 20–600, systolic: 60–300, diastolic: 30–200).
+- `422 VALIDATION_ERROR` — Invalid `type` or `unit`, sugar value outside valid range for the given unit (`20–600` mg/dL or `1.1–33.3` mmol/L), BP `systolic`/`diastolic` out of range or `systolic <= diastolic`, or `measured_at` more than 5 minutes in the future or older than 30 days.
 
 ---
 
@@ -397,23 +431,58 @@ Version 1.0 | 22 October 2026
 |---|---|
 | **Method** | `GET` |
 | **Path** | `/readings` |
-| **Roles** | `patient` |
+| **Roles** | `patient` (guardians get no access to this endpoint) |
 | **Screen** | Reading history screen |
-| **Query params** | `?type=sugar&days=30&limit=50` |
+| **Query params** | `?type=sugar&days=7` (`type`: optional `"sugar"` or `"bp"`; `days`: default `7`, min `1`, max `90`) |
 
-**Response (200):**
+Returns the patient's own readings within `[now - days, now]`, ordered newest first (`measured_at` DESC).
+
+**Response (200) for `type=sugar`:**
 
 ```json
 {
   "readings": [ ... ],
   "trend": {
     "type": "sugar",
-    "direction": "stable",
-    "average_7d": 165,
-    "average_30d": 172
+    "unit": "mmol/L",
+    "count": 3,
+    "average": 8.9,
+    "min": 7.5,
+    "max": 10.0,
+    "diastolic": null,
+    "direction": "up"
   }
 }
 ```
+
+**Response (200) for `type=bp`:**
+
+```json
+{
+  "readings": [ ... ],
+  "trend": {
+    "type": "bp",
+    "unit": "mmHg",
+    "count": 3,
+    "average": 136.7,
+    "min": 130.0,
+    "max": 145.0,
+    "diastolic": {
+      "average": 86.7,
+      "min": 82.0,
+      "max": 92.0
+    },
+    "direction": "stable"
+  }
+}
+```
+
+**Trend rules:**
+- If `type` query parameter is omitted, `trend` is `null`.
+- For `type=sugar` with mixed units, all values are converted to the `unit` of the **most recent** reading (`1 mmol/L = 18 mg/dL`) before computing `count`, `average`, `min`, `max` (rounded to 1 decimal place), and `direction`.
+- For `type=bp`, `average`, `min`, `max`, and `direction` are computed on `systolic` (`unit: "mmHg"`), with `diastolic` stats in `diastolic: { average, min, max }`.
+- If `count == 0` for the requested `type`, `count` is `0` and `average`, `min`, `max`, `direction` (and `unit` for sugar, `diastolic` for bp) are `null`.
+- `direction` (`"up"` | `"down"` | `"stable"`): sort readings chronologically (oldest to newest). If `< 2` readings, `"stable"`. Otherwise compare symmetric halves `k = count // 2`: `older_mean = mean(values[:k])`, `newer_mean = mean(values[-k:])`, `pct_change = (newer_mean - older_mean) / older_mean`. `pct_change > 0.05` is `"up"`, `pct_change < -0.05` is `"down"`, otherwise `"stable"`.
 
 ---
 
@@ -860,8 +929,8 @@ Sets `status = "revoked"`. Guardian loses access immediately.
     "total_doses": 4,
     "taken_doses": 3,
     "missed_doses": 1,
-    "latest_sugar": { "value": 180, "context": "fasting", "recorded_at": "..." },
-    "latest_bp": { "systolic": 140, "diastolic": 90, "recorded_at": "..." },
+    "latest_sugar": { "value": 180, "unit": "mg/dL", "context": "fasting", "measured_at": "..." },
+    "latest_bp": { "systolic": 140, "diastolic": 90, "measured_at": "..." },
     "has_emergency": false
   },
   "weekly_adherence": [ ... ],
