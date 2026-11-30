@@ -2515,6 +2515,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load past chats. Please try again.'**
   String get chatSessionsError;
+
+  /// No description provided for @triageYellowMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please see a doctor soon'**
+  String get triageYellowMessage;
+
+  /// No description provided for @findADoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a doctor'**
+  String get findADoctor;
+
+  /// No description provided for @emergencySeriousTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This may be serious'**
+  String get emergencySeriousTitle;
+
+  /// No description provided for @call999.
+  ///
+  /// In en, this message translates to:
+  /// **'Call 999'**
+  String get call999;
+
+  /// No description provided for @nearestHospitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest hospitals'**
+  String get nearestHospitals;
+
+  /// No description provided for @guardianNotifiedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guardian has been notified'**
+  String get guardianNotifiedStatus;
+
+  /// No description provided for @guardianAlertFailedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert could not be sent, please call someone'**
+  String get guardianAlertFailedStatus;
+
+  /// No description provided for @noGuardianConnectedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'No guardian connected'**
+  String get noGuardianConnectedStatus;
+
+  /// No description provided for @connectAGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a guardian'**
+  String get connectAGuardian;
+
+  /// No description provided for @selfHarmSupportiveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not alone. Please reach out to someone you trust or call for help right now.'**
+  String get selfHarmSupportiveMessage;
+
+  /// No description provided for @dialerLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the phone dialer. Please call 999.'**
+  String get dialerLaunchFailed;
+
+  /// No description provided for @mapsLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Maps on this device.'**
+  String get mapsLaunchFailed;
+
+  /// No description provided for @locationExplanationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location for Emergencies'**
+  String get locationExplanationTitle;
+
+  /// No description provided for @locationExplanationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'ShebaBondhu requests location access to share your location with your guardian in an emergency.'**
+  String get locationExplanationBody;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// No description provided for @allowLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get allowLocation;
+
+  /// No description provided for @alertLatestReadingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest reading: {reading}'**
+  String alertLatestReadingLabel(String reading);
+
+  /// No description provided for @openLocationInMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open location in Maps'**
+  String get openLocationInMaps;
+
+  /// No description provided for @viewPatientDashboardAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get viewPatientDashboardAction;
+
+  /// No description provided for @voiceMicStartTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Start voice input'**
+  String get voiceMicStartTooltip;
+
+  /// No description provided for @voiceMicStopTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop voice input'**
+  String get voiceMicStopTooltip;
+
+  /// No description provided for @voiceListeningIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening... Tap mic to stop'**
+  String get voiceListeningIndicator;
+
+  /// No description provided for @voiceBanglaUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangla voice input is not available on this phone, please type'**
+  String get voiceBanglaUnavailable;
+
+  /// No description provided for @voicePermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone permission was denied. Please allow microphone access or type your message.'**
+  String get voicePermissionDenied;
+
+  /// No description provided for @voicePermissionPermanentlyDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone permission is turned off. Open Settings to allow microphone access, or type your message.'**
+  String get voicePermissionPermanentlyDenied;
+
+  /// No description provided for @voiceOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get voiceOpenSettings;
+
+  /// No description provided for @voiceNoSpeechDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'No speech detected. Tap the microphone to try again, or type your message.'**
+  String get voiceNoSpeechDetected;
+
+  /// No description provided for @voiceErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input could not complete. Please try again or type your message.'**
+  String get voiceErrorGeneric;
+
+  /// No description provided for @voiceUnavailableOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input is not available on this phone, please type.'**
+  String get voiceUnavailableOnDevice;
 }
 
 class _AppLocalizationsDelegate

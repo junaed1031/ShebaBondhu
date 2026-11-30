@@ -196,6 +196,21 @@ class GuardianMissedDoseItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class GuardianAlertLocation(BaseModel):
+    lat: float
+    lng: float
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class GuardianAlertLatestReading(BaseModel):
+    value: float | str
+    unit: str
+    measured_at: str
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class GuardianAlertItem(BaseModel):
     id: str
     type: str
@@ -207,8 +222,16 @@ class GuardianAlertItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class GuardianEmergencyAlertItem(GuardianAlertItem):
+    type: Literal["emergency"] = "emergency"
+    location: GuardianAlertLocation | None = None
+    latest_reading: GuardianAlertLatestReading | None = None
+
+    model_config = ConfigDict(extra="forbid")
+
+
 class GuardianAlertsResponse(BaseModel):
-    alerts: list[GuardianAlertItem]
+    alerts: list[GuardianEmergencyAlertItem | GuardianAlertItem]
     next_cursor: str | None = None
 
     model_config = ConfigDict(extra="forbid")

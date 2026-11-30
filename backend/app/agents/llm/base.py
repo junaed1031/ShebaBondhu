@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Any
 
 
 @dataclass
@@ -28,8 +29,12 @@ class LLMProvider(ABC):
         system_prompt: str,
         messages: list[dict[str, str]],
         max_output_tokens: int = 500,
+        response_mime_type: str | None = None,
+        response_schema: dict[str, Any] | None = None,
     ) -> LLMResponse:
         """
-        Generate a plain-text reply given a system prompt and chronological messages
+        Generate a reply given a system prompt and chronological messages
         (`[{"role": "user"|"assistant", "content": "..."}]`).
+        When response_mime_type='application/json' and response_schema are given,
+        providers enforce structured JSON output matching the schema.
         """

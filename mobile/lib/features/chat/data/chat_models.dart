@@ -21,6 +21,21 @@ class ChatMessageModel {
 
   bool get isUser => role == 'user';
 
+  ChatMessageModel copyWith({
+    String? severity,
+    Map<String, dynamic>? metadata,
+  }) {
+    return ChatMessageModel(
+      id: id,
+      role: role,
+      content: content,
+      createdAt: createdAt,
+      language: language,
+      severity: severity ?? this.severity,
+      metadata: metadata ?? this.metadata,
+    );
+  }
+
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
     return ChatMessageModel(
       id: json['id']?.toString() ?? '',
@@ -40,14 +55,42 @@ class SendMessageResponseModel {
   final String sessionId;
   final ChatMessageModel userMessage;
   final ChatMessageModel assistantMessage;
+  final String severity;
+  final String reasonCode;
+  final bool showEmergencyActions;
+  final bool suggestDoctor;
+  final bool guardianNotified;
+  final bool hasGuardians;
 
   const SendMessageResponseModel({
     required this.sessionId,
     required this.userMessage,
     required this.assistantMessage,
+    this.severity = 'green',
+    this.reasonCode = '',
+    this.showEmergencyActions = false,
+    this.suggestDoctor = false,
+    this.guardianNotified = false,
+    this.hasGuardians = false,
   });
 
   factory SendMessageResponseModel.fromJson(Map<String, dynamic> json) {
+    final rawAssistant = ChatMessageModel.fromJson(
+      json['assistant_message'] is Map<String, dynamic>
+          ? json['assistant_message'] as Map<String, dynamic>
+          : const {},
+    );
+    final severity =
+        json['severity']?.toString() ?? rawAssistant.severity ?? 'green';
+    final reasonCode = json['reason_code']?.toString() ??
+        rawAssistant.metadata['reason_code']?.toString() ??
+        '';
+
+    final mergedMeta = Map<String, dynamic>.from(rawAssistant.metadata);
+    if (reasonCode.isNotEmpty && !mergedMeta.containsKey('reason_code')) {
+      mergedMeta['reason_code'] = reasonCode;
+    }
+
     return SendMessageResponseModel(
       sessionId: json['session_id']?.toString() ?? '',
       userMessage: ChatMessageModel.fromJson(
@@ -55,11 +98,18 @@ class SendMessageResponseModel {
             ? json['user_message'] as Map<String, dynamic>
             : const {},
       ),
-      assistantMessage: ChatMessageModel.fromJson(
-        json['assistant_message'] is Map<String, dynamic>
-            ? json['assistant_message'] as Map<String, dynamic>
-            : const {},
+      assistantMessage: rawAssistant.copyWith(
+        severity: rawAssistant.severity ?? severity,
+        metadata: mergedMeta,
       ),
+      severity: severity,
+      reasonCode: reasonCode,
+      showEmergencyActions:
+          json['show_emergency_actions'] as bool? ?? (severity == 'red'),
+      suggestDoctor:
+          json['suggest_doctor'] as bool? ?? (severity == 'yellow'),
+      guardianNotified: json['guardian_notified'] as bool? ?? false,
+      hasGuardians: json['has_guardians'] as bool? ?? false,
     );
   }
 }

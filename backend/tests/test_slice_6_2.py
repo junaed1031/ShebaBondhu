@@ -1000,6 +1000,17 @@ def test_response_keys_equal_allowlist(
             "medicine_name",
             "scheduled_time",
         }
+        emergency_alert = next(a for a in r_al["alerts"] if a["type"] == "emergency")
+        assert set(emergency_alert.keys()) == {
+            "id",
+            "type",
+            "created_at",
+            "text",
+            "patient_name",
+            "missed_doses",
+            "location",
+            "latest_reading",
+        }
 
 
 # 8. test_revoked_guardian_403

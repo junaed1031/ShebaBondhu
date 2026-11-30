@@ -10,11 +10,7 @@ class AdherenceChart extends ConsumerWidget {
   final AsyncValue<WeeklyAdherenceResponseModel>? adherenceOverride;
   final VoidCallback? onRetry;
 
-  const AdherenceChart({
-    super.key,
-    this.adherenceOverride,
-    this.onRetry,
-  });
+  const AdherenceChart({super.key, this.adherenceOverride, this.onRetry});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -88,7 +84,8 @@ class AdherenceChart extends ConsumerWidget {
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 key: const Key('adherence_retry_button'),
-                onPressed: onRetry ??
+                onPressed:
+                    onRetry ??
                     () => ref.read(weeklyAdherenceProvider.notifier).refresh(),
                 icon: const Icon(Icons.refresh_rounded, size: 18),
                 label: Text(l10n?.retry ?? 'Retry'),
@@ -108,7 +105,9 @@ class AdherenceChart extends ConsumerWidget {
                   Icon(
                     Icons.bar_chart_rounded,
                     size: 40,
-                    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                    color: theme.colorScheme.onSurfaceVariant.withValues(
+                      alpha: 0.5,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -128,7 +127,7 @@ class AdherenceChart extends ConsumerWidget {
           final avgPct = adherence.averagePct;
           final avgPctText = avgPct != null
               ? (l10n?.weeklyAdherenceAverage(avgPct.toStringAsFixed(0)) ??
-                  'Average: ${avgPct.toStringAsFixed(0)}%')
+                    'Average: ${avgPct.toStringAsFixed(0)}%')
               : '--';
 
           return Column(
@@ -295,8 +294,9 @@ class AdherenceChart extends ConsumerWidget {
                       drawVerticalLine: false,
                       horizontalInterval: 50,
                       getDrawingHorizontalLine: (value) => FlLine(
-                        color: theme.colorScheme.outlineVariant
-                            .withValues(alpha: 0.5),
+                        color: theme.colorScheme.outlineVariant.withValues(
+                          alpha: 0.5,
+                        ),
                         strokeWidth: 1,
                         dashArray: [4, 4],
                       ),

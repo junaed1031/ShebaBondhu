@@ -1,5 +1,6 @@
 from datetime import timedelta
 import logging
+import math
 import secrets
 from typing import Any
 import uuid
@@ -23,10 +24,13 @@ from app.modules.guardian.repository import (
 )
 from app.modules.guardian.schemas import (
     GuardianAlertItem,
+    GuardianAlertLatestReading,
+    GuardianAlertLocation,
     GuardianAlertsResponse,
     GuardianDayAdherence,
     GuardianDiastolicStats,
     GuardianDoseItem,
+    GuardianEmergencyAlertItem,
     GuardianLatestBp,
     GuardianLatestSugar,
     GuardianLinkItem,
@@ -598,7 +602,7 @@ class GuardianService:
             cursor=cursor,
         )
 
-        alerts_out: list[GuardianAlertItem] = []
+        alerts_out: list[GuardianEmergencyAlertItem | GuardianAlertItem] = []
         for a in raw_alerts:
             alert_type = str(a.get("type") or "")
             data_map = a.get("data") if isinstance(a.get("data"), dict) else {}
@@ -608,7 +612,13 @@ class GuardianService:
                     data_map.get("emergency_notice")
                     or a.get("title")
                     or a.get("body")
-                    or f"Emergency alert for {patient_name}"
+                    or f"{patient_name} may need urgent help"
+                )
+            elif alert_type == "triage_yellow":
+                text = (
+                    a.get("title")
+                    or a.get("body")
+                    or f"{patient_name} may need to see a doctor soon"
                 )
             elif alert_type == "missed_dose":
                 text = a.get("title") or f"{patient_name} missed a dose"
@@ -616,6 +626,70 @@ class GuardianService:
                 text = a.get("title") or f"{patient_name} took the dose"
             else:
                 text = a.get("title") or a.get("body") or f"Alert for {patient_name}"
+
+            if alert_type == "emergency":
+                raw_loc = (
+                    a.get("location")
+                    if a.get("location") is not None
+                    else data_map.get("location")
+                )
+                loc_out: GuardianAlertLocation | None = None
+                if isinstance(raw_loc, dict):
+                    lat_val = raw_loc.get("lat")
+                    lng_val = raw_loc.get("lng")
+                    if (
+                        isinstance(lat_val, (int, float))
+                        and not isinstance(lat_val, bool)
+                        and isinstance(lng_val, (int, float))
+                        and not isinstance(lng_val, bool)
+                        and math.isfinite(float(lat_val))
+                        and math.isfinite(float(lng_val))
+                        and -90.0 <= float(lat_val) <= 90.0
+                        and -180.0 <= float(lng_val) <= 180.0
+                    ):
+                        loc_out = GuardianAlertLocation(
+                            lat=float(lat_val),
+                            lng=float(lng_val),
+                        )
+
+                raw_lr = (
+                    a.get("latest_reading")
+                    if a.get("latest_reading") is not None
+                    else data_map.get("latest_reading")
+                )
+                lr_out: GuardianAlertLatestReading | None = None
+                if isinstance(raw_lr, dict):
+                    lr_val = raw_lr.get("value")
+                    lr_unit = raw_lr.get("unit")
+                    lr_measured = raw_lr.get("measured_at")
+                    if (
+                        lr_val is not None
+                        and not isinstance(lr_val, bool)
+                        and isinstance(lr_val, (int, float, str))
+                        and isinstance(lr_unit, str)
+                        and lr_unit.strip()
+                        and isinstance(lr_measured, str)
+                        and lr_measured.strip()
+                    ):
+                        lr_out = GuardianAlertLatestReading(
+                            value=lr_val,
+                            unit=lr_unit.strip(),
+                            measured_at=lr_measured.strip(),
+                        )
+
+                alerts_out.append(
+                    GuardianEmergencyAlertItem(
+                        id=a["id"],
+                        type="emergency",
+                        created_at=str(a.get("created_at") or ""),
+                        text=str(text),
+                        patient_name=patient_name,
+                        missed_doses=None,
+                        location=loc_out,
+                        latest_reading=lr_out,
+                    )
+                )
+                continue
 
             missed_doses: list[GuardianMissedDoseItem] | None = None
             if alert_type == "missed_dose":

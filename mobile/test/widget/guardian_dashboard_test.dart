@@ -897,5 +897,118 @@ void main() {
         expect(find.text('বাদ পড়েছে'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'Emergency alert in alert history shows time, latest reading (sugar & BP), and Open location in Maps when location exists',
+      (WidgetTester tester) async {
+        setPhoneViewport(tester);
+
+        final parsedAlerts = GuardianAlertsResponseModel.fromJson(const {
+          'alerts': [
+            {
+              'id': 'alert-em-loc',
+              'type': 'emergency',
+              'created_at': '2026-10-22T14:00:02+06:00',
+              'text': 'Rahela Begum may need urgent help',
+              'patient_name': 'Rahela Begum',
+              'missed_doses': null,
+              'location': {'lat': 23.8103, 'lng': 90.4125},
+              'latest_reading': {
+                'value': 420.0,
+                'unit': 'mg/dL',
+                'measured_at': '2026-10-22T13:55:00+06:00',
+              },
+            },
+            {
+              'id': 'alert-em-bp-noloc',
+              'type': 'emergency',
+              'created_at': '2026-10-21T10:15:00+06:00',
+              'text': 'Rahela Begum may need urgent help',
+              'patient_name': 'Rahela Begum',
+              'missed_doses': null,
+              'location': null,
+              'latest_reading': {
+                'value': '190/125',
+                'unit': 'mmHg',
+                'measured_at': '2026-10-21T10:10:00+06:00',
+              },
+            },
+          ],
+          'next_cursor': null,
+        });
+
+        final fakeDashboardRepo = FakeGuardianDashboardRepository(
+          alertPages: {null: parsedAlerts},
+        );
+        Uri? launchedUri;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sessionProvider.overrideWith(() => FakeGuardianSessionNotifier()),
+              guardianDashboardRepositoryProvider
+                  .overrideWithValue(fakeDashboardRepo),
+            ],
+            child: MaterialApp(
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: const Locale('en'),
+              home: GuardianDashboardScreen(
+                patientId: 'patient-1',
+                urlLauncher: (uri) async {
+                  launchedUri = uri;
+                  return true;
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('guardian_alert_item_alert-em-bp-noloc')),
+          400,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('guardian_alert_reading_alert-em-loc')),
+          findsOneWidget,
+        );
+        expect(find.text('Latest reading: 420 mg/dL'), findsOneWidget);
+        expect(
+          find.byKey(const Key('guardian_alert_open_maps_alert-em-loc')),
+          findsOneWidget,
+        );
+
+        expect(
+          find.byKey(const Key('guardian_alert_reading_alert-em-bp-noloc')),
+          findsOneWidget,
+        );
+        expect(find.text('Latest reading: 190/125 mmHg'), findsOneWidget);
+        expect(
+          find.byKey(const Key('guardian_alert_open_maps_alert-em-bp-noloc')),
+          findsNothing,
+        );
+
+        await tester.ensureVisible(
+          find.byKey(const Key('guardian_alert_open_maps_alert-em-loc')),
+        );
+        await tester.tap(
+          find.byKey(const Key('guardian_alert_open_maps_alert-em-loc')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          launchedUri.toString(),
+          contains('https://www.google.com/maps/search/'),
+        );
+        expect(
+          launchedUri?.queryParameters['query'],
+          equals('23.8103,90.4125'),
+        );
+      },
+    );
   });
 }

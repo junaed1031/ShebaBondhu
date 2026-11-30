@@ -2,18 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/utils/date_utils.dart';
+import 'package:sheba_bondhu/features/chat/widgets/emergency_card.dart';
 import 'package:sheba_bondhu/features/guardian_home/data/guardian_dashboard_models.dart';
 import 'package:sheba_bondhu/features/guardian_home/providers/guardian_dashboard_provider.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Displays paginated alert history for a connected patient, including
-/// missed-dose details.
+/// missed-dose details and emergency reading/location details.
 class AlertHistorySection extends ConsumerWidget {
   final String patientId;
+  final EmergencyUrlLauncher? urlLauncher;
 
   const AlertHistorySection({
     super.key,
     required this.patientId,
+    this.urlLauncher,
   });
 
   @override
@@ -153,6 +157,7 @@ class AlertHistorySection extends ConsumerWidget {
                       alert: alert,
                       locale: locale,
                       l10n: l10n,
+                      urlLauncher: urlLauncher,
                     ),
                   if (state.loadMoreError != null &&
                       !isForbiddenError(state.loadMoreError)) ...[
@@ -212,12 +217,52 @@ class _AlertItemCard extends StatelessWidget {
   final GuardianAlertItemModel alert;
   final String locale;
   final AppLocalizations? l10n;
+  final EmergencyUrlLauncher? urlLauncher;
 
   const _AlertItemCard({
     required this.alert,
     required this.locale,
     required this.l10n,
+    this.urlLauncher,
   });
+
+  Future<void> _openLocationInMaps(
+    BuildContext context,
+    GuardianAlertLocationModel location,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final errorColor = Theme.of(context).colorScheme.error;
+    final uri = EmergencyCard.buildLocationPinMapsUri(
+      location.lat,
+      location.lng,
+    );
+    final launcher = urlLauncher ??
+        ((Uri target) => launchUrl(
+              target,
+              mode: LaunchMode.externalApplication,
+            ));
+
+    bool opened = false;
+    try {
+      opened = await launcher(uri);
+    } catch (_) {
+      opened = false;
+    }
+
+    if (!opened && context.mounted) {
+      messenger?.hideCurrentSnackBar();
+      messenger?.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n?.mapsLaunchFailed ?? 'Could not open Maps on this device.',
+            style: const TextStyle(fontSize: 15),
+          ),
+          backgroundColor: errorColor,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -226,12 +271,16 @@ class _AlertItemCard extends StatelessWidget {
     final isMissed = alert.type == 'missed_dose';
     final isLate = alert.type == 'dose_taken_late';
     final isEmergency = alert.type == 'emergency';
+    final isYellowTriage = alert.type == 'triage_yellow';
 
     final IconData icon;
     final Color iconColor;
     if (isEmergency) {
       icon = Icons.emergency_rounded;
       iconColor = Colors.red.shade700;
+    } else if (isYellowTriage) {
+      icon = Icons.medical_information_outlined;
+      iconColor = theme.colorScheme.primary;
     } else if (isMissed) {
       icon = Icons.medication_liquid_rounded;
       iconColor = Colors.red.shade700;
@@ -244,6 +293,12 @@ class _AlertItemCard extends StatelessWidget {
     }
 
     final missedDoses = alert.missedDoses;
+    final latestReading = isEmergency ? alert.latestReading : null;
+    final location = isEmergency ? alert.location : null;
+    final formattedReading = latestReading?.formatDisplay(
+      locale: locale,
+      mmHgLabel: l10n?.unitMmHg,
+    );
 
     return Container(
       key: Key('guardian_alert_item_${alert.id}'),
@@ -279,6 +334,37 @@ class _AlertItemCard extends StatelessWidget {
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       fontSize: 13,
+                    ),
+                  ),
+                ],
+                if (formattedReading != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n?.alertLatestReadingLabel(formattedReading) ??
+                        'Latest reading: $formattedReading',
+                    key: Key('guardian_alert_reading_${alert.id}'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+                if (location != null) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      key: Key('guardian_alert_open_maps_${alert.id}'),
+                      onPressed: () => _openLocationInMaps(context, location),
+                      icon: const Icon(Icons.map_outlined, size: 20),
+                      label: Text(
+                        l10n?.openLocationInMaps ?? 'Open location in Maps',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
                   ),
                 ],

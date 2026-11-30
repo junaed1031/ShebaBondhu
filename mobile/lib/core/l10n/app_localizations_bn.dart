@@ -1304,4 +1304,104 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get chatSessionsError =>
       'পূর্ববর্তী চ্যাট লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+
+  @override
+  String get triageYellowMessage => 'অনুগ্রহ করে শীঘ্রই একজন ডাক্তার দেখান';
+
+  @override
+  String get findADoctor => 'ডাক্তার খুঁজুন';
+
+  @override
+  String get emergencySeriousTitle => 'এটি গুরুতর হতে পারে';
+
+  @override
+  String get call999 => '৯৯৯ নম্বরে কল করুন';
+
+  @override
+  String get nearestHospitals => 'নিকটস্থ হাসপাতাল';
+
+  @override
+  String get guardianNotifiedStatus => 'আপনার অভিভাবককে জানানো হয়েছে';
+
+  @override
+  String get guardianAlertFailedStatus =>
+      'সতর্কবার্তা পাঠানো যায়নি, অনুগ্রহ করে কাউকে কল করুন';
+
+  @override
+  String get noGuardianConnectedStatus => 'কোনো অভিভাবক যুক্ত নেই';
+
+  @override
+  String get connectAGuardian => 'অভিভাবক যুক্ত করুন';
+
+  @override
+  String get selfHarmSupportiveMessage =>
+      'আপনি একা নন। অনুগ্রহ করে এখনই আপনার বিশ্বাসযোগ্য কারো সাথে কথা বলুন বা সহায়তার জন্য কল করুন।';
+
+  @override
+  String get dialerLaunchFailed =>
+      'ফোন ডায়ালার খোলা যায়নি। অনুগ্রহ করে ৯৯৯ নম্বরে কল করুন।';
+
+  @override
+  String get mapsLaunchFailed => 'এই ডিভাইসে ম্যাপ খোলা সম্ভব হয়নি।';
+
+  @override
+  String get locationExplanationTitle => 'জরুরি অবস্থায় অবস্থান শেয়ার';
+
+  @override
+  String get locationExplanationBody =>
+      'জরুরি অবস্থায় আপনার অভিভাবকের সাথে আপনার অবস্থান শেয়ার করতে সেবাবন্ধু লোকেশন অনুমতি চায়।';
+
+  @override
+  String get notNow => 'এখন নয়';
+
+  @override
+  String get allowLocation => 'এগিয়ে যান';
+
+  @override
+  String alertLatestReadingLabel(String reading) {
+    return 'সর্বশেষ রিডিং: $reading';
+  }
+
+  @override
+  String get openLocationInMaps => 'ম্যাপে অবস্থান দেখুন';
+
+  @override
+  String get viewPatientDashboardAction => 'দেখুন';
+
+  @override
+  String get voiceMicStartTooltip => 'ভয়েস ইনপুট শুরু করুন';
+
+  @override
+  String get voiceMicStopTooltip => 'ভয়েস ইনপুট বন্ধ করুন';
+
+  @override
+  String get voiceListeningIndicator =>
+      'শোনা হচ্ছে... বন্ধ করতে মাইকে ট্যাপ করুন';
+
+  @override
+  String get voiceBanglaUnavailable =>
+      'এই ফোনে বাংলা ভয়েস ইনপুট সমর্থিত নয়, অনুগ্রহ করে টাইপ করুন';
+
+  @override
+  String get voicePermissionDenied =>
+      'মাইক্রোফোনের অনুমতি দেওয়া হয়নি। অনুগ্রহ করে অনুমতি দিন অথবা আপনার প্রশ্ন টাইপ করুন।';
+
+  @override
+  String get voicePermissionPermanentlyDenied =>
+      'মাইক্রোফোনের অনুমতি স্থায়ীভাবে বন্ধ আছে। সেটিংস খুলে অনুমতি দিন অথবা আপনার প্রশ্ন টাইপ করুন।';
+
+  @override
+  String get voiceOpenSettings => 'সেটিংস খুলুন';
+
+  @override
+  String get voiceNoSpeechDetected =>
+      'কোনো কথা শোনা যায়নি। আবার চেষ্টা করতে মাইকে ট্যাপ করুন অথবা টাইপ করুন।';
+
+  @override
+  String get voiceErrorGeneric =>
+      'ভয়েস ইনপুটে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন অথবা টাইপ করুন।';
+
+  @override
+  String get voiceUnavailableOnDevice =>
+      'এই ফোনে ভয়েস ইনপুট উপলব্ধ নয়, অনুগ্রহ করে টাইপ করুন।';
 }

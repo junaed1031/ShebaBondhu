@@ -89,6 +89,12 @@ class SendMessageResponse(BaseModel):
     session_id: str
     user_message: UserMessageOut
     assistant_message: AssistantMessageOut
+    severity: Literal["green", "yellow", "red"]
+    reason_code: str
+    show_emergency_actions: bool = False
+    suggest_doctor: bool = False
+    guardian_notified: bool = False
+    has_guardians: bool = False
 
     model_config = ConfigDict(extra="ignore")
 

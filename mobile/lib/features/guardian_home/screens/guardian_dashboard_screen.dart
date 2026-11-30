@@ -419,7 +419,10 @@ class _GuardianDashboardScreenState
               const SizedBox(height: 16),
 
               // 3. Alert History with Pagination
-              AlertHistorySection(patientId: widget.patientId),
+              AlertHistorySection(
+                patientId: widget.patientId,
+                urlLauncher: widget.urlLauncher,
+              ),
             ],
           ),
         ),

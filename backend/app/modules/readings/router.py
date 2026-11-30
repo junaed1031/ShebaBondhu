@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, Query, status
 from app.core.security import User, require_role
 from app.modules.readings.schemas import (
     ReadingCreate,
+    ReadingCreateResponse,
     ReadingListResponse,
-    ReadingResponse,
 )
 from app.modules.readings.service import ReadingService, get_reading_service
 
@@ -19,7 +19,11 @@ def get_now() -> datetime | None:
     return None
 
 
-@router.post("", response_model=ReadingResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=ReadingCreateResponse,
+    status_code=status.HTTP_201_CREATED,
+)
 async def add_reading(
     payload: ReadingCreate,
     current_user: User = Depends(require_role("patient")),

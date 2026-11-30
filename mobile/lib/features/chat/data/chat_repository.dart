@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/network/api_client.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
+import 'package:sheba_bondhu/core/utils/location_service.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 
 class ChatRepository {
@@ -13,6 +14,7 @@ class ChatRepository {
     required String content,
     String? sessionId,
     String? language,
+    LocationCoordinates? location,
   }) async {
     try {
       final response = await apiClient.post(
@@ -21,6 +23,8 @@ class ChatRepository {
           'session_id': sessionId,
           'content': content,
           'language': ?language,
+          if (location != null && location.isValid)
+            'location': location.toJson(),
         },
         options: Options(receiveTimeout: const Duration(seconds: 30)),
       );

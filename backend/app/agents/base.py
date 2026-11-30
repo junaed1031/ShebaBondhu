@@ -13,6 +13,7 @@ class AgentInput:
     language: str
     history: list[dict[str, str]] = field(default_factory=list)
     conversation_id: str = ""
+    context: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

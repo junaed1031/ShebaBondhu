@@ -11,18 +11,30 @@ class PushNotificationHandler {
       : _notificationService = notificationService ?? NotificationService();
 
   /// Determines the route/screen to open when a push notification is tapped.
-  /// Returns the target route string (e.g. '/home' or '/family'), or null if ignored.
+  /// Returns the target route string (e.g. `'/home'`, `'/guardian/patients/<id>'`, or `'/family'`),
+  /// or `null` if ignored.
   static String? getRouteForPush({
     required Map<String, dynamic> data,
     required String? userRole,
   }) {
     final type = data['type'] as String?;
+    if (type == 'emergency' || type == 'triage_yellow') {
+      if (userRole != 'guardian') {
+        return null;
+      }
+      final patientId = (data['patient_id'] as String?)?.trim();
+      if (patientId != null && patientId.isNotEmpty) {
+        return '/guardian/patients/${Uri.encodeComponent(patientId)}';
+      }
+      return '/home';
+    }
+
     if (type == 'missed_dose' || type == 'dose_taken_late') {
       if (userRole != 'guardian') {
         // If the signed-in user is not a guardian, ignore these types
         return null;
       }
-      // Opens the guardian Home screen (patient list placeholder)
+      // Opens the guardian Home screen
       return '/home';
     }
 
@@ -31,8 +43,9 @@ class PushNotificationHandler {
   }
 
   /// Handles foreground push notifications.
-  /// If type is missed_dose or dose_taken_late, verifies that the user is a guardian,
-  /// then displays a local notification on the high-importance 'alerts' channel.
+  /// If type is emergency, triage_yellow, missed_dose, or dose_taken_late,
+  /// verifies that the user is a guardian, then displays a local notification
+  /// on the high-importance 'alerts' channel.
   /// If the user is not a guardian, the push is ignored.
   Future<bool> handleForegroundMessage({
     required RemoteMessage message,
@@ -46,6 +59,29 @@ class PushNotificationHandler {
         'ShebaBondhu';
     final body =
         message.notification?.body ?? message.data['body'] as String? ?? '';
+
+    if (type == 'emergency' || type == 'triage_yellow') {
+      if (userRole != 'guardian') {
+        debugPrint('Ignoring $type push because user is not a guardian');
+        return false;
+      }
+
+      final route = getRouteForPush(
+            data: message.data,
+            userRole: userRole,
+          ) ??
+          '/home';
+
+      await _notificationService.showAlertNotification(
+        title: title,
+        body: body,
+        payload: route,
+      );
+
+      onShowBanner?.call(route, title, body);
+      onRefresh?.call();
+      return true;
+    }
 
     if (type == 'missed_dose' || type == 'dose_taken_late') {
       if (userRole != 'guardian') {

@@ -20,6 +20,7 @@ FastAPI modular monolith backend for the ShebaBondhu digital health assistant fo
    - `APP_ENV`: `development` | `staging` | `production`
    - `CRON_SECRET`: Secret token for protecting internal cron tasks
    - `MISSED_GRACE_MINUTES`: Minutes after scheduled time before a dose is marked missed (default: `30`)
+   - `EMERGENCY_ALERT_COOLDOWN_MINUTES`: Cooldown minutes between emergency pushes for the same patient (default: `10`)
    - `LLM_PROVIDER`: LLM provider name (e.g., `gemini`). Required for `/chat/*`
    - `LLM_API_KEY`: API key for the configured LLM provider. Required for `/chat/*`
    - `LLM_MODEL`: Model name (no default; must be set explicitly in `.env`). Required for `/chat/*`
@@ -137,6 +138,7 @@ Under the **Environment Variables** section, add the following variables:
 | `APP_ENV` | Application environment mode | `production` (or `staging`) |
 | `CRON_SECRET` | Secure random string for cron protection | *A strong random alphanumeric string* |
 | `MISSED_GRACE_MINUTES` | Minutes after scheduled time before marking dose missed | `30` |
+| `EMERGENCY_ALERT_COOLDOWN_MINUTES` | Cooldown minutes between emergency pushes for the same patient | `10` |
 | `LLM_PROVIDER` | LLM provider identifier | `gemini` |
 | `LLM_API_KEY` | Provider API key for Sheba AI chat | *Your Gemini API key* |
 | `LLM_MODEL` | Model name (required, no default) | e.g. `gemini-2.5-flash` |

@@ -11,6 +11,7 @@ class NotificationService {
   static bool pendingMedicineTabNavigation = false;
   static bool pendingFamilyTabNavigation = false;
   static bool pendingHomeTabNavigation = false;
+  static String? pendingPatientDashboardRoute;
 
   static const String familyChannelId = 'family';
   static const String familyChannelName = 'Family Notifications';
@@ -87,15 +88,40 @@ class NotificationService {
   /// Handles notification tap action: dispatches based on payload.
   static void handleNotificationTap(NotificationResponse response) {
     debugPrint('Local notification tapped: payload=${response.payload}');
-    if (response.payload == 'family') {
+    final payload = response.payload;
+    if (payload != null && payload.startsWith('/guardian/patients/')) {
+      openPatientDashboard(payload);
+    } else if (payload == 'family') {
       openFamilyTab();
-    } else if (response.payload == 'alerts' ||
-        response.payload == 'missed_dose' ||
-        response.payload == 'dose_taken_late' ||
-        response.payload == 'home') {
+    } else if (payload == 'alerts' ||
+        payload == 'missed_dose' ||
+        payload == 'dose_taken_late' ||
+        payload == 'emergency' ||
+        payload == 'triage_yellow' ||
+        payload == 'home') {
       openHomeScreen();
     } else {
       openMedicineTab();
+    }
+  }
+
+  /// Opens a specific guardian patient dashboard using the root navigator context.
+  static void openPatientDashboard(String route) {
+    final context = rootNavigatorKey.currentContext;
+    if (context != null) {
+      try {
+        final router = GoRouter.of(context);
+        final currentPath =
+            router.routerDelegate.currentConfiguration.uri.path;
+        if (currentPath != route) {
+          router.push(route);
+        }
+      } catch (e) {
+        debugPrint('Navigation to $route error: $e');
+        pendingPatientDashboardRoute = route;
+      }
+    } else {
+      pendingPatientDashboardRoute = route;
     }
   }
 
@@ -221,12 +247,17 @@ class NotificationService {
         debugPrint(
           'App launched via notification: $payload',
         );
-        if (payload == 'family') {
+        if (payload != null && payload.startsWith('/guardian/patients/')) {
+          pendingPatientDashboardRoute = payload;
+          openPatientDashboard(payload);
+        } else if (payload == 'family') {
           pendingFamilyTabNavigation = true;
           openFamilyTab();
         } else if (payload == 'alerts' ||
             payload == 'missed_dose' ||
             payload == 'dose_taken_late' ||
+            payload == 'emergency' ||
+            payload == 'triage_yellow' ||
             payload == 'home') {
           pendingHomeTabNavigation = true;
           openHomeScreen();
