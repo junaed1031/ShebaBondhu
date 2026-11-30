@@ -184,10 +184,38 @@ class ReadingService:
             now_iso=now_iso,
         )
 
+        location_dict = (
+            {"lat": data.location.lat, "lng": data.location.lng}
+            if data.location is not None
+            else None
+        )
+        triage_fields: dict[str, Any] = {
+            "severity": "green",
+            "show_emergency_actions": False,
+            "guardian_notified": False,
+            "has_guardians": False,
+        }
+
         try:
-            hook_result = events.raise_reading_event(created)
+            hook_result = events.raise_reading_event(
+                created,
+                patient_id=user_id,
+                location=location_dict,
+                now=now_dt,
+            )
             if inspect.isawaitable(hook_result):
-                await hook_result
+                hook_result = await hook_result
+            if isinstance(hook_result, dict):
+                triage_fields = {
+                    "severity": str(hook_result.get("severity") or "green"),
+                    "show_emergency_actions": bool(
+                        hook_result.get("show_emergency_actions", False)
+                    ),
+                    "guardian_notified": bool(
+                        hook_result.get("guardian_notified", False)
+                    ),
+                    "has_guardians": bool(hook_result.get("has_guardians", False)),
+                }
         except Exception as exc:
             # Never log reading values, notes, or health data.
             logger.warning(
@@ -197,7 +225,7 @@ class ReadingService:
                 type(exc).__name__,
             )
 
-        return created
+        return {**created, **triage_fields}
 
     def _parse_and_validate_measured_at(
         self, measured_at: str | None, now_dt: datetime

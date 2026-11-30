@@ -93,6 +93,8 @@ class SendMessageResponse(BaseModel):
     reason_code: str
     show_emergency_actions: bool = False
     suggest_doctor: bool = False
+    guardian_notified: bool = False
+    has_guardians: bool = False
 
     model_config = ConfigDict(extra="ignore")
 

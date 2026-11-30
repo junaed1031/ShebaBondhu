@@ -398,8 +398,9 @@ Version 1.0 | 22 October 2026
 **Common fields:**
 - `measured_at` (ISO 8601 timestamp, optional): defaults to `now` in `Asia/Dhaka` (`+06:00`). Rejected if more than `5 minutes` in the future or older than `30 days`.
 - `notes` (string, optional): optional user note.
+- `location` (object, optional): `{ "lat": number, "lng": number }` (`lat` in `-90..90`, `lng` in `-180..180`), preserved for emergency guardian alerts if the reading triggers a RED rule.
 
-**Response (201):** Created reading document.
+**Response (201):** Created reading document with triage/alert flags.
 
 ```json
 {
@@ -412,13 +413,22 @@ Version 1.0 | 22 October 2026
   "context": "fasting",
   "measured_at": "2026-10-22T07:00:00+06:00",
   "notes": "",
-  "created_at": "2026-10-22T07:05:00+06:00"
+  "created_at": "2026-10-22T07:05:00+06:00",
+  "severity": "green",
+  "show_emergency_actions": false,
+  "guardian_notified": false,
+  "has_guardians": false
 }
 ```
 
+- `severity`: `"green"` | `"red"`
+- `show_emergency_actions`: `true` when `severity == "red"`, otherwise `false`.
+- `guardian_notified`: `true` if at least one active guardian push was sent, otherwise `false`.
+- `has_guardians`: `true` if the patient has at least one active guardian link, otherwise `false`.
+
 **Side effects:**
 - Atomically updates `daily_summaries/{date}` (where `{date}` is `measured_at`'s `YYYY-MM-DD` date in `Asia/Dhaka`) in the same Firestore transaction (`latest_sugar: { value, unit, context, measured_at }` or `latest_bp: { systolic, diastolic, measured_at }`). A backdated reading does not overwrite a newer `measured_at` already stored on that date.
-- Calls `raise_reading_event(reading)` after every successful `POST` (no-op stub in Slice 3.1; triage rules come in Slice 4.2). A failure inside the hook never fails the request.
+- Calls `raise_reading_event(reading)` after every successful `POST`: evaluates the recorded reading against the threshold rules in `backend/app/agents/triage_rules.json` (`sugar_critical`: `> 400` or `< 50` mg/dL, converting `mmol/L` via `1 mmol/L = 18 mg/dL`; `bp_crisis`: `systolic > 180` or `diastolic > 120` mmHg). `RED` runs through the emergency guardian alert pipeline (`source: "reading"`) with `EMERGENCY_ALERT_COOLDOWN_MINUTES` cooldown. Hook failures are caught and logged without health data and never fail `POST /readings`.
 
 **Errors:**
 - `422 VALIDATION_ERROR` — Invalid `type` or `unit`, sugar value outside valid range for the given unit (`20–600` mg/dL or `1.1–33.3` mmol/L), BP `systolic`/`diastolic` out of range or `systolic <= diastolic`, or `measured_at` more than 5 minutes in the future or older than 30 days.
@@ -541,7 +551,9 @@ If `session_id` is null, a new session is created.
   "severity": "red",
   "reason_code": "sugar_high_with_symptoms",
   "show_emergency_actions": true,
-  "suggest_doctor": false
+  "suggest_doctor": false,
+  "guardian_notified": true,
+  "has_guardians": true
 }
 ```
 
@@ -549,10 +561,14 @@ If `session_id` is null, a new session is created.
 - `reason_code`: short machine-readable classification/rule identifier.
 - `show_emergency_actions`: `true` when `severity == "red"`, otherwise `false`.
 - `suggest_doctor`: `true` when `severity == "yellow"`, otherwise `false`.
+- `guardian_notified`: `true` if at least one active guardian push was sent, otherwise `false`.
+- `has_guardians`: `true` if the patient has at least one active guardian link, otherwise `false`.
 
 **Side effects:**
-- If `severity == "red"` and `notify_guardian == true` (in Slice 4.2 Part 2): Guardian Alert Agent sends emergency push to all connected guardians. (`self_harm` sets `severity == "red"` and `notify_guardian == false`.)
-- If `severity == "yellow"` (in Slice 4.2 Part 2): Guardian gets summary-only notification.
+- `RED` with `notify_guardian == true`: creates an `"emergency"` alert (`patient_id`, `created_at`, `source: "chat"`, optional `location`, `latest_reading` snapshot `{ value, unit, measured_at }`, `severity: "red"`), marks `has_emergency = true` on today's `daily_summaries/{today}`, and sends one generic lock-screen push (`title: "<patient name> may need urgent help"`, `body: "Open ShebaBondhu for details"`, `data: { "type": "emergency", "patient_id": ..., "alert_id": ... }`) to all active guardians, subject to `EMERGENCY_ALERT_COOLDOWN_MINUTES` (default `10` minutes) per-patient cooldown. No symptoms, chat text, or medicine names are included in the push or stored in any alert field.
+- `RED` for `self_harm` (`notify_guardian == false`): creates no guardian alert and sends no push; logs only the rule ID.
+- `YELLOW` (`suggest_doctor == true`): creates a `"triage_yellow"` alert (`severity: "yellow"`) and sends one generic push (`title: "<patient name> may need to see a doctor soon"`, `body: "Open ShebaBondhu for details"`, `data: { "type": "triage_yellow", "patient_id": ..., "alert_id": ... }`) to active guardians with a 6-hour per-patient cooldown and no symptom or chat details.
+- Having no active guardians or push delivery failures never fail the request; `guardian_notified` and `has_guardians` report the actual outcome.
 
 **Errors:**
 - `429 RATE_LIMITED` — Daily message limit exceeded.
@@ -973,7 +989,41 @@ Sets `status = "revoked"`. Guardian loses access immediately.
 | **Path** | `/guardian/alerts` |
 | **Roles** | `guardian` |
 | **Screen** | Guardian alert history |
-| **Query params** | `?limit=20&cursor=<id>` |
+| **Query params** | `?patient_id=<uid>&limit=20&cursor=<id>` (`patient_id` required; `limit` default `20`, max `100`) |
+
+**Authorization:** Checks that an active `guardian_link` exists between the caller and `patient_id` (`403 FORBIDDEN` otherwise).
+
+**Response (200):** Explicit allowlist per alert type (newest first):
+- Non-emergency alert items (`missed_dose`, `dose_taken_late`, `triage_yellow`, etc.) return ONLY: `id`, `type`, `created_at`, `text`, `patient_name`, `missed_doses`.
+- `type == "emergency"` items additionally include `location` (`{ "lat": number, "lng": number }` or `null`) and `latest_reading` (`{ "value": number | string, "unit": string, "measured_at": string }` or `null`).
+
+```json
+{
+  "alerts": [
+    {
+      "id": "alert-002",
+      "type": "emergency",
+      "created_at": "2026-10-22T14:00:02+06:00",
+      "text": "Rahela Begum may need urgent help",
+      "patient_name": "Rahela Begum",
+      "missed_doses": null,
+      "location": { "lat": 23.8103, "lng": 90.4125 },
+      "latest_reading": { "value": 420.0, "unit": "mg/dL", "measured_at": "2026-10-22T13:55:00+06:00" }
+    },
+    {
+      "id": "alert-001",
+      "type": "missed_dose",
+      "created_at": "2026-10-22T12:35:00+06:00",
+      "text": "Rahela Begum missed a dose",
+      "patient_name": "Rahela Begum",
+      "missed_doses": [
+        { "medicine_name": "Metformin", "scheduled_time": "12:00" }
+      ]
+    }
+  ],
+  "next_cursor": null
+}
+```
 
 ---
 

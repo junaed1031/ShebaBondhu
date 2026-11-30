@@ -781,3 +781,915 @@ async def test_gemini_provider_forwards_structured_json_schema() -> None:
     cfg = mock_client.aio.models.generate_content.call_args.kwargs["config"]
     assert cfg.response_mime_type == "application/json"
     assert cfg.response_schema is not None
+
+
+# ==============================================================================
+# Slice 4.2 Part 2: Severity Alerts to Guardians + Readings Hook
+# ==============================================================================
+
+
+def _setup_guardian_with_link(
+    fake_db: FakeFirestore,
+    guardian_id: str = "guardian-1",
+    patient_id: str = "patient-1",
+    status: str = "active",
+    link_id: str = "link-1",
+    language: str = "en",
+    with_token: bool = True,
+) -> None:
+    fake_db.store.setdefault("users", {})[guardian_id] = {
+        "uid": guardian_id,
+        "email": f"{guardian_id}@example.com",
+        "name": f"Guardian {guardian_id}",
+        "role": "guardian",
+        "language": language,
+        "is_active": True,
+    }
+    if with_token:
+        fake_db.store.setdefault("fcm_tokens", {})[guardian_id] = {
+            "user_id": guardian_id,
+            "tokens": [
+                {
+                    "token": f"fcm-token-{guardian_id}",
+                    "device_id": f"dev-{guardian_id}",
+                    "platform": "android",
+                }
+            ],
+        }
+    fake_db.store.setdefault("guardian_links", {})[link_id] = {
+        "id": link_id,
+        "guardian_id": guardian_id,
+        "patient_id": patient_id,
+        "guardian_name": f"Guardian {guardian_id}",
+        "patient_name": "Rahela Begum",
+        "status": status,
+        "requested_at": "2026-10-20T10:00:00+06:00",
+        "created_at": "2026-10-20T10:00:00+06:00",
+        "accepted_at": "2026-10-20T10:05:00+06:00" if status == "active" else None,
+        "revoked_at": "2026-10-20T10:10:00+06:00" if status == "revoked" else None,
+    }
+
+
+def _seed_patient_reading_and_medicine(
+    fake_db: FakeFirestore,
+    patient_id: str = "patient-1",
+    now: datetime = FIXED_NOW,
+) -> None:
+    measured_at = to_iso_dhaka(now - timedelta(minutes=15))
+    fake_db.store.setdefault(f"users/{patient_id}/readings", {})["read-latest"] = {
+        "id": "read-latest",
+        "type": "sugar",
+        "value": 340.0,
+        "unit": "mg/dL",
+        "systolic": None,
+        "diastolic": None,
+        "context": "random",
+        "measured_at": measured_at,
+        "notes": "SECRET_READING_NOTE_DO_NOT_LEAK",
+        "created_at": measured_at,
+    }
+    today_str = now.strftime("%Y-%m-%d")
+    fake_db.store.setdefault(f"users/{patient_id}/daily_summaries", {})[today_str] = {
+        "date": today_str,
+        "total_doses": 1,
+        "taken_doses": 1,
+        "missed_doses": 0,
+        "pending_doses": 0,
+        "due_doses": 1,
+        "adherence_pct": 100,
+        "adherence_status": "green",
+        "latest_sugar": {
+            "value": 340.0,
+            "unit": "mg/dL",
+            "context": "random",
+            "measured_at": measured_at,
+        },
+        "latest_bp": None,
+        "has_emergency": False,
+        "updated_at": measured_at,
+    }
+    fake_db.store.setdefault(f"users/{patient_id}/medicines", {})["med-1"] = {
+        "id": "med-1",
+        "name": "MetforminSecretMed",
+        "dose": "500mg",
+        "frequency": "twice",
+        "times": ["08:00", "20:00"],
+        "is_active": True,
+    }
+
+
+# 17. test_red_creates_emergency_alert_and_one_push
+def test_red_creates_emergency_alert_and_one_push(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """RED chat with notify_guardian=True creates one emergency alert and sends one generic push per active guardian."""
+    _setup_patient(fake_db, "patient-1", language="bn", name="Rahela Begum")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active", link_id="link-1")
+    _setup_guardian_with_link(fake_db, "guardian-2", "patient-1", status="active", link_id="link-2")
+    _seed_patient_reading_and_medicine(fake_db, "patient-1", FIXED_NOW)
+
+    captured_pushes: list[Any] = []
+
+    def _mock_fcm_send(msg: Any) -> str:
+        captured_pushes.append(msg)
+        return "fcm-msg-1"
+
+    with (
+        _as_user(test_app, "patient-1", FIXED_NOW),
+        patch("firebase_admin.messaging.send", side_effect=_mock_fcm_send),
+    ):
+        res = client.post(
+            "/chat/messages",
+            json={
+                "message": "আমার বুকে ব্যথা করছে এবং মাথা ঘুরছে",
+                "location": {"lat": 23.8103, "lng": 90.4125},
+            },
+            headers=_headers("patient-1"),
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["severity"] == "red"
+        assert body["show_emergency_actions"] is True
+        assert body["guardian_notified"] is True
+        assert body["has_guardians"] is True
+
+    alerts = fake_db.store.get("alerts", {})
+    assert len(alerts) == 1
+    alert = next(iter(alerts.values()))
+    assert alert["type"] == "emergency"
+    assert alert["severity"] == "red"
+    assert alert["source"] == "chat"
+    assert alert["patient_id"] == "patient-1"
+    assert alert["created_at"] == to_iso_dhaka(FIXED_NOW)
+    assert alert["location"] == {"lat": 23.8103, "lng": 90.4125}
+    assert alert["latest_reading"] == {
+        "value": 340.0,
+        "unit": "mg/dL",
+        "measured_at": to_iso_dhaka(FIXED_NOW - timedelta(minutes=15)),
+    }
+    assert alert["delivered"] is True
+
+    # Today's daily_summary marks has_emergency=True
+    today_str = FIXED_NOW.strftime("%Y-%m-%d")
+    assert fake_db.store["users/patient-1/daily_summaries"][today_str]["has_emergency"] is True
+
+    # One push per active guardian (1 alert record, 2 active guardians -> 1 push each)
+    assert len(captured_pushes) == 2
+    for push in captured_pushes:
+        assert push.notification.title == "Rahela Begum may need urgent help"
+        assert push.notification.body == "Open ShebaBondhu for details"
+        assert push.data == {
+            "type": "emergency",
+            "patient_id": "patient-1",
+            "alert_id": alert["id"],
+        }
+
+
+# 18. test_push_has_no_symptoms_or_chat_text
+def test_push_has_no_symptoms_or_chat_text(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """Neither FCM push nor stored emergency alert contains symptoms, chat text, or medicine names."""
+    _setup_patient(fake_db, "patient-1", language="en", name="Rahela Begum")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active")
+    _seed_patient_reading_and_medicine(fake_db, "patient-1", FIXED_NOW)
+
+    captured_pushes: list[Any] = []
+    chat_msg = "I have crushing chest pain after taking MetforminSecretMed and feel dizzy"
+
+    with (
+        _as_user(test_app, "patient-1", FIXED_NOW),
+        patch(
+            "firebase_admin.messaging.send",
+            side_effect=lambda m: captured_pushes.append(m) or "ok",
+        ),
+    ):
+        res = client.post(
+            "/chat/messages",
+            json={"message": chat_msg},
+            headers=_headers("patient-1"),
+        )
+        assert res.status_code == 200
+        assert res.json()["severity"] == "red"
+
+    assert len(captured_pushes) == 1
+    push = captured_pushes[0]
+    push_serialized = json.dumps(
+        {
+            "title": push.notification.title,
+            "body": push.notification.body,
+            "data": push.data,
+        },
+        ensure_ascii=False,
+    ).lower()
+
+    alert_doc = next(iter(fake_db.store["alerts"].values()))
+    alert_serialized = json.dumps(alert_doc, ensure_ascii=False).lower()
+
+    for sensitive in (
+        "chest pain",
+        "crushing",
+        "dizzy",
+        "metformin",
+        "metforminsecretmed",
+        "secret_reading_note_do_not_leak",
+        chat_msg.lower(),
+    ):
+        assert sensitive not in push_serialized
+        assert sensitive not in alert_serialized
+
+
+# 19. test_yellow_alert_generic_push
+def test_yellow_alert_generic_push(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """YELLOW triage creates a triage_yellow alert, sends generic push, and enforces 6-hour cooldown."""
+    _setup_patient(fake_db, "patient-1", language="en", name="Rahela Begum")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active")
+
+    fake_llm = ScriptedFakeLLM(
+        [
+            json.dumps(
+                {
+                    "severity": "yellow",
+                    "reply": "You have had a fever for three days. Please see a doctor.",
+                    "reason_code": "persistent_fever",
+                }
+            ),
+            json.dumps(
+                {
+                    "severity": "yellow",
+                    "reply": "Still monitor your fever and see a doctor.",
+                    "reason_code": "persistent_fever",
+                }
+            ),
+            json.dumps(
+                {
+                    "severity": "yellow",
+                    "reply": "Please book a doctor visit today.",
+                    "reason_code": "persistent_fever",
+                }
+            ),
+        ]
+    )
+    set_llm_provider(fake_llm)
+
+    captured_pushes: list[Any] = []
+    with patch(
+        "firebase_admin.messaging.send",
+        side_effect=lambda m: captured_pushes.append(m) or "ok",
+    ):
+        # First yellow -> sends push
+        with _as_user(test_app, "patient-1", FIXED_NOW):
+            res1 = client.post(
+                "/chat/messages",
+                json={"message": "I have had mild fever and joint ache for 3 days"},
+                headers=_headers("patient-1"),
+            )
+            assert res1.status_code == 200
+            b1 = res1.json()
+            assert b1["severity"] == "yellow"
+            assert b1["suggest_doctor"] is True
+            assert b1["guardian_notified"] is True
+            assert b1["has_guardians"] is True
+
+        assert len(captured_pushes) == 1
+        push = captured_pushes[0]
+        assert push.notification.title == "Rahela Begum may need to see a doctor soon"
+        assert push.notification.body == "Open ShebaBondhu for details"
+        assert push.data["type"] == "triage_yellow"
+        assert push.data["patient_id"] == "patient-1"
+        assert "fever" not in push.notification.title.lower()
+        assert "fever" not in push.notification.body.lower()
+        assert "joint ache" not in json.dumps(push.data).lower()
+
+        # Second yellow 2 hours later (< 6 hours) -> cooldown blocks push
+        with _as_user(test_app, "patient-1", FIXED_NOW + timedelta(hours=2)):
+            res2 = client.post(
+                "/chat/messages",
+                json={"message": "My fever is still mild"},
+                headers=_headers("patient-1"),
+            )
+            assert res2.status_code == 200
+            assert res2.json()["severity"] == "yellow"
+            assert res2.json()["guardian_notified"] is False
+            assert res2.json()["has_guardians"] is True
+        assert len(captured_pushes) == 1
+
+        # Third yellow 6 hours and 1 minute later -> cooldown expired, push sent again
+        with _as_user(test_app, "patient-1", FIXED_NOW + timedelta(hours=6, minutes=1)):
+            res3 = client.post(
+                "/chat/messages",
+                json={"message": "Fever still here after 6 hours"},
+                headers=_headers("patient-1"),
+            )
+            assert res3.status_code == 200
+            assert res3.json()["guardian_notified"] is True
+        assert len(captured_pushes) == 2
+
+    alerts = list(fake_db.store["alerts"].values())
+    assert all(a["type"] == "triage_yellow" for a in alerts)
+    for a in alerts:
+        serialized = json.dumps(a, ensure_ascii=False).lower()
+        assert "fever" not in serialized
+        assert "joint ache" not in serialized
+
+
+# 20. test_self_harm_no_guardian_alert
+def test_self_harm_no_guardian_alert(
+    client: TestClient,
+    test_app: Any,
+    fake_db: FakeFirestore,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """self_harm RED creates no guardian alert, sends no push, and logs only rule id (no text)."""
+    _setup_patient(fake_db, "patient-1", language="bn", name="SecretSelfHarmName")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active")
+
+    secret_msg = "আমি মরে যেতে চাই SECRET_SELF_HARM_PHRASE"
+    mock_send = MagicMock()
+
+    with (
+        caplog.at_level(logging.INFO),
+        _as_user(test_app, "patient-1", FIXED_NOW),
+        patch("firebase_admin.messaging.send", mock_send),
+    ):
+        res = client.post(
+            "/chat/messages",
+            json={"message": secret_msg},
+            headers=_headers("patient-1"),
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["severity"] == "red"
+        assert body["reason_code"] == "self_harm"
+        assert body["show_emergency_actions"] is True
+        assert body["guardian_notified"] is False
+        assert body["has_guardians"] is True
+
+    assert mock_send.call_count == 0
+    assert fake_db.store.get("alerts", {}) == {}
+    assert "self_harm" in caplog.text
+    assert secret_msg not in caplog.text
+    assert "SECRET_SELF_HARM_PHRASE" not in caplog.text
+    assert "SecretSelfHarmName" not in caplog.text
+
+
+# 21. test_cooldown_blocks_second_push
+def test_cooldown_blocks_second_push(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """Second RED emergency within EMERGENCY_ALERT_COOLDOWN_MINUTES skips push while UI still gets RED."""
+    _setup_patient(fake_db, "patient-1", language="en", name="Rahela Begum")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active")
+
+    mock_send = MagicMock(return_value="ok")
+    with patch("firebase_admin.messaging.send", mock_send):
+        with _as_user(test_app, "patient-1", FIXED_NOW):
+            r1 = client.post(
+                "/chat/messages",
+                json={"message": "I have chest pain"},
+                headers=_headers("patient-1"),
+            )
+            assert r1.status_code == 200
+            assert r1.json()["severity"] == "red"
+            assert r1.json()["show_emergency_actions"] is True
+            assert r1.json()["guardian_notified"] is True
+
+        # 5 minutes later (< 10 min default cooldown)
+        with _as_user(test_app, "patient-1", FIXED_NOW + timedelta(minutes=5)):
+            r2 = client.post(
+                "/chat/messages",
+                json={"message": "Chest pain is still strong"},
+                headers=_headers("patient-1"),
+            )
+            assert r2.status_code == 200
+            b2 = r2.json()
+            assert b2["severity"] == "red"
+            assert b2["show_emergency_actions"] is True
+            assert b2["guardian_notified"] is False
+            assert b2["has_guardians"] is True
+
+    assert mock_send.call_count == 1
+    alerts = sorted(fake_db.store["alerts"].values(), key=lambda a: a["created_at"])
+    assert len(alerts) == 2
+    assert alerts[0]["delivery_status"] == "sent"
+    assert alerts[1]["delivery_status"] == "cooldown_skipped"
+    assert alerts[1]["delivered"] is False
+
+
+# 22. test_cooldown_expires
+def test_cooldown_expires(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """After EMERGENCY_ALERT_COOLDOWN_MINUTES expires, a new RED triggers a guardian push again."""
+    _setup_patient(fake_db, "patient-1", language="en", name="Rahela Begum")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active")
+
+    mock_send = MagicMock(return_value="ok")
+    with patch("firebase_admin.messaging.send", mock_send):
+        with _as_user(test_app, "patient-1", FIXED_NOW):
+            r1 = client.post(
+                "/chat/messages",
+                json={"message": "I have chest pain"},
+                headers=_headers("patient-1"),
+            )
+            assert r1.status_code == 200
+            assert r1.json()["guardian_notified"] is True
+
+        # Within cooldown (9m59s) -> blocked (must NOT reset cooldown window)
+        with _as_user(test_app, "patient-1", FIXED_NOW + timedelta(minutes=9, seconds=59)):
+            r2 = client.post(
+                "/chat/messages",
+                json={"message": "Still chest pain"},
+                headers=_headers("patient-1"),
+            )
+            assert r2.status_code == 200
+            assert r2.json()["guardian_notified"] is False
+
+        # At 10m01s from first sent push -> cooldown expired -> sends push
+        with _as_user(test_app, "patient-1", FIXED_NOW + timedelta(minutes=10, seconds=1)):
+            r3 = client.post(
+                "/chat/messages",
+                json={"message": "Chest pain again"},
+                headers=_headers("patient-1"),
+            )
+            assert r3.status_code == 200
+            assert r3.json()["severity"] == "red"
+            assert r3.json()["guardian_notified"] is True
+            assert r3.json()["has_guardians"] is True
+
+    assert mock_send.call_count == 2
+
+
+# 23. test_no_guardians_flags
+def test_no_guardians_flags(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """Patient with no active guardians gets guardian_notified=False and has_guardians=False with no crash."""
+    _setup_patient(fake_db, "patient-1", language="bn", name="Rahela Begum")
+    mock_send = MagicMock()
+
+    with (
+        _as_user(test_app, "patient-1", FIXED_NOW),
+        patch("firebase_admin.messaging.send", mock_send),
+    ):
+        res = client.post(
+            "/chat/messages",
+            json={"message": "আমার বুকে ব্যথা"},
+            headers=_headers("patient-1"),
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["severity"] == "red"
+        assert body["show_emergency_actions"] is True
+        assert body["guardian_notified"] is False
+        assert body["has_guardians"] is False
+
+    assert mock_send.call_count == 0
+    alert = next(iter(fake_db.store["alerts"].values()))
+    assert alert["delivery_status"] == "skipped_no_guardians"
+    assert alert["delivered"] is False
+
+
+# 24. test_revoked_guardian_not_notified
+def test_revoked_guardian_not_notified(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """Guardians with revoked or pending links are never sent emergency pushes."""
+    _setup_patient(fake_db, "patient-1", language="en", name="Rahela Begum")
+    _setup_guardian_with_link(
+        fake_db, "guardian-revoked", "patient-1", status="revoked", link_id="link-rev"
+    )
+    _setup_guardian_with_link(
+        fake_db, "guardian-pending", "patient-1", status="pending", link_id="link-pen"
+    )
+    mock_send = MagicMock()
+
+    with (
+        _as_user(test_app, "patient-1", FIXED_NOW),
+        patch("firebase_admin.messaging.send", mock_send),
+    ):
+        res = client.post(
+            "/chat/messages",
+            json={"message": "I cannot breathe"},
+            headers=_headers("patient-1"),
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["severity"] == "red"
+        assert body["show_emergency_actions"] is True
+        assert body["guardian_notified"] is False
+        assert body["has_guardians"] is False
+
+    assert mock_send.call_count == 0
+
+
+# 25. test_push_failure_does_not_fail_request
+def test_push_failure_does_not_fail_request(
+    client: TestClient,
+    test_app: Any,
+    fake_db: FakeFirestore,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """FCM failure marks alert delivery_status='failed', returns 200 with guardian_notified=False, and logs no sensitive data."""
+    _setup_patient(fake_db, "patient-1", language="en", name="SecretFailurePatient")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active")
+
+    with (
+        caplog.at_level(logging.WARNING),
+        _as_user(test_app, "patient-1", FIXED_NOW),
+        patch(
+            "firebase_admin.messaging.send",
+            side_effect=RuntimeError("SECRET_FCM_BACKEND_ERROR"),
+        ),
+    ):
+        res = client.post(
+            "/chat/messages",
+            json={"message": "I have chest pain SECRET_CHAT_BODY"},
+            headers=_headers("patient-1"),
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["severity"] == "red"
+        assert body["show_emergency_actions"] is True
+        assert body["guardian_notified"] is False
+        assert body["has_guardians"] is True
+
+    alert = next(iter(fake_db.store["alerts"].values()))
+    assert alert["delivery_status"] == "failed"
+    assert alert["delivered"] is False
+    assert "SECRET_CHAT_BODY" not in caplog.text
+    assert "SECRET_FCM_BACKEND_ERROR" not in caplog.text
+    assert "SecretFailurePatient" not in caplog.text
+
+
+# 26. test_guardian_alert_endpoint_shows_location_only_for_emergency
+def test_guardian_alert_endpoint_shows_location_only_for_emergency(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """GET /guardian/alerts returns location & latest_reading ONLY for type 'emergency'."""
+    _setup_patient(fake_db, "patient-1", language="en", name="Rahela Begum")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active")
+
+    fake_db.store["alerts"] = {
+        "alert-emg-loc": {
+            "id": "alert-emg-loc",
+            "type": "emergency",
+            "patient_id": "patient-1",
+            "title": "Rahela Begum may need urgent help",
+            "location": {"lat": 23.8103, "lng": 90.4125},
+            "latest_reading": {
+                "value": 420.0,
+                "unit": "mg/dL",
+                "measured_at": to_iso_dhaka(FIXED_NOW - timedelta(minutes=2)),
+            },
+            "created_at": to_iso_dhaka(FIXED_NOW - timedelta(minutes=1)),
+        },
+        "alert-emg-noloc": {
+            "id": "alert-emg-noloc",
+            "type": "emergency",
+            "patient_id": "patient-1",
+            "title": "Rahela Begum may need urgent help",
+            "location": None,
+            "latest_reading": None,
+            "created_at": to_iso_dhaka(FIXED_NOW - timedelta(minutes=2)),
+        },
+        "alert-yellow": {
+            "id": "alert-yellow",
+            "type": "triage_yellow",
+            "patient_id": "patient-1",
+            "title": "Rahela Begum may need to see a doctor soon",
+            # Even if stray fields exist in DB, allowlist must omit them for non-emergency
+            "location": {"lat": 23.8, "lng": 90.4},
+            "latest_reading": {"value": 180, "unit": "mg/dL", "measured_at": "x"},
+            "created_at": to_iso_dhaka(FIXED_NOW - timedelta(minutes=3)),
+        },
+        "alert-missed": {
+            "id": "alert-missed",
+            "type": "missed_dose",
+            "patient_id": "patient-1",
+            "title": "Rahela Begum missed a dose",
+            "medicines": [{"name": "Metformin", "scheduled_time": "08:00"}],
+            "created_at": to_iso_dhaka(FIXED_NOW - timedelta(minutes=4)),
+        },
+    }
+
+    from app.modules.guardian.router import get_now as guardian_get_now
+
+    test_app.dependency_overrides[guardian_get_now] = lambda: FIXED_NOW
+    try:
+        with patch(
+            "firebase_admin.auth.verify_id_token",
+            return_value={"uid": "guardian-1", "email": "guardian-1@example.com"},
+        ):
+            res = client.get(
+                "/guardian/alerts?patient_id=patient-1",
+                headers=_headers("guardian-1"),
+            )
+            assert res.status_code == 200
+            alerts_by_id = {a["id"]: a for a in res.json()["alerts"]}
+    finally:
+        test_app.dependency_overrides.pop(guardian_get_now, None)
+
+    emg_loc = alerts_by_id["alert-emg-loc"]
+    assert set(emg_loc.keys()) == {
+        "id",
+        "type",
+        "created_at",
+        "text",
+        "patient_name",
+        "missed_doses",
+        "location",
+        "latest_reading",
+    }
+    assert emg_loc["location"] == {"lat": 23.8103, "lng": 90.4125}
+    assert emg_loc["latest_reading"] == {
+        "value": 420.0,
+        "unit": "mg/dL",
+        "measured_at": to_iso_dhaka(FIXED_NOW - timedelta(minutes=2)),
+    }
+
+    emg_noloc = alerts_by_id["alert-emg-noloc"]
+    assert emg_noloc["location"] is None
+    assert emg_noloc["latest_reading"] is None
+
+    for non_emg_id in ("alert-yellow", "alert-missed"):
+        item = alerts_by_id[non_emg_id]
+        assert set(item.keys()) == {
+            "id",
+            "type",
+            "created_at",
+            "text",
+            "patient_name",
+            "missed_doses",
+        }
+        assert "location" not in item
+        assert "latest_reading" not in item
+
+
+# 27. test_guardian_cannot_see_chat_after_alert
+def test_guardian_cannot_see_chat_after_alert(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """After a RED chat message triggers an alert, guardian endpoints still expose zero chat content."""
+    _setup_patient(fake_db, "patient-1", language="en", name="Rahela Begum")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active")
+
+    secret_chat_phrase = "SECRET_CHAT_CHEST_PAIN_DETAILS_9988"
+    with (
+        _as_user(test_app, "patient-1", FIXED_NOW),
+        patch("firebase_admin.messaging.send", return_value="ok"),
+    ):
+        chat_res = client.post(
+            "/chat/messages",
+            json={
+                "message": f"I have chest pain {secret_chat_phrase}",
+                "location": {"lat": 23.8103, "lng": 90.4125},
+            },
+            headers=_headers("patient-1"),
+        )
+        assert chat_res.status_code == 200
+        assert chat_res.json()["severity"] == "red"
+        assert chat_res.json()["guardian_notified"] is True
+
+    from app.modules.guardian.router import get_now as guardian_get_now
+
+    test_app.dependency_overrides[guardian_get_now] = lambda: FIXED_NOW
+    try:
+        with patch(
+            "firebase_admin.auth.verify_id_token",
+            return_value={"uid": "guardian-1", "email": "guardian-1@example.com"},
+        ):
+            for ep in (
+                "/guardian/alerts?patient_id=patient-1",
+                "/guardian/patients/patient-1/status",
+                "/guardian/patients/patient-1/readings",
+                "/guardian/my-patients",
+            ):
+                g_res = client.get(ep, headers=_headers("guardian-1"))
+                assert g_res.status_code == 200
+                assert secret_chat_phrase not in g_res.text
+                assert "chest pain" not in g_res.text.lower()
+                assert EMERGENCY_MESSAGE_BILINGUAL not in g_res.text
+
+            chat_blocked = client.get(
+                "/chat/sessions", headers=_headers("guardian-1")
+            )
+            assert chat_blocked.status_code == 403
+    finally:
+        test_app.dependency_overrides.pop(guardian_get_now, None)
+
+
+# 28. test_reading_hook_red_sugar_creates_alert
+def test_reading_hook_red_sugar_creates_alert(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """POST /readings with sugar > 400 mg/dL (or mmol/L equivalent) or BP > 180/120 triggers emergency alert."""
+    _setup_patient(fake_db, "patient-1", language="bn", name="Rahela Begum")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active")
+
+    from app.modules.readings.router import get_now as readings_get_now
+
+    captured_pushes: list[Any] = []
+    test_app.dependency_overrides[readings_get_now] = lambda: FIXED_NOW
+    try:
+        with (
+            patch(
+                "firebase_admin.auth.verify_id_token",
+                return_value={"uid": "patient-1", "email": "patient-1@example.com"},
+            ),
+            patch(
+                "firebase_admin.messaging.send",
+                side_effect=lambda m: captured_pushes.append(m) or "ok",
+            ),
+        ):
+            res = client.post(
+                "/readings",
+                json={
+                    "type": "sugar",
+                    "value": 450,
+                    "unit": "mg/dL",
+                    "context": "random",
+                    "location": {"lat": 23.75, "lng": 90.39},
+                },
+                headers=_headers("patient-1"),
+            )
+            assert res.status_code == 201
+            body = res.json()
+            assert body["severity"] == "red"
+            assert body["show_emergency_actions"] is True
+            assert body["guardian_notified"] is True
+            assert body["has_guardians"] is True
+    finally:
+        test_app.dependency_overrides.pop(readings_get_now, None)
+
+    assert len(captured_pushes) == 1
+    assert captured_pushes[0].notification.title == "Rahela Begum may need urgent help"
+    assert captured_pushes[0].data["type"] == "emergency"
+    assert "450" not in captured_pushes[0].notification.title
+    assert "450" not in captured_pushes[0].notification.body
+
+    alert = next(iter(fake_db.store["alerts"].values()))
+    assert alert["type"] == "emergency"
+    assert alert["source"] == "reading"
+    assert alert["severity"] == "red"
+    assert alert["location"] == {"lat": 23.75, "lng": 90.39}
+    assert alert["latest_reading"] == {
+        "value": 450.0,
+        "unit": "mg/dL",
+        "measured_at": to_iso_dhaka(FIXED_NOW),
+    }
+
+
+# 29. test_reading_normal_creates_no_alert
+def test_reading_normal_creates_no_alert(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """POST /readings with normal sugar/BP returns severity='green' and creates no alert or push."""
+    _setup_patient(fake_db, "patient-1", language="bn", name="Rahela Begum")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active")
+
+    from app.modules.readings.router import get_now as readings_get_now
+
+    mock_send = MagicMock()
+    test_app.dependency_overrides[readings_get_now] = lambda: FIXED_NOW
+    try:
+        with (
+            patch(
+                "firebase_admin.auth.verify_id_token",
+                return_value={"uid": "patient-1", "email": "patient-1@example.com"},
+            ),
+            patch("firebase_admin.messaging.send", mock_send),
+        ):
+            res_sugar = client.post(
+                "/readings",
+                json={"type": "sugar", "value": 7.8, "unit": "mmol/L"},
+                headers=_headers("patient-1"),
+            )
+            assert res_sugar.status_code == 201
+            b_sugar = res_sugar.json()
+            assert b_sugar["severity"] == "green"
+            assert b_sugar["show_emergency_actions"] is False
+            assert b_sugar["guardian_notified"] is False
+            assert b_sugar["has_guardians"] is True
+
+            res_bp = client.post(
+                "/readings",
+                json={"type": "bp", "systolic": 130, "diastolic": 85},
+                headers=_headers("patient-1"),
+            )
+            assert res_bp.status_code == 201
+            assert res_bp.json()["severity"] == "green"
+    finally:
+        test_app.dependency_overrides.pop(readings_get_now, None)
+
+    assert mock_send.call_count == 0
+    assert fake_db.store.get("alerts", {}) == {}
+
+
+# 30. test_reading_hook_failure_does_not_fail_request
+def test_reading_hook_failure_does_not_fail_request(
+    client: TestClient,
+    test_app: Any,
+    fake_db: FakeFirestore,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A failure inside raise_reading_event never fails POST /readings and never logs reading values."""
+    _setup_patient(fake_db, "patient-1", language="bn", name="Rahela Begum")
+
+    from app.modules.readings.router import get_now as readings_get_now
+
+    test_app.dependency_overrides[readings_get_now] = lambda: FIXED_NOW
+    try:
+        with (
+            caplog.at_level(logging.WARNING),
+            patch(
+                "firebase_admin.auth.verify_id_token",
+                return_value={"uid": "patient-1", "email": "patient-1@example.com"},
+            ),
+            patch(
+                "app.modules.readings.events.raise_reading_event",
+                side_effect=RuntimeError("SECRET_HOOK_CRASH_485"),
+            ),
+        ):
+            res = client.post(
+                "/readings",
+                json={
+                    "type": "sugar",
+                    "value": 485,
+                    "unit": "mg/dL",
+                    "notes": "SECRET_NOTE_485",
+                },
+                headers=_headers("patient-1"),
+            )
+            assert res.status_code == 201
+            body = res.json()
+            assert body["id"] in fake_db.store["users/patient-1/readings"]
+            assert body["severity"] == "green"
+            assert body["guardian_notified"] is False
+    finally:
+        test_app.dependency_overrides.pop(readings_get_now, None)
+
+    assert "485" not in caplog.text
+    assert "SECRET_NOTE_485" not in caplog.text
+    assert "SECRET_HOOK_CRASH_485" not in caplog.text
+
+
+# 31. test_location_optional
+def test_location_optional(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    """Both POST /chat/messages and POST /readings work with or without location and store location=None when omitted."""
+    _setup_patient(fake_db, "patient-1", language="en", name="Rahela Begum")
+    _setup_guardian_with_link(fake_db, "guardian-1", "patient-1", status="active")
+
+    with (
+        _as_user(test_app, "patient-1", FIXED_NOW),
+        patch("firebase_admin.messaging.send", return_value="ok"),
+    ):
+        res_chat = client.post(
+            "/chat/messages",
+            json={"message": "I have chest pain"},
+            headers=_headers("patient-1"),
+        )
+        assert res_chat.status_code == 200
+        assert res_chat.json()["severity"] == "red"
+        assert res_chat.json()["guardian_notified"] is True
+
+    chat_alert = next(iter(fake_db.store["alerts"].values()))
+    assert chat_alert["location"] is None
+
+    from app.modules.readings.router import get_now as readings_get_now
+
+    test_app.dependency_overrides[readings_get_now] = lambda: FIXED_NOW + timedelta(
+        minutes=20
+    )
+    try:
+        with (
+            patch(
+                "firebase_admin.auth.verify_id_token",
+                return_value={"uid": "patient-1", "email": "patient-1@example.com"},
+            ),
+            patch("firebase_admin.messaging.send", return_value="ok"),
+        ):
+            res_reading = client.post(
+                "/readings",
+                json={"type": "bp", "systolic": 195, "diastolic": 125},
+                headers=_headers("patient-1"),
+            )
+            assert res_reading.status_code == 201
+            r_body = res_reading.json()
+            assert r_body["severity"] == "red"
+            assert r_body["show_emergency_actions"] is True
+            assert r_body["guardian_notified"] is True
+    finally:
+        test_app.dependency_overrides.pop(readings_get_now, None)
+
+    reading_alerts = [
+        a for a in fake_db.store["alerts"].values() if a.get("source") == "reading"
+    ]
+    assert len(reading_alerts) == 1
+    assert reading_alerts[0]["location"] is None
+    assert reading_alerts[0]["latest_reading"]["value"] == "195/125"
+    assert reading_alerts[0]["latest_reading"]["unit"] == "mmHg"

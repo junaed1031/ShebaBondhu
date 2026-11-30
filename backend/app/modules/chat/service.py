@@ -7,6 +7,7 @@ import uuid
 from fastapi import Depends
 
 from app.agents.base import AgentInput
+from app.agents.guardian_alert import GuardianAlertAgent, get_guardian_alert_agent
 from app.agents.orchestrator import AgentOrchestrator, get_orchestrator
 from app.core.config import get_settings
 from app.core.datetime_utils import DHAKA_TZ, now_dhaka, parse_datetime_dhaka, to_iso_dhaka
@@ -64,6 +65,7 @@ class ChatService:
         chat_repo: ChatRepository | None = None,
         orchestrator: AgentOrchestrator | None = None,
         medicine_repo: MedicineRepository | None = None,
+        guardian_alert_agent: GuardianAlertAgent | None = None,
     ) -> None:
         self.chat_repo = (
             get_chat_repository()
@@ -79,6 +81,11 @@ class ChatService:
             get_medicine_repository()
             if medicine_repo is None or hasattr(medicine_repo, "dependency")
             else medicine_repo
+        )
+        self.guardian_alert_agent = (
+            get_guardian_alert_agent()
+            if guardian_alert_agent is None or hasattr(guardian_alert_agent, "dependency")
+            else guardian_alert_agent
         )
 
     async def _load_triage_context(
@@ -259,6 +266,55 @@ class ChatService:
             now_iso=now_iso,
         )
 
+        notify_guardian = bool(meta.get("notify_guardian", False))
+        is_self_harm = reason_code == "self_harm" or "self_harm" in rule_ids
+        location_dict = (
+            {"lat": data.location.lat, "lng": data.location.lng}
+            if data.location is not None
+            else None
+        )
+        guardian_notified = False
+        has_guardians = False
+
+        try:
+            if final_severity == "red" and (is_self_harm or not notify_guardian):
+                logger.info(
+                    "Guardian alert suppressed: rule_ids=%s",
+                    rule_ids or [reason_code],
+                )
+                has_guardians = await self.guardian_alert_agent.has_active_guardians(
+                    user.uid
+                )
+                guardian_notified = False
+            elif final_severity == "red" and notify_guardian:
+                alert_res = await self.guardian_alert_agent.send_emergency_alert(
+                    patient_id=user.uid,
+                    source="chat",
+                    location=location_dict,
+                    now=now_dt,
+                )
+                guardian_notified = bool(alert_res.get("guardian_notified", False))
+                has_guardians = bool(alert_res.get("has_guardians", False))
+            elif final_severity == "yellow":
+                alert_res = await self.guardian_alert_agent.send_yellow_triage_alert(
+                    patient_id=user.uid,
+                    source="chat",
+                    now=now_dt,
+                )
+                guardian_notified = bool(alert_res.get("guardian_notified", False))
+                has_guardians = bool(alert_res.get("has_guardians", False))
+            else:
+                has_guardians = await self.guardian_alert_agent.has_active_guardians(
+                    user.uid
+                )
+                guardian_notified = False
+        except Exception as exc:
+            logger.warning(
+                "Guardian alert handling failed for session_id=%s: %s",
+                session_id,
+                type(exc).__name__,
+            )
+
         usage = agent_output.usage
         logger.info(
             "Chat message processed: session_id=%s user_msg_id=%s assistant_msg_id=%s "
@@ -294,6 +350,8 @@ class ChatService:
             "reason_code": reason_code,
             "show_emergency_actions": show_emergency_actions,
             "suggest_doctor": suggest_doctor,
+            "guardian_notified": guardian_notified,
+            "has_guardians": has_guardians,
         }
 
     async def _safe_refund(self, user_id: str, date_str: str, now_iso: str) -> None:
@@ -354,6 +412,7 @@ def get_chat_service(
     repo: ChatRepository = Depends(get_chat_repository),
     orchestrator: AgentOrchestrator = Depends(get_orchestrator),
     medicine_repo: MedicineRepository = Depends(get_medicine_repository),
+    guardian_alert_agent: GuardianAlertAgent = Depends(get_guardian_alert_agent),
 ) -> ChatService:
     """Dependency provider for ChatService."""
     global _chat_service
@@ -362,6 +421,7 @@ def get_chat_service(
             chat_repo=repo,
             orchestrator=orchestrator,
             medicine_repo=medicine_repo,
+            guardian_alert_agent=guardian_alert_agent,
         )
     return _chat_service
 

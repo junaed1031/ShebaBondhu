@@ -656,6 +656,74 @@ class TriageRuleEngine:
             matched_symptoms=has_symptoms,
         )
 
+    def evaluate_reading(self, reading: dict[str, Any]) -> RuleEvaluation:
+        """Evaluate a structured sugar or BP reading against threshold rules."""
+        start = time.perf_counter()
+        fired_rules: list[tuple[str, str, bool]] = []
+
+        def _add_fired(rule_id: str, sev: str, notify: bool) -> None:
+            if not any(r[0] == rule_id for r in fired_rules):
+                fired_rules.append((rule_id, sev, notify))
+
+        reading_type = str(reading.get("type") or "").strip().lower()
+        if reading_type == "sugar":
+            raw_val = reading.get("value")
+            unit = reading.get("unit")
+            if (
+                isinstance(raw_val, (int, float))
+                and not isinstance(raw_val, bool)
+                and isinstance(unit, str)
+                and unit in SUGAR_UNITS
+            ):
+                mgdl = convert_sugar(float(raw_val), unit, "mg/dL")
+                sugar_critical_rule = self.threshold_rules.get("sugar_critical")
+                if sugar_critical_rule:
+                    gt_val = float(sugar_critical_rule.get("gt", 400.0))
+                    lt_val = float(sugar_critical_rule.get("lt", 50.0))
+                    if mgdl > gt_val or mgdl < lt_val:
+                        _add_fired(
+                            "sugar_critical",
+                            str(sugar_critical_rule.get("severity", "red")).lower(),
+                            bool(sugar_critical_rule.get("notify_guardian", True)),
+                        )
+        elif reading_type == "bp":
+            sys_val = reading.get("systolic")
+            dia_val = reading.get("diastolic")
+            bp_rule = self.threshold_rules.get("bp_crisis")
+            if (
+                bp_rule
+                and isinstance(sys_val, (int, float))
+                and not isinstance(sys_val, bool)
+                and isinstance(dia_val, (int, float))
+                and not isinstance(dia_val, bool)
+            ):
+                sys_gt = int(bp_rule.get("systolic_gt", 180))
+                dia_gt = int(bp_rule.get("diastolic_gt", 120))
+                if int(sys_val) > sys_gt or int(dia_val) > dia_gt:
+                    _add_fired(
+                        "bp_crisis",
+                        str(bp_rule.get("severity", "red")).lower(),
+                        bool(bp_rule.get("notify_guardian", True)),
+                    )
+
+        rule_ids = [r[0] for r in fired_rules]
+        highest_sev = max_severity(*(r[1] for r in fired_rules))
+        notify_guardian = any(r[2] for r in fired_rules)
+        highest_rule = next(
+            (r[0] for r in fired_rules if r[1] == highest_sev),
+            None,
+        )
+        duration_ms = (time.perf_counter() - start) * 1000
+        return RuleEvaluation(
+            severity=highest_sev,
+            rule_ids=rule_ids,
+            notify_guardian=notify_guardian,
+            is_self_harm=False,
+            reason_code=highest_rule or "none",
+            duration_ms=duration_ms,
+            matched_symptoms=False,
+        )
+
 
 _rule_engine: TriageRuleEngine | None = None
 

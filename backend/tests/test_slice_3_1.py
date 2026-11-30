@@ -92,8 +92,12 @@ def test_add_sugar_mgdl(
         assert data["created_at"] == to_iso_dhaka(FIXED_NOW)
 
         # Ensure no classification or medical advice fields exist
-        for forbidden_key in ("status", "classification", "level", "advice", "severity"):
+        for forbidden_key in ("status", "classification", "level", "advice"):
             assert forbidden_key not in data
+        assert data["severity"] == "green"
+        assert data["show_emergency_actions"] is False
+        assert data["guardian_notified"] is False
+        assert data["has_guardians"] is False
 
         # Persisted in Firestore subcollection
         stored = fake_db.store["users/patient-1/readings"][data["id"]]
