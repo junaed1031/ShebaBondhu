@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     CRON_SECRET: str = ""
     MISSED_GRACE_MINUTES: int = 30
+    LLM_PROVIDER: str = ""
+    LLM_API_KEY: str = ""
+    LLM_MODEL: str = ""
+    LLM_MAX_TOKENS_PER_REQUEST: int = 500
+    LLM_DAILY_LIMIT_PER_USER: int = 50
 
     model_config = SettingsConfigDict(
         env_file=(_ENV_FILE, ".env"),

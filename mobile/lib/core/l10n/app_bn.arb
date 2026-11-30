@@ -394,6 +394,31 @@
   "noAlertsYet": "এখনো কোনো সতর্কবার্তা নেই",
   "loadMoreAlerts": "আরও দেখুন",
   "missedDoseDetailsLabel": "মিস হওয়া ডোজ:",
-  "accessRemovedByPatient": "রোগী অ্যাক্সেস সরিয়ে নিয়েছেন"
+  "accessRemovedByPatient": "রোগী অ্যাক্সেস সরিয়ে নিয়েছেন",
+
+  "chatDisclaimer": "এটি স্বাস্থ্য পরামর্শ, রোগ নির্ণয় নয়। জরুরি অবস্থায় ৯৯৯ নম্বরে কল করুন।",
+  "chatInputHint": "আপনার স্বাস্থ্য বিষয়ক প্রশ্ন লিখুন...",
+  "chatSendTooltip": "পাঠান",
+  "chatCharCounter": "{count}/{max}",
+  "chatTypingIndicator": "সেবা এআই লিখছে...",
+  "chatMessageCopied": "মেসেজ কপি করা হয়েছে",
+  "chatCopyTooltip": "মেসেজ কপি করতে চাপ দিয়ে ধরে রাখুন",
+  "chatEmptyTitle": "সেবা এআই-কে জিজ্ঞাসা করুন",
+  "chatEmptySubtitle": "বাংলা বা ইংরেজিতে আপনার স্বাস্থ্য বা লক্ষণ সম্পর্কে প্রশ্ন করুন।",
+  "chatLoadingMessages": "কথোপকথন লোড হচ্ছে...",
+  "chatLoadError": "কথোপকথন লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+  "chatRateLimitReached": "আপনার আজকের চ্যাটের সীমা শেষ হয়েছে। অনুগ্রহ করে আগামীকাল আবার চেষ্টা করুন।",
+  "chatInputDisabledTomorrowHint": "আজকের সীমা শেষ — আগামীকাল আবার চ্যাট করতে পারবেন",
+  "chatErrorLlmUnavailable": "এআই সহকারী সাময়িকভাবে অনুপলব্ধ। অনুগ্রহ করে একটু পরে আবার চেষ্টা করুন।",
+  "chatErrorNetwork": "ইন্টারনেট সংযোগ নেই। অনুগ্রহ করে আবার চেষ্টা করুন।",
+  "chatErrorServiceNotAvailable": "সেবাটি বর্তমানে উপলব্ধ নয়।",
+  "chatSessionsTooltip": "পূর্ববর্তী চ্যাট",
+  "chatSessionsTitle": "চ্যাট ইতিহাস",
+  "chatNewChat": "নতুন চ্যাট",
+  "chatUntitledSession": "কথোপকথন",
+  "chatSessionsLoading": "পূর্ববর্তী চ্যাট লোড হচ্ছে...",
+  "chatSessionsEmptyTitle": "এখনো কোনো পূর্ববর্তী চ্যাট নেই",
+  "chatSessionsEmptySubtitle": "সেবা এআই-কে প্রশ্ন করতে নতুন চ্যাট শুরু করুন।",
+  "chatSessionsError": "পূর্ববর্তী চ্যাট লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
 }
 

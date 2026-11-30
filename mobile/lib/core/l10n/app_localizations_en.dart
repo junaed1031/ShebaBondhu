@@ -1220,4 +1220,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accessRemovedByPatient => 'Access removed by the patient';
+
+  @override
+  String get chatDisclaimer =>
+      'This is guidance, not a diagnosis. In an emergency call 999.';
+
+  @override
+  String get chatInputHint => 'Type your health question...';
+
+  @override
+  String get chatSendTooltip => 'Send message';
+
+  @override
+  String chatCharCounter(String count, String max) {
+    return '$count/$max';
+  }
+
+  @override
+  String get chatTypingIndicator => 'Sheba AI is typing...';
+
+  @override
+  String get chatMessageCopied => 'Message copied';
+
+  @override
+  String get chatCopyTooltip => 'Long press to copy message';
+
+  @override
+  String get chatEmptyTitle => 'Ask Sheba AI';
+
+  @override
+  String get chatEmptySubtitle =>
+      'Ask a question about your health or symptoms in Bangla or English.';
+
+  @override
+  String get chatLoadingMessages => 'Loading conversation...';
+
+  @override
+  String get chatLoadError => 'Could not load conversation. Please try again.';
+
+  @override
+  String get chatRateLimitReached =>
+      'You have reached today\'s chat limit. Please try again tomorrow.';
+
+  @override
+  String get chatInputDisabledTomorrowHint =>
+      'Daily limit reached — available again tomorrow';
+
+  @override
+  String get chatErrorLlmUnavailable =>
+      'AI assistant is temporarily unavailable. Please try again later.';
+
+  @override
+  String get chatErrorNetwork => 'No internet connection. Please try again.';
+
+  @override
+  String get chatErrorServiceNotAvailable =>
+      'Service is currently not available.';
+
+  @override
+  String get chatSessionsTooltip => 'Past chats';
+
+  @override
+  String get chatSessionsTitle => 'Chat History';
+
+  @override
+  String get chatNewChat => 'New chat';
+
+  @override
+  String get chatUntitledSession => 'Conversation';
+
+  @override
+  String get chatSessionsLoading => 'Loading past chats...';
+
+  @override
+  String get chatSessionsEmptyTitle => 'No past chats yet';
+
+  @override
+  String get chatSessionsEmptySubtitle =>
+      'Start a new chat to ask Sheba AI a health question.';
+
+  @override
+  String get chatSessionsError =>
+      'Could not load past chats. Please try again.';
 }

@@ -8,6 +8,8 @@ import 'package:sheba_bondhu/core/network/api_client.dart';
 import 'package:sheba_bondhu/core/routing/app_router.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
+import 'package:sheba_bondhu/features/chat/data/chat_repository.dart';
 import 'package:sheba_bondhu/features/family/data/guardian_models.dart';
 import 'package:sheba_bondhu/features/family/data/guardian_repository.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
@@ -63,6 +65,18 @@ class FakeNavGuardianRepo extends GuardianRepository {
 
   @override
   Future<List<GuardianLinkItemModel>> getMyPatients() async => patients;
+}
+
+class FakeNavChatRepo extends ChatRepository {
+  FakeNavChatRepo() : super(apiClient: ApiClient(customDio: Dio()));
+
+  @override
+  Future<ChatSessionListResponseModel> getSessions({
+    int limit = 20,
+    String? cursor,
+  }) async {
+    return const ChatSessionListResponseModel(sessions: []);
+  }
 }
 
 class FakeUser extends Fake implements User {
@@ -123,6 +137,7 @@ void main() {
           sessionProvider.overrideWith(() => FakeNavPatientSessionNotifier()),
           medicineRepositoryProvider.overrideWithValue(FakeNavMedicineRepo()),
           guardianRepositoryProvider.overrideWithValue(FakeNavGuardianRepo()),
+          chatRepositoryProvider.overrideWithValue(FakeNavChatRepo()),
         ],
       );
       addTearDown(container.dispose);
@@ -166,7 +181,8 @@ void main() {
       // Tap on Sheba AI tab
       await tester.tap(find.byKey(const Key('nav_destination_sheba_ai')));
       await tester.pumpAndSettle();
-      expect(find.text('Coming Soon'), findsOneWidget);
+      expect(find.byKey(const Key('chat_disclaimer_banner')), findsOneWidget);
+      expect(find.text('Ask Sheba AI'), findsOneWidget);
 
       // Tap on Doctor tab
       await tester.tap(find.byKey(const Key('nav_destination_doctor')));

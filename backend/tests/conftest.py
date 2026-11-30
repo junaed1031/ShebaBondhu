@@ -17,6 +17,10 @@ from app.core.security import (
 from app.main import create_app
 from app.modules.cron.service import set_cron_service
 from app.agents.guardian_alert import set_guardian_alert_agent
+from app.agents.llm.factory import set_llm_provider
+from app.agents.orchestrator import set_orchestrator
+from app.modules.chat.repository import set_chat_repository
+from app.modules.chat.service import set_chat_service
 from app.modules.guardian.repository import set_guardian_repository
 from app.modules.guardian.service import set_guardian_service
 from app.modules.medicine.repository import set_medicine_repository
@@ -310,6 +314,9 @@ class FakeFirestore:
 def fake_db(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeFirestore, None, None]:
     """Provide clean FakeFirestore instance."""
     monkeypatch.setenv("MISSED_GRACE_MINUTES", "30")
+    monkeypatch.setenv("LLM_PROVIDER", "")
+    monkeypatch.setenv("LLM_API_KEY", "")
+    monkeypatch.setenv("LLM_MODEL", "")
     get_settings.cache_clear()
     db = FakeFirestore()
     set_firestore_client(db)
@@ -325,6 +332,10 @@ def fake_db(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeFirestore, None, N
     set_reading_service(None)
     set_cron_service(None)
     set_guardian_alert_agent(None)
+    set_llm_provider(None)
+    set_orchestrator(None)
+    set_chat_repository(None)
+    set_chat_service(None)
     get_settings.cache_clear()
 
 

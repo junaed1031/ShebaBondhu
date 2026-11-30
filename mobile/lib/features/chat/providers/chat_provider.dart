@@ -1,0 +1,400 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sheba_bondhu/core/network/api_exceptions.dart';
+import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
+import 'package:sheba_bondhu/features/chat/data/chat_repository.dart';
+
+typedef ClockFn = DateTime Function();
+
+final chatClockProvider = Provider<ClockFn>((ref) => DateTime.now);
+
+/// Computes the next Asia/Dhaka (UTC+06:00) midnight in UTC.
+DateTime nextDhakaMidnightUtc(DateTime now) {
+  final dhakaNow = now.toUtc().add(const Duration(hours: 6));
+  return DateTime.utc(dhakaNow.year, dhakaNow.month, dhakaNow.day)
+      .add(const Duration(days: 1))
+      .subtract(const Duration(hours: 6));
+}
+
+enum ChatSendErrorKind {
+  rateLimited,
+  llmUnavailable,
+  network,
+  serviceNotConfigured,
+}
+
+ChatSendErrorKind classifyChatSendError(Object err) {
+  final ApiException apiErr;
+  if (err is ApiException) {
+    apiErr = err;
+  } else if (err is DioException) {
+    apiErr = ApiException.fromDioException(err);
+  } else {
+    return ChatSendErrorKind.network;
+  }
+
+  if (apiErr.statusCode == 429 || apiErr.code == 'RATE_LIMITED') {
+    return ChatSendErrorKind.rateLimited;
+  }
+  if (apiErr.code == 'LLM_NOT_CONFIGURED') {
+    return ChatSendErrorKind.serviceNotConfigured;
+  }
+  if (apiErr.code == 'NETWORK_ERROR' || apiErr.statusCode == null) {
+    return ChatSendErrorKind.network;
+  }
+  if (apiErr.code == 'LLM_UNAVAILABLE' || apiErr.statusCode == 503) {
+    return ChatSendErrorKind.llmUnavailable;
+  }
+  return ChatSendErrorKind.llmUnavailable;
+}
+
+class ChatViewState {
+  final String? activeSessionId;
+  final List<ChatMessageModel> messages;
+  final bool isSending;
+  final ChatSendErrorKind? sendError;
+  final DateTime? rateLimitedUntilUtc;
+
+  const ChatViewState({
+    required this.activeSessionId,
+    required this.messages,
+    this.isSending = false,
+    this.sendError,
+    this.rateLimitedUntilUtc,
+  });
+
+  bool isRateLimitedAt(DateTime now) {
+    final until = rateLimitedUntilUtc;
+    if (until == null) return false;
+    return now.toUtc().isBefore(until);
+  }
+
+  bool get canRetrySend =>
+      sendError == ChatSendErrorKind.llmUnavailable ||
+      sendError == ChatSendErrorKind.network;
+
+  ChatViewState copyWith({
+    String? activeSessionId,
+    bool clearActiveSessionId = false,
+    List<ChatMessageModel>? messages,
+    bool? isSending,
+    ChatSendErrorKind? sendError,
+    bool clearSendError = false,
+    DateTime? rateLimitedUntilUtc,
+    bool clearRateLimit = false,
+  }) {
+    return ChatViewState(
+      activeSessionId: clearActiveSessionId
+          ? null
+          : (activeSessionId ?? this.activeSessionId),
+      messages: messages ?? this.messages,
+      isSending: isSending ?? this.isSending,
+      sendError: clearSendError ? null : (sendError ?? this.sendError),
+      rateLimitedUntilUtc: clearRateLimit
+          ? null
+          : (rateLimitedUntilUtc ?? this.rateLimitedUntilUtc),
+    );
+  }
+}
+
+class ChatNotifier extends AsyncNotifier<ChatViewState> {
+  Timer? _rateLimitResetTimer;
+
+  @override
+  FutureOr<ChatViewState> build() async {
+    ref.watch(sessionProvider.select((s) => s.userProfile?.uid));
+    ref.onDispose(() {
+      _rateLimitResetTimer?.cancel();
+      _rateLimitResetTimer = null;
+    });
+
+    final repo = ref.watch(chatRepositoryProvider);
+    return _loadLatestOrEmpty(repo);
+  }
+
+  DateTime? _preservedActiveRateLimit() {
+    final until = state.value?.rateLimitedUntilUtc;
+    if (until == null) return null;
+    final now = ref.read(chatClockProvider)();
+    return now.toUtc().isBefore(until) ? until : null;
+  }
+
+  Future<ChatViewState> _loadLatestOrEmpty(
+    ChatRepository repo, {
+    DateTime? rateLimitedUntilUtc,
+  }) async {
+    final sessionsRes = await repo.getSessions(limit: 20);
+    if (sessionsRes.sessions.isEmpty) {
+      return ChatViewState(
+        activeSessionId: null,
+        messages: const [],
+        rateLimitedUntilUtc: rateLimitedUntilUtc,
+      );
+    }
+    final latest = sessionsRes.sessions.first;
+    final messages = await repo.getAllSessionMessages(latest.id);
+    return ChatViewState(
+      activeSessionId: latest.id,
+      messages: messages,
+      rateLimitedUntilUtc: rateLimitedUntilUtc,
+    );
+  }
+
+  Future<void> retryInitialLoad() async {
+    final preservedLimit = _preservedActiveRateLimit();
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(() async {
+      final repo = ref.read(chatRepositoryProvider);
+      return _loadLatestOrEmpty(repo, rateLimitedUntilUtc: preservedLimit);
+    });
+  }
+
+  Future<void> openSession(String sessionId) async {
+    final preservedLimit = _preservedActiveRateLimit();
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(() async {
+      final repo = ref.read(chatRepositoryProvider);
+      final messages = await repo.getAllSessionMessages(sessionId);
+      return ChatViewState(
+        activeSessionId: sessionId,
+        messages: messages,
+        rateLimitedUntilUtc: preservedLimit,
+      );
+    });
+  }
+
+  void startNewChat() {
+    final preservedLimit = _preservedActiveRateLimit();
+    state = AsyncValue.data(
+      ChatViewState(
+        activeSessionId: null,
+        messages: const [],
+        rateLimitedUntilUtc: preservedLimit,
+      ),
+    );
+  }
+
+  void _scheduleRateLimitReset(DateTime untilUtc, DateTime now) {
+    _rateLimitResetTimer?.cancel();
+    final delay = untilUtc.difference(now.toUtc());
+    if (delay <= Duration.zero) return;
+
+    _rateLimitResetTimer = Timer(
+      delay + const Duration(milliseconds: 50),
+      () {
+        if (!ref.mounted) return;
+        final current = state.value;
+        if (current == null) return;
+        state = AsyncValue.data(
+          current.copyWith(
+            clearRateLimit: true,
+            clearSendError: current.sendError == ChatSendErrorKind.rateLimited,
+          ),
+        );
+      },
+    );
+  }
+
+  /// Sends a message to Sheba AI.
+  ///
+  /// Returns `true` only when the server persisted the turn (`200 OK`) so the
+  /// caller can clear the input field safely. On error, existing messages are
+  /// untouched and `false` is returned so the input text remains for retry
+  /// without duplicating messages.
+  Future<bool> sendMessage(String rawText) async {
+    final current = state.value;
+    if (current == null || current.isSending) return false;
+
+    final now = ref.read(chatClockProvider)();
+    if (current.isRateLimitedAt(now)) {
+      return false;
+    }
+
+    final trimmed = rawText.trim();
+    if (trimmed.isEmpty || rawText.characters.length > kMaxChatMessageLength) {
+      return false;
+    }
+
+    state = AsyncValue.data(
+      current.copyWith(
+        isSending: true,
+        clearSendError: true,
+      ),
+    );
+
+    final repo = ref.read(chatRepositoryProvider);
+    final language = ref.read(sessionProvider).userProfile?.language;
+
+    try {
+      final res = await repo.sendMessage(
+        content: trimmed,
+        sessionId: current.activeSessionId,
+        language: language,
+      );
+      if (!ref.mounted) return false;
+
+      final existingIds = current.messages
+          .map((m) => m.id)
+          .where((id) => id.isNotEmpty)
+          .toSet();
+      final updatedMessages = List<ChatMessageModel>.from(current.messages);
+      for (final msg in [res.userMessage, res.assistantMessage]) {
+        if (msg.id.isEmpty || existingIds.add(msg.id)) {
+          updatedMessages.add(msg);
+        }
+      }
+
+      state = AsyncValue.data(
+        current.copyWith(
+          activeSessionId: res.sessionId,
+          messages: updatedMessages,
+          isSending: false,
+          clearSendError: true,
+        ),
+      );
+      ref.invalidate(chatSessionsProvider);
+      return true;
+    } catch (e) {
+      if (!ref.mounted) return false;
+      final kind = classifyChatSendError(e);
+      if (kind == ChatSendErrorKind.rateLimited) {
+        final until = nextDhakaMidnightUtc(now);
+        _scheduleRateLimitReset(until, now);
+        state = AsyncValue.data(
+          current.copyWith(
+            isSending: false,
+            sendError: kind,
+            rateLimitedUntilUtc: until,
+          ),
+        );
+      } else {
+        state = AsyncValue.data(
+          current.copyWith(
+            isSending: false,
+            sendError: kind,
+          ),
+        );
+      }
+      return false;
+    }
+  }
+}
+
+final chatProvider = AsyncNotifierProvider<ChatNotifier, ChatViewState>(
+  () => ChatNotifier(),
+  retry: (retryCount, error) => null,
+);
+
+class ChatSessionsState {
+  final List<ChatSessionItemModel> sessions;
+  final String? nextCursor;
+  final bool isLoadingMore;
+  final Object? loadMoreError;
+
+  const ChatSessionsState({
+    required this.sessions,
+    this.nextCursor,
+    this.isLoadingMore = false,
+    this.loadMoreError,
+  });
+
+  bool get hasMore => nextCursor != null && nextCursor!.isNotEmpty;
+
+  ChatSessionsState copyWith({
+    List<ChatSessionItemModel>? sessions,
+    String? nextCursor,
+    bool clearNextCursor = false,
+    bool? isLoadingMore,
+    Object? loadMoreError,
+    bool clearLoadMoreError = false,
+  }) {
+    return ChatSessionsState(
+      sessions: sessions ?? this.sessions,
+      nextCursor: clearNextCursor ? null : (nextCursor ?? this.nextCursor),
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      loadMoreError:
+          clearLoadMoreError ? null : (loadMoreError ?? this.loadMoreError),
+    );
+  }
+}
+
+class ChatSessionsNotifier extends AsyncNotifier<ChatSessionsState> {
+  static const int pageLimit = 20;
+
+  @override
+  FutureOr<ChatSessionsState> build() async {
+    final repo = ref.watch(chatRepositoryProvider);
+    final res = await repo.getSessions(limit: pageLimit);
+    return ChatSessionsState(
+      sessions: res.sessions,
+      nextCursor: res.nextCursor,
+    );
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(() async {
+      final repo = ref.read(chatRepositoryProvider);
+      final res = await repo.getSessions(limit: pageLimit);
+      return ChatSessionsState(
+        sessions: res.sessions,
+        nextCursor: res.nextCursor,
+      );
+    });
+  }
+
+  Future<void> loadMore() async {
+    final current = state.value;
+    if (current == null || !current.hasMore || current.isLoadingMore) {
+      return;
+    }
+
+    state = AsyncValue.data(
+      current.copyWith(isLoadingMore: true, clearLoadMoreError: true),
+    );
+
+    try {
+      final repo = ref.read(chatRepositoryProvider);
+      final res = await repo.getSessions(
+        limit: pageLimit,
+        cursor: current.nextCursor,
+      );
+      if (!ref.mounted) return;
+
+      final existingIds = current.sessions.map((s) => s.id).toSet();
+      final combined = List<ChatSessionItemModel>.from(current.sessions);
+      for (final item in res.sessions) {
+        if (item.id.isEmpty || existingIds.add(item.id)) {
+          combined.add(item);
+        }
+      }
+
+      state = AsyncValue.data(
+        ChatSessionsState(
+          sessions: combined,
+          nextCursor: res.nextCursor,
+          isLoadingMore: false,
+          loadMoreError: null,
+        ),
+      );
+    } catch (e) {
+      if (!ref.mounted) return;
+      state = AsyncValue.data(
+        current.copyWith(
+          isLoadingMore: false,
+          loadMoreError: e,
+        ),
+      );
+    }
+  }
+}
+
+final chatSessionsProvider =
+    AsyncNotifierProvider.autoDispose<ChatSessionsNotifier, ChatSessionsState>(
+  () => ChatSessionsNotifier(),
+  retry: (retryCount, error) => null,
+);
