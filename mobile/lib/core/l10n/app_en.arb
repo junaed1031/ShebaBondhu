@@ -597,6 +597,17 @@
     }
   },
   "openLocationInMaps": "Open location in Maps",
-  "viewPatientDashboardAction": "View"
+  "viewPatientDashboardAction": "View",
+
+  "voiceMicStartTooltip": "Start voice input",
+  "voiceMicStopTooltip": "Stop voice input",
+  "voiceListeningIndicator": "Listening... Tap mic to stop",
+  "voiceBanglaUnavailable": "Bangla voice input is not available on this phone, please type",
+  "voicePermissionDenied": "Microphone permission was denied. Please allow microphone access or type your message.",
+  "voicePermissionPermanentlyDenied": "Microphone permission is turned off. Open Settings to allow microphone access, or type your message.",
+  "voiceOpenSettings": "Open Settings",
+  "voiceNoSpeechDetected": "No speech detected. Tap the microphone to try again, or type your message.",
+  "voiceErrorGeneric": "Voice input could not complete. Please try again or type your message.",
+  "voiceUnavailableOnDevice": "Voice input is not available on this phone, please type."
 }
 

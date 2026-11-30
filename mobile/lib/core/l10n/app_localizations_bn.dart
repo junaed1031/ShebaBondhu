@@ -1367,4 +1367,41 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get viewPatientDashboardAction => 'দেখুন';
+
+  @override
+  String get voiceMicStartTooltip => 'ভয়েস ইনপুট শুরু করুন';
+
+  @override
+  String get voiceMicStopTooltip => 'ভয়েস ইনপুট বন্ধ করুন';
+
+  @override
+  String get voiceListeningIndicator =>
+      'শোনা হচ্ছে... বন্ধ করতে মাইকে ট্যাপ করুন';
+
+  @override
+  String get voiceBanglaUnavailable =>
+      'এই ফোনে বাংলা ভয়েস ইনপুট সমর্থিত নয়, অনুগ্রহ করে টাইপ করুন';
+
+  @override
+  String get voicePermissionDenied =>
+      'মাইক্রোফোনের অনুমতি দেওয়া হয়নি। অনুগ্রহ করে অনুমতি দিন অথবা আপনার প্রশ্ন টাইপ করুন।';
+
+  @override
+  String get voicePermissionPermanentlyDenied =>
+      'মাইক্রোফোনের অনুমতি স্থায়ীভাবে বন্ধ আছে। সেটিংস খুলে অনুমতি দিন অথবা আপনার প্রশ্ন টাইপ করুন।';
+
+  @override
+  String get voiceOpenSettings => 'সেটিংস খুলুন';
+
+  @override
+  String get voiceNoSpeechDetected =>
+      'কোনো কথা শোনা যায়নি। আবার চেষ্টা করতে মাইকে ট্যাপ করুন অথবা টাইপ করুন।';
+
+  @override
+  String get voiceErrorGeneric =>
+      'ভয়েস ইনপুটে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন অথবা টাইপ করুন।';
+
+  @override
+  String get voiceUnavailableOnDevice =>
+      'এই ফোনে ভয়েস ইনপুট উপলব্ধ নয়, অনুগ্রহ করে টাইপ করুন।';
 }

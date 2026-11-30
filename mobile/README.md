@@ -112,3 +112,23 @@ To ensure medicine reminders fire reliably and on time, users on these devices s
 
 For detailed device-specific walkthroughs and manufacturer quirks, visit [dontkillmyapp.com](https://dontkillmyapp.com).
 
+---
+
+## 🎤 Voice Input (`speech_to_text`) — Device & Android Version Test Results
+
+Chat voice input uses `speech_to_text` (`^7.5.0`) with `RECORD_AUDIO`, `android.speech.RecognitionService` intent query, `SpeechToText.androidNoBluetooth`, `bn_BD` when the app language is Bangla and supported by the device, and `en_US` / typing fallback otherwise.
+
+### Manual Test Matrix (Update with `works` / `does not work` after testing on each device)
+
+| Device / Target | Android Version | English (`en_US`) | Bangla (`bn_BD`) | Permission & Open Settings | Typing Fallback | Status & Notes |
+|---|---|---|---|---|---|---|
+| Android Emulator (`Medium_Phone_API_37.0`) | Android 17 / API 37 | Not verified (emulator blocked) | Not verified (emulator blocked) | Not verified (emulator blocked) | Not verified (emulator blocked) | Host C: drive had `6921 MB` free vs `12288 MB` required for AVD userdata partition (`flutter build apk --debug` succeeded). |
+| Physical Device 1 *(fill model, e.g. Pixel / Stock)* | Android 14 / 15 | *(works / does not work)* | *(works / does not work)* | *(works / does not work)* | *(works / does not work)* | Verify Google app speech recognition & `bn_BD` support. |
+| Physical Device 2 *(fill model, e.g. Samsung One UI)* | Android 13 / 14 | *(works / does not work)* | *(works / does not work)* | *(works / does not work)* | *(works / does not work)* | Check whether Samsung Speech vs Google Speech Engine is default. |
+| Physical Device 3 *(fill model, e.g. Xiaomi / Redmi)* | Android 12 / 13 / 14 | *(works / does not work)* | *(works / does not work)* | *(works / does not work)* | *(works / does not work)* | Verify Google app is enabled and `bn_BD` pack is installed. |
+
+### Notes for Physical Android Testing
+- **If Bangla (`bn_BD`) reports unavailable:** On Android 13+, `speech_to_text.locales()` queries on-device supported languages via `SpeechRecognizer.isOnDeviceRecognitionAvailable`. Open **Settings > System > Languages & input > Speech / Voice input (Google)** and download **বাংলা (বাংলাদেশ)** if supported on the device; otherwise the app displays *"Bangla voice input is not available on this phone, please type"* and keeps typing enabled.
+- **If speech recognition fails immediately on an emulator or OEM phone:** Ensure the **Google** app (`com.google.android.googlequicksearchbox`) is installed, enabled, and granted Microphone permission.
+
+

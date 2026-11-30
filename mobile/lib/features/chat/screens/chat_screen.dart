@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,10 +8,12 @@ import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/utils/location_service.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 import 'package:sheba_bondhu/features/chat/providers/chat_provider.dart';
+import 'package:sheba_bondhu/features/chat/providers/voice_input_provider.dart';
 import 'package:sheba_bondhu/features/chat/screens/chat_sessions_screen.dart';
 import 'package:sheba_bondhu/features/chat/widgets/emergency_card.dart';
 import 'package:sheba_bondhu/features/chat/widgets/message_bubble.dart';
 import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
+import 'package:sheba_bondhu/features/chat/widgets/voice_input_button.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -28,6 +32,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _inputFocusNode = FocusNode();
+  String _voiceBaseText = '';
+  bool _applyingVoiceText = false;
 
   @override
   void initState() {
@@ -45,9 +51,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _onInputChanged() {
-    if (mounted) {
-      setState(() {});
+    if (!mounted) return;
+    if (!_applyingVoiceText && ref.read(voiceInputProvider).isListening) {
+      _voiceBaseText = _inputController.text;
     }
+    setState(() {});
   }
 
   void _scrollToBottom({bool animated = true}) {
@@ -66,6 +74,47 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
+  void _applyRecognizedWords(String recognizedWords) {
+    if (!mounted) return;
+    final String combined;
+    if (_voiceBaseText.isEmpty) {
+      combined = recognizedWords;
+    } else if (recognizedWords.isEmpty) {
+      combined = _voiceBaseText;
+    } else if (RegExp(r'\s$').hasMatch(_voiceBaseText)) {
+      combined = '$_voiceBaseText$recognizedWords';
+    } else {
+      combined = '$_voiceBaseText $recognizedWords';
+    }
+
+    final clamped = combined.characters.length > kMaxChatMessageLength
+        ? combined.characters.take(kMaxChatMessageLength).toString()
+        : combined;
+
+    _applyingVoiceText = true;
+    _inputController.value = TextEditingValue(
+      text: clamped,
+      selection: TextSelection.collapsed(offset: clamped.length),
+    );
+    _applyingVoiceText = false;
+  }
+
+  Future<void> _handleVoiceToggle(String appLanguage) async {
+    final voiceState = ref.read(voiceInputProvider);
+    if (!voiceState.isListening) {
+      _voiceBaseText = _inputController.text;
+    }
+    await ref.read(voiceInputProvider.notifier).toggleListening(
+          appLanguage: appLanguage,
+          onWords: _applyRecognizedWords,
+          onFallbackToTyping: () {
+            if (mounted) {
+              _inputFocusNode.requestFocus();
+            }
+          },
+        );
+  }
+
   Future<void> _handleSend() async {
     final chatState = ref.read(chatProvider).value;
     final now = ref.read(chatClockProvider)();
@@ -77,6 +126,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         text.characters.length > kMaxChatMessageLength) {
       return;
     }
+
+    final voiceNotifier = ref.read(voiceInputProvider.notifier);
+    if (ref.read(voiceInputProvider).isListening) {
+      await voiceNotifier.stopListening();
+      if (!mounted) return;
+    }
+    voiceNotifier.dismissFeedback();
 
     final locationService = ref.read(locationPermissionServiceProvider);
     final location = await locationService.resolveLocationForRequest(
@@ -111,12 +167,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final l10n = AppLocalizations.of(context);
     final locale = l10n?.localeName ?? 'bn';
     final chatAsync = ref.watch(chatProvider);
+    final voiceState = ref.watch(voiceInputProvider);
     final now = ref.watch(chatClockProvider)();
 
     ref.listen<AsyncValue<ChatViewState>>(chatProvider, (prev, next) {
       final prevData = prev?.value;
       final nextData = next.value;
       if (nextData == null) return;
+
+      if (prevData != null &&
+          prevData.activeSessionId != nextData.activeSessionId &&
+          ref.read(voiceInputProvider).isListening) {
+        unawaited(ref.read(voiceInputProvider.notifier).stopListening());
+      }
 
       final loadedInitially = prevData == null && nextData.messages.isNotEmpty;
       final switchedSession = prevData != null &&
@@ -262,12 +325,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 isRetrying: isSending,
                 onRetry: _handleSend,
               ),
+            if (voiceState.feedback != null)
+              _VoiceFeedbackBanner(
+                feedbackKind: voiceState.feedback!,
+                l10n: l10n,
+                onOpenSettings: () =>
+                    ref.read(voiceInputProvider.notifier).openSettings(),
+                onDismiss: () =>
+                    ref.read(voiceInputProvider.notifier).dismissFeedback(),
+              ),
             _ChatInputBar(
               controller: _inputController,
               focusNode: _inputFocusNode,
               enabled: canType,
               canSend: canSend,
               isSending: isSending,
+              isVoiceListening: voiceState.isListening,
+              isVoiceInitializing: voiceState.isInitializing,
               charCount: charCount,
               locale: locale,
               hintText: isRateLimited
@@ -279,7 +353,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     localizeDigits('$kMaxChatMessageLength', locale),
                   ) ??
                   '${localizeDigits('$charCount', locale)}/${localizeDigits('$kMaxChatMessageLength', locale)}',
+              listeningLabel: l10n?.voiceListeningIndicator ??
+                  'Listening... Tap mic to stop',
+              voiceStartTooltip:
+                  l10n?.voiceMicStartTooltip ?? 'Start voice input',
+              voiceStopTooltip:
+                  l10n?.voiceMicStopTooltip ?? 'Stop voice input',
               sendTooltip: l10n?.chatSendTooltip ?? 'Send message',
+              onToggleVoice: () => _handleVoiceToggle(locale),
               onSend: _handleSend,
             ),
           ],
@@ -614,17 +695,130 @@ class _SendErrorBanner extends StatelessWidget {
   }
 }
 
+class _VoiceFeedbackBanner extends StatelessWidget {
+  final VoiceFeedbackKind feedbackKind;
+  final AppLocalizations? l10n;
+  final VoidCallback onOpenSettings;
+  final VoidCallback onDismiss;
+
+  const _VoiceFeedbackBanner({
+    required this.feedbackKind,
+    required this.l10n,
+    required this.onOpenSettings,
+    required this.onDismiss,
+  });
+
+  String _message() {
+    switch (feedbackKind) {
+      case VoiceFeedbackKind.banglaUnavailable:
+        return l10n?.voiceBanglaUnavailable ??
+            'Bangla voice input is not available on this phone, please type';
+      case VoiceFeedbackKind.permissionDenied:
+        return l10n?.voicePermissionDenied ??
+            'Microphone permission was denied. Please allow microphone access or type your message.';
+      case VoiceFeedbackKind.permissionPermanentlyDenied:
+        return l10n?.voicePermissionPermanentlyDenied ??
+            'Microphone permission is turned off. Open Settings to allow microphone access, or type your message.';
+      case VoiceFeedbackKind.noSpeechDetected:
+        return l10n?.voiceNoSpeechDetected ??
+            'No speech detected. Tap the microphone to try again, or type your message.';
+      case VoiceFeedbackKind.unavailableOnDevice:
+        return l10n?.voiceUnavailableOnDevice ??
+            'Voice input is not available on this phone, please type.';
+      case VoiceFeedbackKind.genericError:
+        return l10n?.voiceErrorGeneric ??
+            'Voice input could not complete. Please try again or type your message.';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isWarningOnly = feedbackKind == VoiceFeedbackKind.banglaUnavailable ||
+        feedbackKind == VoiceFeedbackKind.noSpeechDetected;
+    final bgColor = isWarningOnly
+        ? theme.colorScheme.secondaryContainer
+        : theme.colorScheme.errorContainer;
+    final fgColor = isWarningOnly
+        ? theme.colorScheme.onSecondaryContainer
+        : theme.colorScheme.onErrorContainer;
+    final icon = isWarningOnly
+        ? Icons.info_outline_rounded
+        : Icons.mic_off_rounded;
+
+    return Container(
+      key: const Key('voice_feedback_banner'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: bgColor,
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 22, color: fgColor),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _message(),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: fgColor,
+              ),
+            ),
+          ),
+          if (feedbackKind ==
+              VoiceFeedbackKind.permissionPermanentlyDenied) ...[
+            const SizedBox(width: 8),
+            FilledButton.tonal(
+              key: const Key('voice_open_settings_button'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(88, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                textStyle: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: onOpenSettings,
+              child: Text(l10n?.voiceOpenSettings ?? 'Open Settings'),
+            ),
+          ],
+          IconButton(
+            key: const Key('voice_feedback_dismiss_button'),
+            onPressed: onDismiss,
+            icon: Icon(Icons.close_rounded, color: fgColor, size: 20),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+            tooltip: l10n?.dismiss ?? 'Dismiss',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ChatInputBar extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final bool enabled;
   final bool canSend;
   final bool isSending;
+  final bool isVoiceListening;
+  final bool isVoiceInitializing;
   final int charCount;
   final String locale;
   final String hintText;
   final String counterText;
+  final String listeningLabel;
+  final String voiceStartTooltip;
+  final String voiceStopTooltip;
   final String sendTooltip;
+  final VoidCallback onToggleVoice;
   final VoidCallback onSend;
 
   const _ChatInputBar({
@@ -633,11 +827,17 @@ class _ChatInputBar extends StatelessWidget {
     required this.enabled,
     required this.canSend,
     required this.isSending,
+    required this.isVoiceListening,
+    required this.isVoiceInitializing,
     required this.charCount,
     required this.locale,
     required this.hintText,
     required this.counterText,
+    required this.listeningLabel,
+    required this.voiceStartTooltip,
+    required this.voiceStopTooltip,
     required this.sendTooltip,
+    required this.onToggleVoice,
     required this.onSend,
   });
 
@@ -660,6 +860,7 @@ class _ChatInputBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (isVoiceListening) VoiceListeningBanner(label: listeningLabel),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -723,7 +924,16 @@ class _ChatInputBar extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
+              VoiceInputButton(
+                isListening: isVoiceListening,
+                isInitializing: isVoiceInitializing,
+                enabled: enabled,
+                startTooltip: voiceStartTooltip,
+                stopTooltip: voiceStopTooltip,
+                onPressed: onToggleVoice,
+              ),
+              const SizedBox(width: 8),
               SizedBox(
                 width: 52,
                 height: 52,

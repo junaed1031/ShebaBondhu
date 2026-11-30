@@ -1365,4 +1365,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewPatientDashboardAction => 'View';
+
+  @override
+  String get voiceMicStartTooltip => 'Start voice input';
+
+  @override
+  String get voiceMicStopTooltip => 'Stop voice input';
+
+  @override
+  String get voiceListeningIndicator => 'Listening... Tap mic to stop';
+
+  @override
+  String get voiceBanglaUnavailable =>
+      'Bangla voice input is not available on this phone, please type';
+
+  @override
+  String get voicePermissionDenied =>
+      'Microphone permission was denied. Please allow microphone access or type your message.';
+
+  @override
+  String get voicePermissionPermanentlyDenied =>
+      'Microphone permission is turned off. Open Settings to allow microphone access, or type your message.';
+
+  @override
+  String get voiceOpenSettings => 'Open Settings';
+
+  @override
+  String get voiceNoSpeechDetected =>
+      'No speech detected. Tap the microphone to try again, or type your message.';
+
+  @override
+  String get voiceErrorGeneric =>
+      'Voice input could not complete. Please try again or type your message.';
+
+  @override
+  String get voiceUnavailableOnDevice =>
+      'Voice input is not available on this phone, please type.';
 }

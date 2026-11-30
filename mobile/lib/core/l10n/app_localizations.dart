@@ -2629,6 +2629,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View'**
   String get viewPatientDashboardAction;
+
+  /// No description provided for @voiceMicStartTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Start voice input'**
+  String get voiceMicStartTooltip;
+
+  /// No description provided for @voiceMicStopTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop voice input'**
+  String get voiceMicStopTooltip;
+
+  /// No description provided for @voiceListeningIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening... Tap mic to stop'**
+  String get voiceListeningIndicator;
+
+  /// No description provided for @voiceBanglaUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangla voice input is not available on this phone, please type'**
+  String get voiceBanglaUnavailable;
+
+  /// No description provided for @voicePermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone permission was denied. Please allow microphone access or type your message.'**
+  String get voicePermissionDenied;
+
+  /// No description provided for @voicePermissionPermanentlyDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone permission is turned off. Open Settings to allow microphone access, or type your message.'**
+  String get voicePermissionPermanentlyDenied;
+
+  /// No description provided for @voiceOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get voiceOpenSettings;
+
+  /// No description provided for @voiceNoSpeechDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'No speech detected. Tap the microphone to try again, or type your message.'**
+  String get voiceNoSpeechDetected;
+
+  /// No description provided for @voiceErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input could not complete. Please try again or type your message.'**
+  String get voiceErrorGeneric;
+
+  /// No description provided for @voiceUnavailableOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input is not available on this phone, please type.'**
+  String get voiceUnavailableOnDevice;
 }
 
 class _AppLocalizationsDelegate
