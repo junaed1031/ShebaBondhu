@@ -1221,4 +1221,87 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get accessRemovedByPatient => 'রোগী অ্যাক্সেস সরিয়ে নিয়েছেন';
+
+  @override
+  String get chatDisclaimer =>
+      'এটি স্বাস্থ্য পরামর্শ, রোগ নির্ণয় নয়। জরুরি অবস্থায় ৯৯৯ নম্বরে কল করুন।';
+
+  @override
+  String get chatInputHint => 'আপনার স্বাস্থ্য বিষয়ক প্রশ্ন লিখুন...';
+
+  @override
+  String get chatSendTooltip => 'পাঠান';
+
+  @override
+  String chatCharCounter(String count, String max) {
+    return '$count/$max';
+  }
+
+  @override
+  String get chatTypingIndicator => 'সেবা এআই লিখছে...';
+
+  @override
+  String get chatMessageCopied => 'মেসেজ কপি করা হয়েছে';
+
+  @override
+  String get chatCopyTooltip => 'মেসেজ কপি করতে চাপ দিয়ে ধরে রাখুন';
+
+  @override
+  String get chatEmptyTitle => 'সেবা এআই-কে জিজ্ঞাসা করুন';
+
+  @override
+  String get chatEmptySubtitle =>
+      'বাংলা বা ইংরেজিতে আপনার স্বাস্থ্য বা লক্ষণ সম্পর্কে প্রশ্ন করুন।';
+
+  @override
+  String get chatLoadingMessages => 'কথোপকথন লোড হচ্ছে...';
+
+  @override
+  String get chatLoadError =>
+      'কথোপকথন লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+
+  @override
+  String get chatRateLimitReached =>
+      'আপনার আজকের চ্যাটের সীমা শেষ হয়েছে। অনুগ্রহ করে আগামীকাল আবার চেষ্টা করুন।';
+
+  @override
+  String get chatInputDisabledTomorrowHint =>
+      'আজকের সীমা শেষ — আগামীকাল আবার চ্যাট করতে পারবেন';
+
+  @override
+  String get chatErrorLlmUnavailable =>
+      'এআই সহকারী সাময়িকভাবে অনুপলব্ধ। অনুগ্রহ করে একটু পরে আবার চেষ্টা করুন।';
+
+  @override
+  String get chatErrorNetwork =>
+      'ইন্টারনেট সংযোগ নেই। অনুগ্রহ করে আবার চেষ্টা করুন।';
+
+  @override
+  String get chatErrorServiceNotAvailable => 'সেবাটি বর্তমানে উপলব্ধ নয়।';
+
+  @override
+  String get chatSessionsTooltip => 'পূর্ববর্তী চ্যাট';
+
+  @override
+  String get chatSessionsTitle => 'চ্যাট ইতিহাস';
+
+  @override
+  String get chatNewChat => 'নতুন চ্যাট';
+
+  @override
+  String get chatUntitledSession => 'কথোপকথন';
+
+  @override
+  String get chatSessionsLoading => 'পূর্ববর্তী চ্যাট লোড হচ্ছে...';
+
+  @override
+  String get chatSessionsEmptyTitle => 'এখনো কোনো পূর্ববর্তী চ্যাট নেই';
+
+  @override
+  String get chatSessionsEmptySubtitle =>
+      'সেবা এআই-কে প্রশ্ন করতে নতুন চ্যাট শুরু করুন।';
+
+  @override
+  String get chatSessionsError =>
+      'পূর্ববর্তী চ্যাট লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
 }

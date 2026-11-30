@@ -1,0 +1,720 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
+import 'package:sheba_bondhu/features/chat/providers/chat_provider.dart';
+import 'package:sheba_bondhu/features/chat/screens/chat_sessions_screen.dart';
+import 'package:sheba_bondhu/features/chat/widgets/message_bubble.dart';
+import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
+
+class ChatScreen extends ConsumerStatefulWidget {
+  const ChatScreen({super.key});
+
+  @override
+  ConsumerState<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends ConsumerState<ChatScreen> {
+  final TextEditingController _inputController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final FocusNode _inputFocusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _inputController.addListener(_onInputChanged);
+  }
+
+  @override
+  void dispose() {
+    _inputController.removeListener(_onInputChanged);
+    _inputController.dispose();
+    _scrollController.dispose();
+    _inputFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _onInputChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _scrollToBottom({bool animated = true}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final maxExtent = _scrollController.position.maxScrollExtent;
+      if (animated) {
+        _scrollController.animateTo(
+          maxExtent,
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      } else {
+        _scrollController.jumpTo(maxExtent);
+      }
+    });
+  }
+
+  Future<void> _handleSend() async {
+    final text = _inputController.text;
+    final sent = await ref.read(chatProvider.notifier).sendMessage(text);
+    if (!mounted) return;
+    if (sent) {
+      _inputController.clear();
+    }
+  }
+
+  void _openSessions() {
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/chat/sessions');
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const ChatSessionsScreen(),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final locale = l10n?.localeName ?? 'bn';
+    final chatAsync = ref.watch(chatProvider);
+    final now = ref.watch(chatClockProvider)();
+
+    ref.listen<AsyncValue<ChatViewState>>(chatProvider, (prev, next) {
+      final prevData = prev?.value;
+      final nextData = next.value;
+      if (nextData == null) return;
+
+      final loadedInitially = prevData == null && nextData.messages.isNotEmpty;
+      final switchedSession = prevData != null &&
+          prevData.activeSessionId != nextData.activeSessionId &&
+          nextData.messages.isNotEmpty;
+      final appendedMessages = prevData != null &&
+          nextData.messages.length > prevData.messages.length;
+      final startedTyping =
+          prevData != null && !prevData.isSending && nextData.isSending;
+
+      if (loadedInitially || switchedSession) {
+        _scrollToBottom(animated: false);
+      } else if (appendedMessages || startedTyping) {
+        _scrollToBottom(animated: true);
+      }
+    });
+
+    final chatState = chatAsync.value;
+    final isRateLimited =
+        chatState != null && chatState.isRateLimitedAt(now);
+    final isSending = chatState?.isSending ?? false;
+    final charCount = _inputController.text.characters.length;
+    final canType = chatAsync.hasValue && !isRateLimited && !isSending;
+    final canSend = canType &&
+        _inputController.text.trim().isNotEmpty &&
+        charCount <= kMaxChatMessageLength;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          l10n?.navShebaAi ?? 'Sheba AI',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          IconButton(
+            key: const Key('chat_sessions_action'),
+            onPressed: _openSessions,
+            icon: const Icon(Icons.history_rounded),
+            iconSize: 26,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            tooltip: l10n?.chatSessionsTooltip ?? 'Past chats',
+          ),
+        ],
+      ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            _DisclaimerBanner(
+              text: l10n?.chatDisclaimer ??
+                  'This is guidance, not a diagnosis. In an emergency call 999.',
+            ),
+            Expanded(
+              child: chatAsync.when(
+                loading: () => _ChatLoadingView(
+                  label: l10n?.chatLoadingMessages ?? 'Loading conversation...',
+                ),
+                error: (err, _) => _ChatErrorView(
+                  message: l10n?.chatLoadError ??
+                      'Could not load conversation. Please try again.',
+                  retryLabel: l10n?.retry ?? 'Retry',
+                  onRetry: () =>
+                      ref.read(chatProvider.notifier).retryInitialLoad(),
+                ),
+                data: (data) {
+                  if (data.messages.isEmpty && !data.isSending) {
+                    return _ChatEmptyView(
+                      title: l10n?.chatEmptyTitle ?? 'Ask Sheba AI',
+                      subtitle: l10n?.chatEmptySubtitle ??
+                          'Ask a question about your health or symptoms in Bangla or English.',
+                    );
+                  }
+
+                  final itemCount =
+                      data.messages.length + (data.isSending ? 1 : 0);
+
+                  return ListView.builder(
+                    key: const Key('chat_message_list'),
+                    controller: _scrollController,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    itemCount: itemCount,
+                    itemBuilder: (context, index) {
+                      if (index >= data.messages.length) {
+                        return TypingIndicatorBubble(
+                          label: l10n?.chatTypingIndicator ??
+                              'Sheba AI is typing...',
+                        );
+                      }
+                      final msg = data.messages[index];
+                      return MessageBubble(
+                        message: msg,
+                        locale: locale,
+                        copiedNotice:
+                            l10n?.chatMessageCopied ?? 'Message copied',
+                        copyTooltip: l10n?.chatCopyTooltip ??
+                            'Long press to copy message',
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+            if (chatState != null && isRateLimited)
+              _RateLimitBanner(
+                message: l10n?.chatRateLimitReached ??
+                    "You have reached today's chat limit. Please try again tomorrow.",
+              )
+            else if (chatState != null && chatState.sendError != null)
+              _SendErrorBanner(
+                errorKind: chatState.sendError!,
+                l10n: l10n,
+                canRetry: chatState.canRetrySend,
+                isRetrying: isSending,
+                onRetry: _handleSend,
+              ),
+            _ChatInputBar(
+              controller: _inputController,
+              focusNode: _inputFocusNode,
+              enabled: canType,
+              canSend: canSend,
+              isSending: isSending,
+              charCount: charCount,
+              locale: locale,
+              hintText: isRateLimited
+                  ? (l10n?.chatInputDisabledTomorrowHint ??
+                      'Daily limit reached — available again tomorrow')
+                  : (l10n?.chatInputHint ?? 'Type your health question...'),
+              counterText: l10n?.chatCharCounter(
+                    localizeDigits('$charCount', locale),
+                    localizeDigits('$kMaxChatMessageLength', locale),
+                  ) ??
+                  '${localizeDigits('$charCount', locale)}/${localizeDigits('$kMaxChatMessageLength', locale)}',
+              sendTooltip: l10n?.chatSendTooltip ?? 'Send message',
+              onSend: _handleSend,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DisclaimerBanner extends StatelessWidget {
+  final String text;
+
+  const _DisclaimerBanner({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      key: const Key('chat_disclaimer_banner'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.75),
+        border: Border(
+          bottom: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.info_outline_rounded,
+            size: 20,
+            color: theme.colorScheme.onSecondaryContainer,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w600,
+                height: 1.35,
+                color: theme.colorScheme.onSecondaryContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChatLoadingView extends StatelessWidget {
+  final String label;
+
+  const _ChatLoadingView({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      key: const Key('chat_loading_state'),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(strokeWidth: 3),
+            const SizedBox(height: 16),
+            Text(
+              label,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontSize: 17,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChatErrorView extends StatelessWidget {
+  final String message;
+  final String retryLabel;
+  final VoidCallback onRetry;
+
+  const _ChatErrorView({
+    required this.message,
+    required this.retryLabel,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      key: const Key('chat_load_error_state'),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              size: 48,
+              color: theme.colorScheme.error,
+            ),
+            const SizedBox(height: 14),
+            Text(
+              message,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurface,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              key: const Key('chat_load_retry_button'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(140, 48),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(retryLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ChatEmptyView extends StatelessWidget {
+  final String title;
+  final String subtitle;
+
+  const _ChatEmptyView({
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      key: const Key('chat_empty_state'),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 42,
+                color: theme.colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              title,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              subtitle,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontSize: 16.5,
+                height: 1.45,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RateLimitBanner extends StatelessWidget {
+  final String message;
+
+  const _RateLimitBanner({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      key: const Key('chat_rate_limit_banner'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.tertiaryContainer,
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.schedule_rounded,
+            size: 22,
+            color: theme.colorScheme.onTertiaryContainer,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onTertiaryContainer,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SendErrorBanner extends StatelessWidget {
+  final ChatSendErrorKind errorKind;
+  final AppLocalizations? l10n;
+  final bool canRetry;
+  final bool isRetrying;
+  final VoidCallback onRetry;
+
+  const _SendErrorBanner({
+    required this.errorKind,
+    required this.l10n,
+    required this.canRetry,
+    required this.isRetrying,
+    required this.onRetry,
+  });
+
+  String _message() {
+    switch (errorKind) {
+      case ChatSendErrorKind.rateLimited:
+        return l10n?.chatRateLimitReached ??
+            "You have reached today's chat limit. Please try again tomorrow.";
+      case ChatSendErrorKind.llmUnavailable:
+        return l10n?.chatErrorLlmUnavailable ??
+            'AI assistant is temporarily unavailable. Please try again later.';
+      case ChatSendErrorKind.network:
+        return l10n?.chatErrorNetwork ??
+            'No internet connection. Please try again.';
+      case ChatSendErrorKind.serviceNotConfigured:
+        return l10n?.chatErrorServiceNotAvailable ??
+            'Service is currently not available.';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      key: const Key('chat_error_banner'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer,
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.error.withValues(alpha: 0.35),
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.error_outline_rounded,
+            size: 22,
+            color: theme.colorScheme.onErrorContainer,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              _message(),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onErrorContainer,
+              ),
+            ),
+          ),
+          if (canRetry) ...[
+            const SizedBox(width: 8),
+            FilledButton.tonalIcon(
+              key: const Key('chat_retry_button'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(96, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                textStyle: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: isRetrying ? null : onRetry,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(l10n?.retry ?? 'Retry'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ChatInputBar extends StatelessWidget {
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool enabled;
+  final bool canSend;
+  final bool isSending;
+  final int charCount;
+  final String locale;
+  final String hintText;
+  final String counterText;
+  final String sendTooltip;
+  final VoidCallback onSend;
+
+  const _ChatInputBar({
+    required this.controller,
+    required this.focusNode,
+    required this.enabled,
+    required this.canSend,
+    required this.isSending,
+    required this.charCount,
+    required this.locale,
+    required this.hintText,
+    required this.counterText,
+    required this.sendTooltip,
+    required this.onSend,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final atLimit = charCount >= kMaxChatMessageLength;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+          ),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('chat_input_field'),
+                  controller: controller,
+                  focusNode: focusNode,
+                  enabled: enabled,
+                  minLines: 1,
+                  maxLines: 5,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
+                  maxLength: kMaxChatMessageLength,
+                  maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                  buildCounter: (
+                    _, {
+                    required currentLength,
+                    required isFocused,
+                    maxLength,
+                  }) =>
+                      null,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    height: 1.4,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: hintText,
+                    hintStyle: TextStyle(
+                      fontSize: 16,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    filled: true,
+                    fillColor: enabled
+                        ? theme.colorScheme.surfaceContainerLow
+                        : theme.colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.6),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide(
+                        color: theme.colorScheme.outlineVariant,
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide(
+                        color: theme.colorScheme.outlineVariant,
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(20),
+                      borderSide: BorderSide(
+                        color: theme.colorScheme.primary,
+                        width: 1.8,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 52,
+                height: 52,
+                child: IconButton.filled(
+                  key: const Key('chat_send_button'),
+                  onPressed: canSend ? onSend : null,
+                  tooltip: sendTooltip,
+                  iconSize: 24,
+                  icon: isSending
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            color: theme.colorScheme.onPrimary,
+                          ),
+                        )
+                      : const Icon(Icons.send_rounded),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                counterText,
+                key: const Key('chat_char_counter'),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: atLimit ? FontWeight.bold : FontWeight.w500,
+                  color: atLimit
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -2371,6 +2371,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Access removed by the patient'**
   String get accessRemovedByPatient;
+
+  /// No description provided for @chatDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'This is guidance, not a diagnosis. In an emergency call 999.'**
+  String get chatDisclaimer;
+
+  /// No description provided for @chatInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your health question...'**
+  String get chatInputHint;
+
+  /// No description provided for @chatSendTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Send message'**
+  String get chatSendTooltip;
+
+  /// No description provided for @chatCharCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/{max}'**
+  String chatCharCounter(String count, String max);
+
+  /// No description provided for @chatTypingIndicator.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheba AI is typing...'**
+  String get chatTypingIndicator;
+
+  /// No description provided for @chatMessageCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Message copied'**
+  String get chatMessageCopied;
+
+  /// No description provided for @chatCopyTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Long press to copy message'**
+  String get chatCopyTooltip;
+
+  /// No description provided for @chatEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask Sheba AI'**
+  String get chatEmptyTitle;
+
+  /// No description provided for @chatEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a question about your health or symptoms in Bangla or English.'**
+  String get chatEmptySubtitle;
+
+  /// No description provided for @chatLoadingMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading conversation...'**
+  String get chatLoadingMessages;
+
+  /// No description provided for @chatLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load conversation. Please try again.'**
+  String get chatLoadError;
+
+  /// No description provided for @chatRateLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached today\'s chat limit. Please try again tomorrow.'**
+  String get chatRateLimitReached;
+
+  /// No description provided for @chatInputDisabledTomorrowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily limit reached — available again tomorrow'**
+  String get chatInputDisabledTomorrowHint;
+
+  /// No description provided for @chatErrorLlmUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'AI assistant is temporarily unavailable. Please try again later.'**
+  String get chatErrorLlmUnavailable;
+
+  /// No description provided for @chatErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection. Please try again.'**
+  String get chatErrorNetwork;
+
+  /// No description provided for @chatErrorServiceNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Service is currently not available.'**
+  String get chatErrorServiceNotAvailable;
+
+  /// No description provided for @chatSessionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Past chats'**
+  String get chatSessionsTooltip;
+
+  /// No description provided for @chatSessionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat History'**
+  String get chatSessionsTitle;
+
+  /// No description provided for @chatNewChat.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get chatNewChat;
+
+  /// No description provided for @chatUntitledSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation'**
+  String get chatUntitledSession;
+
+  /// No description provided for @chatSessionsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading past chats...'**
+  String get chatSessionsLoading;
+
+  /// No description provided for @chatSessionsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No past chats yet'**
+  String get chatSessionsEmptyTitle;
+
+  /// No description provided for @chatSessionsEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new chat to ask Sheba AI a health question.'**
+  String get chatSessionsEmptySubtitle;
+
+  /// No description provided for @chatSessionsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load past chats. Please try again.'**
+  String get chatSessionsError;
 }
 
 class _AppLocalizationsDelegate

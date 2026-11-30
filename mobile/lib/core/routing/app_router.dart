@@ -8,6 +8,8 @@ import 'package:sheba_bondhu/features/auth/screens/login_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/register_step1_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/register_step2_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/verify_email_screen.dart';
+import 'package:sheba_bondhu/features/chat/screens/chat_screen.dart';
+import 'package:sheba_bondhu/features/chat/screens/chat_sessions_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/connect_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/family_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/invite_screen.dart';
@@ -78,8 +80,14 @@ class RouterNotifier extends ChangeNotifier {
               location.startsWith('/doctor')) {
             return '/home';
           }
-        } else if (location.startsWith('/guardian/')) {
-          return '/home';
+        } else {
+          if (location.startsWith('/guardian/')) {
+            return '/home';
+          }
+          if (session.userProfile?.role == 'doctor' &&
+              location.startsWith('/chat')) {
+            return '/home';
+          }
         }
         return null;
 
@@ -132,8 +140,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/chat',
                 name: 'chat',
-                builder: (context, state) =>
-                    const ComingSoonScreen(feature: ComingSoonFeature.shebaAi),
+                builder: (context, state) => const ChatScreen(),
               ),
             ],
           ),
@@ -166,6 +173,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/chat/sessions',
+        name: 'chat-sessions',
+        builder: (context, state) => const ChatSessionsScreen(),
       ),
       GoRoute(
         path: '/family/invite',

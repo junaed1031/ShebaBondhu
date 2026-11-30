@@ -535,6 +535,41 @@
   "noAlertsYet": "No alerts recorded yet",
   "loadMoreAlerts": "Load more",
   "missedDoseDetailsLabel": "Missed doses:",
-  "accessRemovedByPatient": "Access removed by the patient"
+  "accessRemovedByPatient": "Access removed by the patient",
+
+  "chatDisclaimer": "This is guidance, not a diagnosis. In an emergency call 999.",
+  "chatInputHint": "Type your health question...",
+  "chatSendTooltip": "Send message",
+  "chatCharCounter": "{count}/{max}",
+  "@chatCharCounter": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTypingIndicator": "Sheba AI is typing...",
+  "chatMessageCopied": "Message copied",
+  "chatCopyTooltip": "Long press to copy message",
+  "chatEmptyTitle": "Ask Sheba AI",
+  "chatEmptySubtitle": "Ask a question about your health or symptoms in Bangla or English.",
+  "chatLoadingMessages": "Loading conversation...",
+  "chatLoadError": "Could not load conversation. Please try again.",
+  "chatRateLimitReached": "You have reached today's chat limit. Please try again tomorrow.",
+  "chatInputDisabledTomorrowHint": "Daily limit reached — available again tomorrow",
+  "chatErrorLlmUnavailable": "AI assistant is temporarily unavailable. Please try again later.",
+  "chatErrorNetwork": "No internet connection. Please try again.",
+  "chatErrorServiceNotAvailable": "Service is currently not available.",
+  "chatSessionsTooltip": "Past chats",
+  "chatSessionsTitle": "Chat History",
+  "chatNewChat": "New chat",
+  "chatUntitledSession": "Conversation",
+  "chatSessionsLoading": "Loading past chats...",
+  "chatSessionsEmptyTitle": "No past chats yet",
+  "chatSessionsEmptySubtitle": "Start a new chat to ask Sheba AI a health question.",
+  "chatSessionsError": "Could not load past chats. Please try again."
 }
 
