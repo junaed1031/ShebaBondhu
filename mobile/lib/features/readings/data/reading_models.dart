@@ -11,6 +11,10 @@ class ReadingModel {
   final String measuredAt;
   final String? notes;
   final String createdAt;
+  final String severity;
+  final bool showEmergencyActions;
+  final bool guardianNotified;
+  final bool hasGuardians;
 
   const ReadingModel({
     required this.id,
@@ -23,6 +27,10 @@ class ReadingModel {
     required this.measuredAt,
     this.notes,
     required this.createdAt,
+    this.severity = 'green',
+    this.showEmergencyActions = false,
+    this.guardianNotified = false,
+    this.hasGuardians = false,
   });
 
   factory ReadingModel.fromJson(Map<String, dynamic> json) {
@@ -37,6 +45,10 @@ class ReadingModel {
       measuredAt: json['measured_at'] as String? ?? '',
       notes: json['notes'] as String?,
       createdAt: json['created_at'] as String? ?? '',
+      severity: json['severity'] as String? ?? 'green',
+      showEmergencyActions: json['show_emergency_actions'] as bool? ?? false,
+      guardianNotified: json['guardian_notified'] as bool? ?? false,
+      hasGuardians: json['has_guardians'] as bool? ?? false,
     );
   }
 

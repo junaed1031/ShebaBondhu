@@ -419,6 +419,26 @@
   "chatSessionsLoading": "পূর্ববর্তী চ্যাট লোড হচ্ছে...",
   "chatSessionsEmptyTitle": "এখনো কোনো পূর্ববর্তী চ্যাট নেই",
   "chatSessionsEmptySubtitle": "সেবা এআই-কে প্রশ্ন করতে নতুন চ্যাট শুরু করুন।",
-  "chatSessionsError": "পূর্ববর্তী চ্যাট লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।"
+  "chatSessionsError": "পূর্ববর্তী চ্যাট লোড করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+
+  "triageYellowMessage": "অনুগ্রহ করে শীঘ্রই একজন ডাক্তার দেখান",
+  "findADoctor": "ডাক্তার খুঁজুন",
+  "emergencySeriousTitle": "এটি গুরুতর হতে পারে",
+  "call999": "৯৯৯ নম্বরে কল করুন",
+  "nearestHospitals": "নিকটস্থ হাসপাতাল",
+  "guardianNotifiedStatus": "আপনার অভিভাবককে জানানো হয়েছে",
+  "guardianAlertFailedStatus": "সতর্কবার্তা পাঠানো যায়নি, অনুগ্রহ করে কাউকে কল করুন",
+  "noGuardianConnectedStatus": "কোনো অভিভাবক যুক্ত নেই",
+  "connectAGuardian": "অভিভাবক যুক্ত করুন",
+  "selfHarmSupportiveMessage": "আপনি একা নন। অনুগ্রহ করে এখনই আপনার বিশ্বাসযোগ্য কারো সাথে কথা বলুন বা সহায়তার জন্য কল করুন।",
+  "dialerLaunchFailed": "ফোন ডায়ালার খোলা যায়নি। অনুগ্রহ করে ৯৯৯ নম্বরে কল করুন।",
+  "mapsLaunchFailed": "এই ডিভাইসে ম্যাপ খোলা সম্ভব হয়নি।",
+  "locationExplanationTitle": "জরুরি অবস্থায় অবস্থান শেয়ার",
+  "locationExplanationBody": "জরুরি অবস্থায় আপনার অভিভাবকের সাথে আপনার অবস্থান শেয়ার করতে সেবাবন্ধু লোকেশন অনুমতি চায়।",
+  "notNow": "এখন নয়",
+  "allowLocation": "এগিয়ে যান",
+  "alertLatestReadingLabel": "সর্বশেষ রিডিং: {reading}",
+  "openLocationInMaps": "ম্যাপে অবস্থান দেখুন",
+  "viewPatientDashboardAction": "দেখুন"
 }
 

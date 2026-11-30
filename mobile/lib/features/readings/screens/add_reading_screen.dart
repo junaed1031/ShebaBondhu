@@ -3,15 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
+import 'package:sheba_bondhu/core/utils/location_service.dart';
+import 'package:sheba_bondhu/features/chat/widgets/emergency_card.dart';
+import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/features/readings/providers/reading_provider.dart';
 
 class AddReadingScreen extends ConsumerStatefulWidget {
   final String? initialType;
+  final EmergencyUrlLauncher? urlLauncher;
 
   const AddReadingScreen({
     super.key,
     this.initialType,
+    this.urlLauncher,
   });
 
   @override
@@ -20,6 +25,7 @@ class AddReadingScreen extends ConsumerStatefulWidget {
 
 class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _scrollController = ScrollController();
   final _sugarValueController = TextEditingController();
   final _systolicController = TextEditingController();
   final _diastolicController = TextEditingController();
@@ -33,6 +39,8 @@ class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
   AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
   String? _measuredAtError;
   bool _isSaving = false;
+  SeverityCardResolution? _triageResolution;
+  LocationCoordinates? _lastLocation;
 
   @override
   void initState() {
@@ -44,6 +52,7 @@ class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _sugarValueController.dispose();
     _systolicController.dispose();
     _diastolicController.dispose();
@@ -171,13 +180,33 @@ class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
       };
     }
 
+    final locationService = ref.read(locationPermissionServiceProvider);
+    final location = await locationService.resolveLocationForRequest(
+      onShowExplanation: () => showLocationExplanationDialog(context),
+    );
+    if (!mounted) return;
+
     setState(() {
       _isSaving = true;
     });
 
     try {
-      await ref.read(healthSnapshotProvider.notifier).submitReading(payload);
+      final fullPayload = <String, dynamic>{
+        ...payload,
+        if (location != null && location.isValid)
+          'location': location.toJson(),
+      };
+
+      final created = await ref
+          .read(healthSnapshotProvider.notifier)
+          .submitReading(fullPayload);
       if (!mounted) return;
+
+      final resolution = mapSeverityToCard(
+        severity: created.severity,
+        guardianNotified: created.guardianNotified,
+        hasGuardians: created.hasGuardians,
+      );
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -185,14 +214,36 @@ class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
           behavior: SnackBarBehavior.floating,
         ),
       );
-      try {
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go('/home');
+
+      if (resolution.kind == SeverityCardKind.none) {
+        try {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go('/home');
+          }
+        } catch (_) {
+          Navigator.of(context).maybePop();
         }
-      } catch (_) {
-        Navigator.of(context).maybePop();
+      } else {
+        setState(() {
+          _triageResolution = resolution;
+          _lastLocation = location;
+          _autovalidateMode = AutovalidateMode.disabled;
+          _sugarValueController.clear();
+          _systolicController.clear();
+          _diastolicController.clear();
+          _notesController.clear();
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _scrollController.hasClients) {
+            _scrollController.animateTo(
+              0,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+            );
+          }
+        });
       }
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -236,6 +287,7 @@ class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
+          controller: _scrollController,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
           child: Form(
             key: _formKey,
@@ -243,6 +295,24 @@ class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (_triageResolution != null) ...[
+                  if (_triageResolution!.kind == SeverityCardKind.red ||
+                      _triageResolution!.kind == SeverityCardKind.selfHarm)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(16),
+                      child: EmergencyCard(
+                        resolution: _triageResolution!,
+                        location: _lastLocation,
+                        resolveLocation: () => ref
+                            .read(locationPermissionServiceProvider)
+                            .resolveIfAlreadyGranted(),
+                        urlLauncher: widget.urlLauncher,
+                      ),
+                    )
+                  else if (_triageResolution!.kind == SeverityCardKind.yellow)
+                    const YellowDoctorCard(),
+                  const SizedBox(height: 20),
+                ],
                 // Type segmented control: Sugar | Blood pressure
                 SizedBox(
                   width: double.infinity,

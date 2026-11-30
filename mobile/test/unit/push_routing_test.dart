@@ -140,6 +140,37 @@ void main() {
       );
       expect(routePatient, equals('/family'));
     });
+
+    test('emergency and triage_yellow route to patient dashboard for guardian', () {
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'emergency', 'patient_id': 'p-123'},
+          userRole: 'guardian',
+        ),
+        equals('/guardian/patients/p-123'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'triage_yellow', 'patient_id': 'p-456'},
+          userRole: 'guardian',
+        ),
+        equals('/guardian/patients/p-456'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'emergency', 'patient_id': 'p-123'},
+          userRole: 'patient',
+        ),
+        isNull,
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'triage_yellow', 'patient_id': 'p-456'},
+          userRole: null,
+        ),
+        isNull,
+      );
+    });
   });
 
   group('Foreground Push Handling Tests', () {
@@ -284,6 +315,59 @@ void main() {
           equals('Family Update'));
       expect(fakeNotificationService.familyNotifications.first['payload'],
           equals('family'));
+    });
+
+    test(
+        'foreground emergency and triage_yellow for guardian show alert notifications on alerts channel with patient dashboard payload',
+        () async {
+      const emergencyMsg = RemoteMessage(
+        data: {'type': 'emergency', 'patient_id': 'p-123', 'alert_id': 'a-1'},
+        notification: RemoteNotification(
+          title: 'Rahela Begum may need urgent help',
+          body: 'Open ShebaBondhu for details',
+        ),
+      );
+
+      String? bannerRoute;
+      bool refreshed = false;
+      final handledEmergency = await handler.handleForegroundMessage(
+        message: emergencyMsg,
+        userRole: 'guardian',
+        onShowBanner: (route, _, _) => bannerRoute = route,
+        onRefresh: () => refreshed = true,
+      );
+
+      expect(handledEmergency, isTrue);
+      expect(bannerRoute, equals('/guardian/patients/p-123'));
+      expect(refreshed, isTrue);
+      expect(fakeNotificationService.alertNotifications.length, equals(1));
+      expect(
+        fakeNotificationService.alertNotifications.first['payload'],
+        equals('/guardian/patients/p-123'),
+      );
+
+      const yellowMsg = RemoteMessage(
+        data: {
+          'type': 'triage_yellow',
+          'patient_id': 'p-456',
+          'alert_id': 'a-2',
+        },
+        notification: RemoteNotification(
+          title: 'Karim Mia may need to see a doctor soon',
+          body: 'Open ShebaBondhu for details',
+        ),
+      );
+
+      final handledYellow = await handler.handleForegroundMessage(
+        message: yellowMsg,
+        userRole: 'guardian',
+      );
+      expect(handledYellow, isTrue);
+      expect(fakeNotificationService.alertNotifications.length, equals(2));
+      expect(
+        fakeNotificationService.alertNotifications.last['payload'],
+        equals('/guardian/patients/p-456'),
+      );
     });
   });
 

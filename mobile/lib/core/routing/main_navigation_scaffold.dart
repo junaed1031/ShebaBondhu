@@ -55,6 +55,22 @@ class _MainNavigationScaffoldState
       WidgetsBinding.instance.addPostFrameCallback((_) {
         NotificationService.openHomeScreen();
       });
+    } else if (NotificationService.pendingPatientDashboardRoute != null) {
+      final route = NotificationService.pendingPatientDashboardRoute!;
+      NotificationService.pendingPatientDashboardRoute = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        NotificationService.openPatientDashboard(route);
+      });
+    }
+  }
+
+  void _navigateFromPushRoute(String route) {
+    if (route.startsWith('/guardian/patients/')) {
+      NotificationService.openPatientDashboard(route);
+    } else if (route == '/home') {
+      NotificationService.openHomeScreen();
+    } else {
+      NotificationService.openFamilyTab();
     }
   }
 
@@ -73,16 +89,11 @@ class _MainNavigationScaffoldState
             pushHandler.handleNotificationTap(
               message: message,
               userRole: role,
-              navigate: (route) {
-                if (route == '/home') {
-                  NotificationService.openHomeScreen();
-                } else {
-                  NotificationService.openFamilyTab();
-                }
-              },
+              navigate: _navigateFromPushRoute,
               onRefresh: () {
                 if (role == 'guardian') {
                   ref.read(patientListProvider.notifier).refresh();
+                  ref.read(guardianPushRefreshProvider.notifier).trigger();
                 } else {
                   ref.read(guardianListProvider.notifier).refresh();
                 }
@@ -104,9 +115,11 @@ class _MainNavigationScaffoldState
           onShowBanner: (route, title, body) {
             if (mounted) {
               final l10n = AppLocalizations.of(context);
-              final actionLabel = route == '/home'
-                  ? (l10n?.navHome ?? 'Home')
-                  : (l10n?.navFamily ?? 'Family');
+              final actionLabel = route.startsWith('/guardian/patients/')
+                  ? (l10n?.viewPatientDashboardAction ?? 'View')
+                  : route == '/home'
+                      ? (l10n?.navHome ?? 'Home')
+                      : (l10n?.navFamily ?? 'Family');
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
@@ -114,13 +127,7 @@ class _MainNavigationScaffoldState
                   ),
                   action: SnackBarAction(
                     label: actionLabel,
-                    onPressed: () {
-                      if (route == '/home') {
-                        NotificationService.openHomeScreen();
-                      } else {
-                        NotificationService.openFamilyTab();
-                      }
-                    },
+                    onPressed: () => _navigateFromPushRoute(route),
                   ),
                   duration: const Duration(seconds: 4),
                 ),
@@ -146,16 +153,11 @@ class _MainNavigationScaffoldState
         pushHandler.handleNotificationTap(
           message: message,
           userRole: role,
-          navigate: (route) {
-            if (route == '/home') {
-              NotificationService.openHomeScreen();
-            } else {
-              NotificationService.openFamilyTab();
-            }
-          },
+          navigate: _navigateFromPushRoute,
           onRefresh: () {
             if (role == 'guardian') {
               ref.read(patientListProvider.notifier).refresh();
+              ref.read(guardianPushRefreshProvider.notifier).trigger();
             } else {
               ref.read(guardianListProvider.notifier).refresh();
             }

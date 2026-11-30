@@ -570,6 +570,33 @@
   "chatSessionsLoading": "Loading past chats...",
   "chatSessionsEmptyTitle": "No past chats yet",
   "chatSessionsEmptySubtitle": "Start a new chat to ask Sheba AI a health question.",
-  "chatSessionsError": "Could not load past chats. Please try again."
+  "chatSessionsError": "Could not load past chats. Please try again.",
+
+  "triageYellowMessage": "Please see a doctor soon",
+  "findADoctor": "Find a doctor",
+  "emergencySeriousTitle": "This may be serious",
+  "call999": "Call 999",
+  "nearestHospitals": "Nearest hospitals",
+  "guardianNotifiedStatus": "Your guardian has been notified",
+  "guardianAlertFailedStatus": "Alert could not be sent, please call someone",
+  "noGuardianConnectedStatus": "No guardian connected",
+  "connectAGuardian": "Connect a guardian",
+  "selfHarmSupportiveMessage": "You are not alone. Please reach out to someone you trust or call for help right now.",
+  "dialerLaunchFailed": "Could not open the phone dialer. Please call 999.",
+  "mapsLaunchFailed": "Could not open Maps on this device.",
+  "locationExplanationTitle": "Location for Emergencies",
+  "locationExplanationBody": "ShebaBondhu requests location access to share your location with your guardian in an emergency.",
+  "notNow": "Not now",
+  "allowLocation": "Continue",
+  "alertLatestReadingLabel": "Latest reading: {reading}",
+  "@alertLatestReadingLabel": {
+    "placeholders": {
+      "reading": {
+        "type": "String"
+      }
+    }
+  },
+  "openLocationInMaps": "Open location in Maps",
+  "viewPatientDashboardAction": "View"
 }
 

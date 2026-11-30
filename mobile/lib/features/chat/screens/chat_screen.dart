@@ -3,14 +3,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/utils/location_service.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 import 'package:sheba_bondhu/features/chat/providers/chat_provider.dart';
 import 'package:sheba_bondhu/features/chat/screens/chat_sessions_screen.dart';
+import 'package:sheba_bondhu/features/chat/widgets/emergency_card.dart';
 import 'package:sheba_bondhu/features/chat/widgets/message_bubble.dart';
+import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
-  const ChatScreen({super.key});
+  final EmergencyUrlLauncher? urlLauncher;
+
+  const ChatScreen({
+    super.key,
+    this.urlLauncher,
+  });
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -59,8 +67,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _handleSend() async {
+    final chatState = ref.read(chatProvider).value;
+    final now = ref.read(chatClockProvider)();
     final text = _inputController.text;
-    final sent = await ref.read(chatProvider.notifier).sendMessage(text);
+    if (chatState == null ||
+        chatState.isSending ||
+        chatState.isRateLimitedAt(now) ||
+        text.trim().isEmpty ||
+        text.characters.length > kMaxChatMessageLength) {
+      return;
+    }
+
+    final locationService = ref.read(locationPermissionServiceProvider);
+    final location = await locationService.resolveLocationForRequest(
+      onShowExplanation: () => showLocationExplanationDialog(context),
+    );
+    if (!mounted) return;
+
+    final sent = await ref
+        .read(chatProvider.notifier)
+        .sendMessage(text, location: location);
     if (!mounted) return;
     if (sent) {
       _inputController.clear();
@@ -143,6 +169,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               text: l10n?.chatDisclaimer ??
                   'This is guidance, not a diagnosis. In an emergency call 999.',
             ),
+            if (chatState?.activeEmergency != null)
+              EmergencyCard(
+                resolution: chatState!.activeEmergency!,
+                location: chatState.lastLocation,
+                resolveLocation: () => ref
+                    .read(locationPermissionServiceProvider)
+                    .resolveIfAlreadyGranted(),
+                urlLauncher: widget.urlLauncher,
+              ),
             Expanded(
               child: chatAsync.when(
                 loading: () => _ChatLoadingView(
@@ -185,13 +220,29 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         );
                       }
                       final msg = data.messages[index];
-                      return MessageBubble(
-                        message: msg,
-                        locale: locale,
-                        copiedNotice:
-                            l10n?.chatMessageCopied ?? 'Message copied',
-                        copyTooltip: l10n?.chatCopyTooltip ??
-                            'Long press to copy message',
+                      final yellowResolution = !msg.isUser
+                          ? mapSeverityToCard(
+                              severity: msg.severity,
+                              metadata: msg.metadata,
+                            )
+                          : const SeverityCardResolution.none();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          MessageBubble(
+                            message: msg,
+                            locale: locale,
+                            copiedNotice:
+                                l10n?.chatMessageCopied ?? 'Message copied',
+                            copyTooltip: l10n?.chatCopyTooltip ??
+                                'Long press to copy message',
+                          ),
+                          if (yellowResolution.kind == SeverityCardKind.yellow)
+                            YellowDoctorCard(
+                              key: Key('yellow_card_${msg.id}'),
+                            ),
+                        ],
                       );
                     },
                   );

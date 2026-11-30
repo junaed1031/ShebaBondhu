@@ -1,5 +1,6 @@
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
+import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 
 enum AdherenceChipKind { green, yellow, red }
 
@@ -234,6 +235,77 @@ class GuardianMissedDoseItemModel {
   }
 }
 
+class GuardianAlertLocationModel {
+  final double lat;
+  final double lng;
+
+  const GuardianAlertLocationModel({
+    required this.lat,
+    required this.lng,
+  });
+
+  static GuardianAlertLocationModel? tryFromJson(dynamic json) {
+    if (json is! Map<String, dynamic>) return null;
+    final rawLat = json['lat'];
+    final rawLng = json['lng'];
+    if (rawLat is! num || rawLng is! num) return null;
+    final lat = rawLat.toDouble();
+    final lng = rawLng.toDouble();
+    if (!lat.isFinite ||
+        !lng.isFinite ||
+        lat < -90.0 ||
+        lat > 90.0 ||
+        lng < -180.0 ||
+        lng > 180.0) {
+      return null;
+    }
+    return GuardianAlertLocationModel(lat: lat, lng: lng);
+  }
+}
+
+class GuardianAlertLatestReadingModel {
+  final Object value; // num or String (e.g., 420.0 or "190/125")
+  final String unit;
+  final String measuredAt;
+
+  const GuardianAlertLatestReadingModel({
+    required this.value,
+    required this.unit,
+    required this.measuredAt,
+  });
+
+  static GuardianAlertLatestReadingModel? tryFromJson(dynamic json) {
+    if (json is! Map<String, dynamic>) return null;
+    final rawValue = json['value'];
+    final unit = json['unit'] as String? ?? '';
+    final measuredAt = json['measured_at'] as String? ?? '';
+    if (rawValue == null || unit.trim().isEmpty) return null;
+    if (rawValue is! num && rawValue is! String) return null;
+    return GuardianAlertLatestReadingModel(
+      value: rawValue,
+      unit: unit.trim(),
+      measuredAt: measuredAt,
+    );
+  }
+
+  String formatDisplay({
+    required String locale,
+    String? mmHgLabel,
+  }) {
+    final unitText =
+        (unit == 'mmHg' && mmHgLabel != null) ? mmHgLabel : unit;
+    final current = value;
+    if (current is num) {
+      final numText = (unit == 'mg/dL' || unit == 'mmol/L')
+          ? formatSugarValue(current.toDouble(), unit, locale: locale)
+          : formatReadingNumber(current, locale: locale);
+      return '$numText $unitText';
+    }
+    final strText = localizeDigits(current.toString().trim(), locale);
+    return '$strText $unitText';
+  }
+}
+
 class GuardianAlertItemModel {
   final String id;
   final String type;
@@ -241,6 +313,8 @@ class GuardianAlertItemModel {
   final String text;
   final String patientName;
   final List<GuardianMissedDoseItemModel>? missedDoses;
+  final GuardianAlertLocationModel? location;
+  final GuardianAlertLatestReadingModel? latestReading;
 
   const GuardianAlertItemModel({
     required this.id,
@@ -249,6 +323,8 @@ class GuardianAlertItemModel {
     required this.text,
     required this.patientName,
     this.missedDoses,
+    this.location,
+    this.latestReading,
   });
 
   factory GuardianAlertItemModel.fromJson(Map<String, dynamic> json) {
@@ -267,6 +343,9 @@ class GuardianAlertItemModel {
       text: json['text'] as String? ?? '',
       patientName: json['patient_name'] as String? ?? '',
       missedDoses: missedDoses,
+      location: GuardianAlertLocationModel.tryFromJson(json['location']),
+      latestReading:
+          GuardianAlertLatestReadingModel.tryFromJson(json['latest_reading']),
     );
   }
 }

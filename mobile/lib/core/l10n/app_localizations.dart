@@ -2515,6 +2515,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load past chats. Please try again.'**
   String get chatSessionsError;
+
+  /// No description provided for @triageYellowMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Please see a doctor soon'**
+  String get triageYellowMessage;
+
+  /// No description provided for @findADoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a doctor'**
+  String get findADoctor;
+
+  /// No description provided for @emergencySeriousTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This may be serious'**
+  String get emergencySeriousTitle;
+
+  /// No description provided for @call999.
+  ///
+  /// In en, this message translates to:
+  /// **'Call 999'**
+  String get call999;
+
+  /// No description provided for @nearestHospitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest hospitals'**
+  String get nearestHospitals;
+
+  /// No description provided for @guardianNotifiedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Your guardian has been notified'**
+  String get guardianNotifiedStatus;
+
+  /// No description provided for @guardianAlertFailedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert could not be sent, please call someone'**
+  String get guardianAlertFailedStatus;
+
+  /// No description provided for @noGuardianConnectedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'No guardian connected'**
+  String get noGuardianConnectedStatus;
+
+  /// No description provided for @connectAGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a guardian'**
+  String get connectAGuardian;
+
+  /// No description provided for @selfHarmSupportiveMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not alone. Please reach out to someone you trust or call for help right now.'**
+  String get selfHarmSupportiveMessage;
+
+  /// No description provided for @dialerLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the phone dialer. Please call 999.'**
+  String get dialerLaunchFailed;
+
+  /// No description provided for @mapsLaunchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open Maps on this device.'**
+  String get mapsLaunchFailed;
+
+  /// No description provided for @locationExplanationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location for Emergencies'**
+  String get locationExplanationTitle;
+
+  /// No description provided for @locationExplanationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'ShebaBondhu requests location access to share your location with your guardian in an emergency.'**
+  String get locationExplanationBody;
+
+  /// No description provided for @notNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notNow;
+
+  /// No description provided for @allowLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get allowLocation;
+
+  /// No description provided for @alertLatestReadingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest reading: {reading}'**
+  String alertLatestReadingLabel(String reading);
+
+  /// No description provided for @openLocationInMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Open location in Maps'**
+  String get openLocationInMaps;
+
+  /// No description provided for @viewPatientDashboardAction.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get viewPatientDashboardAction;
 }
 
 class _AppLocalizationsDelegate

@@ -1302,4 +1302,67 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatSessionsError =>
       'Could not load past chats. Please try again.';
+
+  @override
+  String get triageYellowMessage => 'Please see a doctor soon';
+
+  @override
+  String get findADoctor => 'Find a doctor';
+
+  @override
+  String get emergencySeriousTitle => 'This may be serious';
+
+  @override
+  String get call999 => 'Call 999';
+
+  @override
+  String get nearestHospitals => 'Nearest hospitals';
+
+  @override
+  String get guardianNotifiedStatus => 'Your guardian has been notified';
+
+  @override
+  String get guardianAlertFailedStatus =>
+      'Alert could not be sent, please call someone';
+
+  @override
+  String get noGuardianConnectedStatus => 'No guardian connected';
+
+  @override
+  String get connectAGuardian => 'Connect a guardian';
+
+  @override
+  String get selfHarmSupportiveMessage =>
+      'You are not alone. Please reach out to someone you trust or call for help right now.';
+
+  @override
+  String get dialerLaunchFailed =>
+      'Could not open the phone dialer. Please call 999.';
+
+  @override
+  String get mapsLaunchFailed => 'Could not open Maps on this device.';
+
+  @override
+  String get locationExplanationTitle => 'Location for Emergencies';
+
+  @override
+  String get locationExplanationBody =>
+      'ShebaBondhu requests location access to share your location with your guardian in an emergency.';
+
+  @override
+  String get notNow => 'Not now';
+
+  @override
+  String get allowLocation => 'Continue';
+
+  @override
+  String alertLatestReadingLabel(String reading) {
+    return 'Latest reading: $reading';
+  }
+
+  @override
+  String get openLocationInMaps => 'Open location in Maps';
+
+  @override
+  String get viewPatientDashboardAction => 'View';
 }

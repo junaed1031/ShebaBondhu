@@ -4,9 +4,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
+import 'package:sheba_bondhu/core/utils/location_service.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_repository.dart';
+import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
 
 typedef ClockFn = DateTime Function();
 
@@ -58,6 +60,8 @@ class ChatViewState {
   final bool isSending;
   final ChatSendErrorKind? sendError;
   final DateTime? rateLimitedUntilUtc;
+  final SeverityCardResolution? activeEmergency;
+  final LocationCoordinates? lastLocation;
 
   const ChatViewState({
     required this.activeSessionId,
@@ -65,6 +69,8 @@ class ChatViewState {
     this.isSending = false,
     this.sendError,
     this.rateLimitedUntilUtc,
+    this.activeEmergency,
+    this.lastLocation,
   });
 
   bool isRateLimitedAt(DateTime now) {
@@ -86,6 +92,10 @@ class ChatViewState {
     bool clearSendError = false,
     DateTime? rateLimitedUntilUtc,
     bool clearRateLimit = false,
+    SeverityCardResolution? activeEmergency,
+    bool clearActiveEmergency = false,
+    LocationCoordinates? lastLocation,
+    bool clearLastLocation = false,
   }) {
     return ChatViewState(
       activeSessionId: clearActiveSessionId
@@ -97,6 +107,11 @@ class ChatViewState {
       rateLimitedUntilUtc: clearRateLimit
           ? null
           : (rateLimitedUntilUtc ?? this.rateLimitedUntilUtc),
+      activeEmergency: clearActiveEmergency
+          ? null
+          : (activeEmergency ?? this.activeEmergency),
+      lastLocation:
+          clearLastLocation ? null : (lastLocation ?? this.lastLocation),
     );
   }
 }
@@ -205,7 +220,10 @@ class ChatNotifier extends AsyncNotifier<ChatViewState> {
   /// caller can clear the input field safely. On error, existing messages are
   /// untouched and `false` is returned so the input text remains for retry
   /// without duplicating messages.
-  Future<bool> sendMessage(String rawText) async {
+  Future<bool> sendMessage(
+    String rawText, {
+    LocationCoordinates? location,
+  }) async {
     final current = state.value;
     if (current == null || current.isSending) return false;
 
@@ -234,6 +252,7 @@ class ChatNotifier extends AsyncNotifier<ChatViewState> {
         content: trimmed,
         sessionId: current.activeSessionId,
         language: language,
+        location: location,
       );
       if (!ref.mounted) return false;
 
@@ -248,12 +267,26 @@ class ChatNotifier extends AsyncNotifier<ChatViewState> {
         }
       }
 
+      final resolution = mapSeverityToCard(
+        severity: res.severity,
+        reasonCode: res.reasonCode,
+        metadata: res.assistantMessage.metadata,
+        guardianNotified: res.guardianNotified,
+        hasGuardians: res.hasGuardians,
+      );
+      final nextEmergency = (resolution.kind == SeverityCardKind.red ||
+              resolution.kind == SeverityCardKind.selfHarm)
+          ? resolution
+          : current.activeEmergency;
+
       state = AsyncValue.data(
         current.copyWith(
           activeSessionId: res.sessionId,
           messages: updatedMessages,
           isSending: false,
           clearSendError: true,
+          activeEmergency: nextEmergency,
+          lastLocation: location ?? current.lastLocation,
         ),
       );
       ref.invalidate(chatSessionsProvider);

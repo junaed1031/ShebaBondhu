@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_client.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
+import 'package:sheba_bondhu/core/utils/location_service.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
@@ -95,6 +96,7 @@ class FakeChatRepository extends ChatRepository {
     required String content,
     String? sessionId,
     String? language,
+    LocationCoordinates? location,
   }) async {
     sendCalls.add((content: content, sessionId: sessionId, language: language));
 
