@@ -1,3 +1,4 @@
+import json
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 import logging
@@ -12,15 +13,21 @@ import pytest
 from app.agents.llm.base import LLMProvider, LLMResponse, TokenUsage
 from app.agents.llm.factory import set_llm_provider
 from app.agents.llm.gemini import GeminiProvider
+from app.agents.orchestrator import AgentOrchestrator, set_orchestrator
 from app.agents.prompts.orchestrator_prompt import (
     SYSTEM_PROMPT_BN,
     SYSTEM_PROMPT_EN,
     delimit_user_message,
 )
+from app.agents.prompts.triage_prompt import (
+    TRIAGE_SYSTEM_PROMPT_BN,
+    TRIAGE_SYSTEM_PROMPT_EN,
+)
 from app.core.config import get_settings
 from app.core.datetime_utils import DHAKA_TZ, to_iso_dhaka
 from app.core.errors import LLMError
 from app.modules.chat.router import get_now
+from app.modules.chat.service import set_chat_service
 from tests.conftest import FakeFirestore
 
 FIXED_NOW = datetime(2026, 11, 20, 14, 0, 0, tzinfo=DHAKA_TZ)
@@ -47,16 +54,32 @@ class FakeLLMProvider(LLMProvider):
         system_prompt: str,
         messages: list[dict[str, str]],
         max_output_tokens: int = 500,
+        response_mime_type: str | None = None,
+        response_schema: dict[str, Any] | None = None,
     ) -> LLMResponse:
         self.calls.append(
             {
                 "system_prompt": system_prompt,
                 "messages": [dict(m) for m in messages],
                 "max_output_tokens": max_output_tokens,
+                "response_mime_type": response_mime_type,
+                "response_schema": response_schema,
             }
         )
         if self.error is not None:
             raise self.error
+        if response_mime_type == "application/json":
+            return LLMResponse(
+                text=json.dumps(
+                    {
+                        "severity": "green",
+                        "reply": self.reply_text,
+                        "reason_code": "general_guidance",
+                    },
+                    ensure_ascii=False,
+                ),
+                usage=self.usage,
+            )
         return LLMResponse(text=self.reply_text, usage=self.usage)
 
 
@@ -133,7 +156,8 @@ def test_new_session_created(
         assert body["user_message"]["content"] == first_message
         assert body["assistant_message"]["role"] == "assistant"
         assert body["assistant_message"]["content"] == fake_llm.reply_text
-        assert body["assistant_message"]["severity"] is None
+        assert body["assistant_message"]["severity"] == "green"
+        assert body["severity"] == "green"
 
         # Only 1 LLM call (no separate LLM call to generate title)
         assert len(fake_llm.calls) == 1
@@ -472,13 +496,20 @@ def test_counter_stored_in_firestore(
 def test_llm_failure_returns_503_stores_nothing_and_refunds_counter(
     client: TestClient, test_app: Any, fake_db: FakeFirestore
 ) -> None:
-    """On LLM timeout or provider error, return 503 LLM_UNAVAILABLE, store nothing, and refund usage."""
+    """When orchestrator raises 503 LLM_UNAVAILABLE, store nothing and refund usage."""
     _setup_user(fake_db, "patient-1", role="patient")
     today_str = FIXED_NOW.strftime("%Y-%m-%d")
 
-    # Case A: New session fails with TimeoutError -> nothing stored, counter refunded to 0
-    failing_llm = FakeLLMProvider(error=TimeoutError("Timed out"))
-    set_llm_provider(failing_llm)
+    class _FailingOrchestrator(AgentOrchestrator):
+        def ensure_configured_if_needed(self, input: Any) -> None:
+            return None
+
+        async def handle(self, input: Any) -> Any:
+            raise TimeoutError("Timed out")
+
+    # Case A: New session fails with TimeoutError from orchestrator -> nothing stored, counter refunded to 0
+    set_orchestrator(_FailingOrchestrator())
+    set_chat_service(None)
 
     with _as_user(test_app, "patient-1", FIXED_NOW):
         res_fail_new = client.post(
@@ -493,6 +524,8 @@ def test_llm_failure_returns_503_stores_nothing_and_refunds_counter(
     assert fake_db.store["users/patient-1/usage"][today_str]["chat_messages"] == 0
 
     # Case B: Create a valid session first (counter = 1, message_count = 2)
+    set_orchestrator(None)
+    set_chat_service(None)
     ok_llm = FakeLLMProvider(reply_text="Initial reply")
     set_llm_provider(ok_llm)
     with _as_user(test_app, "patient-1", FIXED_NOW):
@@ -507,11 +540,18 @@ def test_llm_failure_returns_503_stores_nothing_and_refunds_counter(
     assert fake_db.store["users/patient-1/usage"][today_str]["chat_messages"] == 1
     assert len(fake_db.store[f"users/patient-1/chat_sessions/{session_id}/messages"]) == 2
 
-    # Case C: Second message in existing session fails with LLMError -> nothing added, counter stays 1
-    failing_llm2 = FakeLLMProvider(
-        error=LLMError(message="Upstream 429 rate limit", error_code="LLM_UNAVAILABLE")
-    )
-    set_llm_provider(failing_llm2)
+    # Case C: Second message in existing session fails with LLMError from orchestrator -> nothing added, counter stays 1
+    class _FailingLLMOrchestrator(AgentOrchestrator):
+        def ensure_configured_if_needed(self, input: Any) -> None:
+            return None
+
+        async def handle(self, input: Any) -> Any:
+            raise LLMError(
+                message="Upstream 429 rate limit", error_code="LLM_UNAVAILABLE"
+            )
+
+    set_orchestrator(_FailingLLMOrchestrator())
+    set_chat_service(None)
     with _as_user(test_app, "patient-1", FIXED_NOW):
         res_fail_existing = client.post(
             "/chat/messages",
@@ -525,6 +565,8 @@ def test_llm_failure_returns_503_stores_nothing_and_refunds_counter(
     assert len(fake_db.store[f"users/patient-1/chat_sessions/{session_id}/messages"]) == 2
 
     # Case D: Retry succeeds cleanly without duplicate user messages
+    set_orchestrator(None)
+    set_chat_service(None)
     set_llm_provider(ok_llm)
     with _as_user(test_app, "patient-1", FIXED_NOW):
         res_retry = client.post(
@@ -676,8 +718,8 @@ def test_language_selects_system_prompt(
 
     bn_prompt = fake_llm.calls[0]["system_prompt"]
     en_prompt = fake_llm.calls[1]["system_prompt"]
-    assert bn_prompt == SYSTEM_PROMPT_BN
-    assert en_prompt == SYSTEM_PROMPT_EN
+    assert bn_prompt == TRIAGE_SYSTEM_PROMPT_BN
+    assert en_prompt == TRIAGE_SYSTEM_PROMPT_EN
     assert bn_prompt != en_prompt
     assert "999" in bn_prompt
     assert "999" in en_prompt
@@ -704,8 +746,8 @@ def test_chat_content_not_in_logs(
         phone="+8801800001111",
     )
 
-    secret_user_msg = "SECRET_HEALTH_MESSAGE_SUGAR_450_CHEST_PAIN"
-    secret_llm_reply = "SECRET_ASSISTANT_REPLY_CALL_999_IMMEDIATELY"
+    secret_user_msg = "SECRET_HEALTH_MESSAGE_MILD_HEADACHE_QUESTION"
+    secret_llm_reply = "SECRET_ASSISTANT_REPLY_REST_AND_HYDRATE"
     secret_too_long_msg = "SECRET_TOO_LONG_" + ("x" * 1000)
 
     fake_llm = FakeLLMProvider(reply_text=secret_llm_reply)
@@ -730,12 +772,13 @@ def test_chat_content_not_in_logs(
         failing_llm = FakeLLMProvider(error=RuntimeError("SECRET_INTERNAL_TRACE_MSG"))
         set_llm_provider(failing_llm)
         with _as_user(test_app, "patient-log-check", FIXED_NOW):
-            res_503 = client.post(
+            res_fallback = client.post(
                 "/chat/messages",
                 json={"message": "SECRET_FAIL_USER_TEXT"},
                 headers=_auth_headers("patient-log-check"),
             )
-            assert res_503.status_code == 503
+            assert res_fallback.status_code == 200
+            assert "999" in res_fallback.json()["assistant_message"]["content"]
 
     assert len(caplog.records) > 0
     log_text = caplog.text

@@ -503,15 +503,16 @@ Returns the patient's own readings within `[now - days, now]`, ordered newest fi
 ```json
 {
   "session_id": "session-001",
-  "content": "আমার মাথা ঘুরছে, সুগার ৩২০",
-  "language": "bn",
+  "message": "আমার মাথা ঘুরছে, সুগার ৩২০",
   "location": { "lat": 23.8103, "lng": 90.4125 }
 }
 ```
 
 If `session_id` is null, a new session is created.
 
-`location` is optional. If provided, the coordinates are included in any guardian emergency alert triggered by this message.
+`content` is also accepted as an alias for `message`.
+
+`location` is optional. If provided, the coordinates are validated and preserved for emergency alert handling.
 
 **Response (200):**
 
@@ -527,25 +528,35 @@ If `session_id` is null, a new session is created.
   "assistant_message": {
     "id": "msg-002",
     "role": "assistant",
-    "content": "আপনার সুগার অনেক বেশি...",
+    "content": "জরুরি সতর্কতা: ...",
     "severity": "red",
     "metadata": {
-      "show_emergency_card": true,
-      "nearest_hospitals": true
+      "reason_code": "sugar_high_with_symptoms",
+      "show_emergency_actions": true,
+      "suggest_doctor": false,
+      "notify_guardian": true
     },
     "created_at": "2026-10-22T14:00:02+06:00"
-  }
+  },
+  "severity": "red",
+  "reason_code": "sugar_high_with_symptoms",
+  "show_emergency_actions": true,
+  "suggest_doctor": false
 }
 ```
 
+- `severity`: `"green"` | `"yellow"` | `"red"` (stored on `assistant_message.severity` and returned at the top level).
+- `reason_code`: short machine-readable classification/rule identifier.
+- `show_emergency_actions`: `true` when `severity == "red"`, otherwise `false`.
+- `suggest_doctor`: `true` when `severity == "yellow"`, otherwise `false`.
+
 **Side effects:**
-- If `severity == "red"`: Guardian Alert Agent sends emergency push to all connected guardians.
-- If `severity == "yellow"`: Guardian gets summary-only notification.
-- Emergency alert data: patient name, emergency notice, latest reading, location.
+- If `severity == "red"` and `notify_guardian == true` (in Slice 4.2 Part 2): Guardian Alert Agent sends emergency push to all connected guardians. (`self_harm` sets `severity == "red"` and `notify_guardian == false`.)
+- If `severity == "yellow"` (in Slice 4.2 Part 2): Guardian gets summary-only notification.
 
 **Errors:**
 - `429 RATE_LIMITED` — Daily message limit exceeded.
-- `503 LLM_UNAVAILABLE` — LLM provider is down; response includes rule-based fallback if possible.
+- `503 LLM_NOT_CONFIGURED` — LLM provider settings are missing for non-RED messages. (If a deterministic RED rule matches, the emergency response is returned without calling the LLM. If the LLM is configured but unavailable at runtime, the Triage Agent falls back to rule severity and the safe fallback message from `docs/architecture.md` section 9.4 with `200 OK`.)
 
 ---
 

@@ -1,69 +1,54 @@
 from app.agents.base import AgentInput, AgentOutput, BaseAgent
 from app.agents.llm.base import LLMProvider
 from app.agents.llm.factory import get_llm_provider
-from app.agents.prompts.orchestrator_prompt import (
-    delimit_user_message,
-    get_system_prompt,
-)
-from app.core.config import get_settings
-
-MAX_HISTORY_MESSAGES = 10
+from app.agents.triage import TriageAgent, get_triage_agent
 
 
 class AgentOrchestrator(BaseAgent):
     """
-    Slice 4.1 Basic Orchestrator:
-    Routes all chat messages to a single general health-assistant prompt
-    with the last 10 session messages as history.
+    Slice 4.2 Part 1 Orchestrator:
+    Routes every chat message through the TriageAgent (deterministic safety rules
+    first, then structured LLM triage classification when no RED rule fires).
     """
 
-    def __init__(self, llm_provider: LLMProvider | None = None) -> None:
+    def __init__(
+        self,
+        llm_provider: LLMProvider | None = None,
+        triage_agent: TriageAgent | None = None,
+    ) -> None:
         self._llm_provider = llm_provider
+        self._triage_agent = triage_agent
 
-    def _resolve_provider(self) -> LLMProvider:
+    def _resolve_triage_agent(self) -> TriageAgent:
+        if self._triage_agent is not None:
+            return self._triage_agent
         if self._llm_provider is not None:
-            return self._llm_provider
-        return get_llm_provider()
+            return TriageAgent(llm_provider=self._llm_provider)
+        return get_triage_agent()
 
     def ensure_configured(self) -> None:
-        """Verify an LLM provider is configured before charging user quota."""
-        self._resolve_provider()
+        """Verify an LLM provider is configured."""
+        if self._llm_provider is not None:
+            return
+        if self._triage_agent is not None:
+            self._triage_agent.ensure_configured()
+            return
+        get_llm_provider()
+
+    def ensure_configured_if_needed(self, input: AgentInput) -> None:
+        """
+        Verify LLM configuration before charging quota, unless a deterministic RED
+        rule already handles the message without calling any LLM.
+        """
+        triage = self._resolve_triage_agent()
+        rule_eval = triage.evaluate_rules(input)
+        if rule_eval.severity == "red":
+            return
+        triage.ensure_configured()
 
     async def handle(self, input: AgentInput) -> AgentOutput:
-        provider = self._resolve_provider()
-        settings = get_settings()
-        system_prompt = get_system_prompt(input.language)
-
-        recent_history = input.history[-MAX_HISTORY_MESSAGES:]
-        llm_messages: list[dict[str, str]] = []
-        for msg in recent_history:
-            role = "assistant" if msg.get("role") == "assistant" else "user"
-            raw_content = str(msg.get("content") or "")
-            content = (
-                delimit_user_message(raw_content) if role == "user" else raw_content
-            )
-            llm_messages.append({"role": role, "content": content})
-
-        llm_messages.append(
-            {
-                "role": "user",
-                "content": delimit_user_message(input.message),
-            }
-        )
-
-        llm_response = await provider.generate(
-            system_prompt=system_prompt,
-            messages=llm_messages,
-            max_output_tokens=settings.LLM_MAX_TOKENS_PER_REQUEST,
-        )
-
-        return AgentOutput(
-            response_text=llm_response.text,
-            severity=None,
-            events=[],
-            metadata={},
-            usage=llm_response.usage,
-        )
+        triage = self._resolve_triage_agent()
+        return await triage.handle(input)
 
 
 _orchestrator: AgentOrchestrator | None = None

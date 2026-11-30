@@ -80,13 +80,20 @@ class GeminiProvider(LLMProvider):
         system_prompt: str,
         messages: list[dict[str, str]],
         max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
+        response_mime_type: str | None = None,
+        response_schema: dict[str, Any] | None = None,
     ) -> LLMResponse:
         contents = _build_contents(messages)
-        config = types.GenerateContentConfig(
-            system_instruction=system_prompt,
-            max_output_tokens=max_output_tokens,
-            temperature=self._temperature,
-        )
+        config_kwargs: dict[str, Any] = {
+            "system_instruction": system_prompt,
+            "max_output_tokens": max_output_tokens,
+            "temperature": self._temperature,
+        }
+        if response_mime_type is not None:
+            config_kwargs["response_mime_type"] = response_mime_type
+        if response_schema is not None:
+            config_kwargs["response_schema"] = response_schema
+        config = types.GenerateContentConfig(**config_kwargs)
 
         start = time.perf_counter()
         try:

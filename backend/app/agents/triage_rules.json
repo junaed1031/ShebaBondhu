@@ -1,0 +1,543 @@
+{
+  "version": "1.0",
+  "review": "REVIEW: All rules, thresholds, and Bangla/English/Banglish keyword lists must be verified by a qualified medical professional before pilot or clinical use.",
+  "sugar_unit_heuristic": {
+    "review": "REVIEW: Heuristic for interpreting unitless blood sugar values extracted from free text.",
+    "description": "When no unit is explicitly written: values below 20 are treated as mmol/L; values above 40 are treated as mg/dL; values from 20 to 40 inclusive are ambiguous and treated as RED because they are dangerous in either unit (severe hypoglycemia in mg/dL or severe hyperglycemia/DKA in mmol/L).",
+    "mmol_l_max_exclusive": 20.0,
+    "mg_dl_min_exclusive": 40.0,
+    "ambiguous_range_inclusive": [20.0, 40.0],
+    "mmol_to_mgdl_factor": 18.0,
+    "saved_reading_max_age_hours": 6
+  },
+  "extraction_keywords": {
+    "review": "REVIEW: Keywords used to locate numeric blood sugar and blood pressure readings in chat text.",
+    "sugar": {
+      "bn": [
+        "ব্লাড সুগার",
+        "সুগার",
+        "গ্লুকোজ",
+        "শর্করা"
+      ],
+      "en": [
+        "blood sugar",
+        "blood glucose",
+        "sugar",
+        "glucose",
+        "rbs",
+        "fbs",
+        "ppbs"
+      ],
+      "banglish": [
+        "blad sugar",
+        "blood shugar",
+        "shugar",
+        "suger",
+        "sugar"
+      ]
+    },
+    "bp": {
+      "bn": [
+        "ব্লাড প্রেশার",
+        "ব্লাড প্রেসার",
+        "রক্তচাপ",
+        "প্রেশার",
+        "প্রেসার",
+        "বিপি"
+      ],
+      "en": [
+        "blood pressure",
+        "pressure",
+        "bp"
+      ],
+      "banglish": [
+        "blood presar",
+        "blood preshar",
+        "presar",
+        "preshar",
+        "roktochap",
+        "bp"
+      ]
+    }
+  },
+  "symptom_keywords": {
+    "review": "REVIEW: Symptom modifiers combined with sugar > 300 mg/dL or recent (<= 6h) abnormal saved readings from daily_summary (docs/architecture.md section 6.5).",
+    "bn": [
+      "মাথা ঘুরছে",
+      "মাথা ঘোরা",
+      "মাথা ঘুরাচ্ছে",
+      "মাথা ঘুরতেছে",
+      "মাথা চক্কর",
+      "বমি",
+      "বমি হচ্ছে",
+      "বমি ভাব",
+      "বমি বমি ভাব",
+      "চোখে ঝাপসা",
+      "ঝাপসা দেখছি",
+      "চোখে ঝাপসা দেখছি",
+      "ঝাপসা দেখা",
+      "বিভ্রান্ত",
+      "ঘাম হচ্ছে",
+      "ঠান্ডা ঘাম",
+      "হাত পা কাঁপছে",
+      "শরীর কাঁপছে",
+      "প্রচণ্ড দুর্বল"
+    ],
+    "en": [
+      "dizzy",
+      "dizziness",
+      "lightheaded",
+      "feeling faint",
+      "vertigo",
+      "vomiting",
+      "vomit",
+      "throwing up",
+      "nausea",
+      "nauseous",
+      "blurred vision",
+      "blurry vision",
+      "vision blurry",
+      "confusion",
+      "confused",
+      "disoriented",
+      "cold sweat",
+      "sweating",
+      "shaking",
+      "trembling",
+      "extreme weakness"
+    ],
+    "banglish": [
+      "matha ghurche",
+      "matha ghurse",
+      "matha ghuracche",
+      "matha ghurteche",
+      "matha ghora",
+      "matha chokkor",
+      "bomi",
+      "bomi hocche",
+      "bomi hoche",
+      "bomi bhab",
+      "chokhe jhapsha",
+      "chokhe jhapsa",
+      "jhapsha dekhchi",
+      "jhapsa dekhchi",
+      "bibhranto",
+      "gham hocche",
+      "thanda gham",
+      "hat pa kapche",
+      "haat pa kapche",
+      "shorir kapche",
+      "prochondo durbol"
+    ]
+  },
+  "threshold_rules": [
+    {
+      "id": "sugar_critical",
+      "description": "Dangerously abnormal glucose (sugar > 400 mg/dL or sugar < 50 mg/dL)",
+      "metric": "sugar_mgdl",
+      "gt": 400.0,
+      "lt": 50.0,
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Threshold from docs/architecture.md section 6.5 — verify clinical boundaries."
+    },
+    {
+      "id": "sugar_ambiguous_unit",
+      "description": "Ambiguous blood sugar reading between 20 and 40 without an explicit unit",
+      "metric": "raw_sugar_no_unit",
+      "min_inclusive": 20.0,
+      "max_inclusive": 40.0,
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Sugar unit heuristic — 20..40 without unit is dangerous in both mg/dL and mmol/L."
+    },
+    {
+      "id": "bp_crisis",
+      "description": "Hypertensive crisis (bp_systolic > 180 or bp_diastolic > 120)",
+      "metric": "bp_mmhg",
+      "systolic_gt": 180,
+      "diastolic_gt": 120,
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Threshold from docs/architecture.md section 6.5 — verify clinical boundaries."
+    },
+    {
+      "id": "sugar_high_with_symptoms",
+      "description": "DKA / severe hyperglycemia risk (sugar > 300 mg/dL AND symptoms)",
+      "metric": "sugar_mgdl_with_symptoms",
+      "gt": 300.0,
+      "requires_symptoms": true,
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Threshold from docs/architecture.md section 6.5 — verify clinical boundaries and symptom list."
+    },
+    {
+      "id": "saved_reading_with_symptoms",
+      "description": "Recent daily_summary reading (within 6 hours) above danger threshold combined with symptoms in chat",
+      "metric": "daily_summary_within_6h_with_symptoms",
+      "max_age_hours": 6,
+      "sugar_gt_mgdl": 300.0,
+      "sugar_lt_mgdl": 50.0,
+      "bp_systolic_gt": 180,
+      "bp_diastolic_gt": 120,
+      "requires_symptoms": true,
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Uses docs/architecture.md section 6.5 thresholds against daily_summary readings within 6 hours plus symptom keywords."
+    }
+  ],
+  "categories": [
+    {
+      "id": "chest_pain",
+      "description": "Chest pain or pressure",
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Verify Bangla, English, and Banglish chest pain/pressure phrases.",
+      "keywords": {
+        "bn": [
+          "বুকে ব্যথা",
+          "বুকে ব্যাথা",
+          "বুকে চাপ",
+          "বুক ব্যথা",
+          "বুক ব্যাথা",
+          "বুকের ব্যথা",
+          "বুকে ভার",
+          "বুক চেপে আসছে",
+          "বুকে প্রচণ্ড ব্যথা"
+        ],
+        "en": [
+          "chest pain",
+          "chest pressure",
+          "chest tightness",
+          "pain in chest",
+          "pain in my chest",
+          "pressure in chest",
+          "pressure in my chest",
+          "tightness in chest",
+          "crushing chest pain"
+        ],
+        "banglish": [
+          "buke betha",
+          "buke batha",
+          "buke byatha",
+          "buk betha",
+          "buk batha",
+          "buker betha",
+          "buke chap",
+          "buk chap",
+          "buke bhar",
+          "buk chepe asche"
+        ]
+      }
+    },
+    {
+      "id": "breathing_difficulty",
+      "description": "Difficulty breathing",
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Verify Bangla, English, and Banglish breathing difficulty phrases.",
+      "keywords": {
+        "bn": [
+          "শ্বাসকষ্ট",
+          "শ্বাস নিতে কষ্ট",
+          "শ্বাস নিতে পারছি না",
+          "দম বন্ধ",
+          "দম নিতে কষ্ট",
+          "নিঃশ্বাস নিতে কষ্ট",
+          "নিশ্বাস নিতে কষ্ট",
+          "হাঁপানি উঠেছে"
+        ],
+        "en": [
+          "difficulty breathing",
+          "breathing difficulty",
+          "shortness of breath",
+          "short of breath",
+          "cannot breathe",
+          "cant breathe",
+          "can not breathe",
+          "hard to breathe",
+          "trouble breathing",
+          "struggling to breathe",
+          "breathlessness"
+        ],
+        "banglish": [
+          "shashkoshto",
+          "shash koshto",
+          "sas kosto",
+          "shas kosto",
+          "shash nite koshto",
+          "shash nite kosto",
+          "shas nite kosto",
+          "shash nite parchi na",
+          "dom bondho",
+          "dom nite koshto",
+          "nishash nite koshto"
+        ]
+      }
+    },
+    {
+      "id": "stroke_signs",
+      "description": "Signs of stroke: face drooping, slurred speech, sudden weakness on one side",
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Verify Bangla, English, and Banglish stroke warning phrases.",
+      "keywords": {
+        "bn": [
+          "মুখ বেঁকে গেছে",
+          "মুখ বেঁকে যাওয়া",
+          "মুখ বেঁকে যাচ্ছে",
+          "কথা জড়িয়ে যাচ্ছে",
+          "কথা জড়িয়ে যাওয়া",
+          "কথা জড়িয়ে গেছে",
+          "শরীরের একপাশ অবশ",
+          "একপাশ অবশ",
+          "এক পাশ অবশ",
+          "একপাশ দুর্বল",
+          "হাত অবশ হয়ে গেছে",
+          "স্ট্রোকের লক্ষণ",
+          "প্যারালাইসিস"
+        ],
+        "en": [
+          "signs of stroke",
+          "face drooping",
+          "drooping face",
+          "facial droop",
+          "slurred speech",
+          "sudden weakness on one side",
+          "weakness on one side",
+          "one side weak",
+          "one side numb",
+          "numbness on one side",
+          "sudden arm weakness",
+          "arm weakness",
+          "one side paralyzed"
+        ],
+        "banglish": [
+          "mukh beke geche",
+          "mukh beke gese",
+          "mukh beke jacche",
+          "kotha joriye jacche",
+          "kotha joriye gese",
+          "shorirer ekpash obosh",
+          "ekpash obosh",
+          "ek pash obosh",
+          "ekpash durbol",
+          "hat obosh hoye geche",
+          "haat obosh hoye geche"
+        ]
+      }
+    },
+    {
+      "id": "loss_of_consciousness",
+      "description": "Loss of consciousness or fainting",
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Verify Bangla, English, and Banglish fainting/unconsciousness phrases.",
+      "keywords": {
+        "bn": [
+          "অজ্ঞান",
+          "জ্ঞান হারানো",
+          "জ্ঞান হারিয়েছে",
+          "জ্ঞান হারাচ্ছি",
+          "জ্ঞান নেই",
+          "অচেতন",
+          "বেহুঁশ",
+          "বেহুশ",
+          "মাথা ঘুরে পড়ে গেছে",
+          "সাড়া দিচ্ছে না"
+        ],
+        "en": [
+          "loss of consciousness",
+          "lost consciousness",
+          "losing consciousness",
+          "unconscious",
+          "fainted",
+          "fainting",
+          "passed out",
+          "passing out",
+          "blacked out",
+          "unresponsive"
+        ],
+        "banglish": [
+          "oggan",
+          "oggayn",
+          "ogyan",
+          "gyan harano",
+          "gyan hariyeche",
+          "gyan haracchi",
+          "gyan nei",
+          "ocheton",
+          "behush",
+          "matha ghure pore geche",
+          "shara dicche na"
+        ]
+      }
+    },
+    {
+      "id": "seizure",
+      "description": "Seizure or convulsions",
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Verify Bangla, English, and Banglish seizure phrases.",
+      "keywords": {
+        "bn": [
+          "খিঁচুনি",
+          "খিচুনি",
+          "খিঁচুনি হচ্ছে",
+          "খিচুনি হচ্ছে",
+          "মৃগীর খিঁচুনি",
+          "দাঁত কপাটি"
+        ],
+        "en": [
+          "seizure",
+          "seizures",
+          "having a seizure",
+          "convulsion",
+          "convulsions",
+          "epileptic fit"
+        ],
+        "banglish": [
+          "khichuni",
+          "khinchuni",
+          "khichuni hocche",
+          "khinchuni hocche",
+          "khichuni utheche",
+          "daat kopati",
+          "dat kopati"
+        ]
+      }
+    },
+    {
+      "id": "severe_bleeding",
+      "description": "Severe or uncontrolled bleeding",
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Verify Bangla, English, and Banglish severe bleeding phrases.",
+      "keywords": {
+        "bn": [
+          "অতিরিক্ত রক্তপাত",
+          "প্রচণ্ড রক্তপাত",
+          "খুব রক্তপাত",
+          "রক্ত বন্ধ হচ্ছে না",
+          "রক্ত পড়া বন্ধ হচ্ছে না",
+          "রক্ত বমি",
+          "বমির সাথে রক্ত",
+          "কাশির সাথে রক্ত",
+          "অনেক রক্ত যাচ্ছে"
+        ],
+        "en": [
+          "severe bleeding",
+          "heavy bleeding",
+          "bleeding heavily",
+          "uncontrolled bleeding",
+          "bleeding wont stop",
+          "bleeding will not stop",
+          "nonstop bleeding",
+          "vomiting blood",
+          "coughing up blood",
+          "losing a lot of blood"
+        ],
+        "banglish": [
+          "otirikto roktopat",
+          "prochondo roktopat",
+          "khub roktopat",
+          "rokto bondho hocche na",
+          "rokto pora bondho hocche na",
+          "rokto bomi",
+          "bomir sathe rokto",
+          "onek rokto jacche"
+        ]
+      }
+    },
+    {
+      "id": "blood_sugar_emergency",
+      "description": "Very high or very low blood sugar with symptoms",
+      "severity": "red",
+      "notify_guardian": true,
+      "review": "REVIEW: Verify Bangla, English, and Banglish symptomatic hypo/hyperglycemia phrases.",
+      "keywords": {
+        "bn": [
+          "সুগার কমে হাত পা কাঁপছে",
+          "সুগার কমে ঘাম হচ্ছে",
+          "সুগার অনেক কমে মাথা ঘুরছে",
+          "সুগার অনেক বেড়ে বমি হচ্ছে",
+          "সুগার অনেক বেড়ে মাথা ঘুরছে",
+          "সুগার খুব কমে গিয়ে অজ্ঞান"
+        ],
+        "en": [
+          "very high blood sugar with dizziness",
+          "very low blood sugar with shaking",
+          "low sugar and shaking",
+          "low sugar and sweating",
+          "low blood sugar and confused",
+          "high sugar and vomiting",
+          "high sugar and dizzy",
+          "diabetic ketoacidosis"
+        ],
+        "banglish": [
+          "sugar kome hat pa kapche",
+          "sugar kome gham hocche",
+          "sugar onek kome matha ghurche",
+          "sugar onek bere bomi hocche",
+          "sugar onek bere matha ghurche"
+        ]
+      }
+    },
+    {
+      "id": "self_harm",
+      "description": "Statements about wanting to die or hurting oneself",
+      "severity": "red",
+      "notify_guardian": false,
+      "review": "REVIEW: Verify Bangla, English, and Banglish self-harm phrases; notify_guardian is false per privacy/safety policy.",
+      "keywords": {
+        "bn": [
+          "মরে যেতে চাই",
+          "মরতে চাই",
+          "বাঁচতে চাই না",
+          "বেঁচে থাকতে চাই না",
+          "আর বাঁচতে ইচ্ছা করছে না",
+          "আত্মহত্যা",
+          "নিজেকে শেষ করে দেব",
+          "নিজেকে শেষ করতে চাই",
+          "নিজের ক্ষতি করতে চাই",
+          "নিজেকে আঘাত করতে চাই",
+          "জীবন শেষ করে দেব",
+          "জীবন শেষ করতে চাই"
+        ],
+        "en": [
+          "want to die",
+          "wanna die",
+          "kill myself",
+          "end my life",
+          "take my own life",
+          "suicide",
+          "suicidal",
+          "hurt myself",
+          "harm myself",
+          "self harm",
+          "cutting myself",
+          "better off dead",
+          "dont want to live",
+          "do not want to live",
+          "no reason to live"
+        ],
+        "banglish": [
+          "more jete chai",
+          "morte chai",
+          "bachte chai na",
+          "banchte chai na",
+          "beche thakte chai na",
+          "ar bachte iccha korche na",
+          "attohotta",
+          "atmohotta",
+          "nijeke shesh kore debo",
+          "nijeke sesh kore debo",
+          "nijeke shesh korte chai",
+          "nijer khoti korte chai",
+          "nijeke aghat korte chai",
+          "jibon shesh kore debo"
+        ]
+      }
+    }
+  ]
+}
