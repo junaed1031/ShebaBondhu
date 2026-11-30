@@ -9,6 +9,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 
 from app.core.errors import register_error_handlers
 from app.modules.auth.router import router as auth_router
+from app.modules.chat.router import router as chat_router
 from app.modules.cron.router import router as cron_router
 from app.modules.guardian.router import router as guardian_router
 from app.modules.health.router import router as health_router
@@ -42,6 +43,9 @@ def setup_logging() -> None:
     root_logger = logging.getLogger()
     root_logger.setLevel(logging.INFO)
     root_logger.handlers = [handler]
+
+    for noisy_logger in ("httpx", "httpx2", "httpcore", "httpcore2", "google_genai"):
+        logging.getLogger(noisy_logger).setLevel(logging.WARNING)
 
 
 setup_logging()
@@ -125,6 +129,7 @@ def create_app() -> FastAPI:
     application.include_router(guardian_router)
     application.include_router(medicine_router)
     application.include_router(readings_router)
+    application.include_router(chat_router)
     application.include_router(cron_router)
 
     return application

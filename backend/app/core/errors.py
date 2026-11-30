@@ -23,6 +23,7 @@ class ShebaBondhuError(Exception):
         error_code: str | None = None,
         details: dict[str, Any] | None = None,
         status_code: int | None = None,
+        headers: dict[str, str] | None = None,
     ) -> None:
         if message is not None:
             self.message = message
@@ -31,6 +32,7 @@ class ShebaBondhuError(Exception):
         if status_code is not None:
             self.status_code = status_code
         self.details = details or {}
+        self.headers = headers or {}
         super().__init__(self.message)
 
 
@@ -82,6 +84,12 @@ class LLMError(ShebaBondhuError):
     message = "AI assistant is temporarily unavailable"
 
 
+class LLMNotConfiguredError(LLMError):
+    status_code = 503
+    error_code = "LLM_NOT_CONFIGURED"
+    message = "AI assistant is not configured"
+
+
 HTTP_STATUS_TO_CODE: dict[int, str] = {
     400: "BAD_REQUEST",
     401: "AUTH_ERROR",
@@ -109,6 +117,7 @@ async def sheba_error_handler(request: Request, exc: ShebaBondhuError) -> JSONRe
     request_id = get_request_id(request)
     return JSONResponse(
         status_code=exc.status_code,
+        headers=exc.headers or None,
         content={
             "error": {
                 "code": exc.error_code,

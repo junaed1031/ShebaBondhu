@@ -20,6 +20,11 @@ FastAPI modular monolith backend for the ShebaBondhu digital health assistant fo
    - `APP_ENV`: `development` | `staging` | `production`
    - `CRON_SECRET`: Secret token for protecting internal cron tasks
    - `MISSED_GRACE_MINUTES`: Minutes after scheduled time before a dose is marked missed (default: `30`)
+   - `LLM_PROVIDER`: LLM provider name (e.g., `gemini`). Required for `/chat/*`
+   - `LLM_API_KEY`: API key for the configured LLM provider. Required for `/chat/*`
+   - `LLM_MODEL`: Model name (no default; must be set explicitly in `.env`). Required for `/chat/*`
+   - `LLM_MAX_TOKENS_PER_REQUEST`: Max output tokens per chat reply (default: `500`)
+   - `LLM_DAILY_LIMIT_PER_USER`: Daily per-user chat message limit in `Asia/Dhaka` date (default: `50`)
 
 > **Important:** Never commit `.env` or `serviceAccountKey.json` to version control. Both are ignored in `.gitignore`.
 
@@ -132,6 +137,11 @@ Under the **Environment Variables** section, add the following variables:
 | `APP_ENV` | Application environment mode | `production` (or `staging`) |
 | `CRON_SECRET` | Secure random string for cron protection | *A strong random alphanumeric string* |
 | `MISSED_GRACE_MINUTES` | Minutes after scheduled time before marking dose missed | `30` |
+| `LLM_PROVIDER` | LLM provider identifier | `gemini` |
+| `LLM_API_KEY` | Provider API key for Sheba AI chat | *Your Gemini API key* |
+| `LLM_MODEL` | Model name (required, no default) | e.g. `gemini-2.5-flash` |
+| `LLM_MAX_TOKENS_PER_REQUEST` | Max output tokens per reply | `500` |
+| `LLM_DAILY_LIMIT_PER_USER` | Daily chat message cap per patient | `50` |
 
 > **Note on `PORT`:** Render automatically injects the `PORT` environment variable (typically `10000`) into the running container. The `Dockerfile` reads `${PORT:-8000}` and instructs `uvicorn` to bind to `0.0.0.0` on that port. You do not need to manually configure `PORT` unless overriding.
 
@@ -178,4 +188,16 @@ flutter run --dart-define=API_BASE_URL=https://<your-service>.onrender.com
   - `require_role(*roles)`: Depends on `get_current_user` and returns `403 FORBIDDEN` if the caller lacks the required role.
   - `UserRepository`: Repository for fetching user records by UID.
 - **`app/modules/health/router.py`**: Public `GET /health` endpoint reporting system status, version, Firestore connectivity, and timestamp (no auth required).
+- **`app/modules/chat/` & `app/agents/`**: Patient-only Sheba AI chat (`POST /chat/messages`, `GET /chat/sessions`, `GET /chat/sessions/{session_id}/messages`), basic `AgentOrchestrator`, provider-agnostic `LLMProvider` (`google-genai` `GeminiProvider`), and daily usage counters at `users/{uid}/usage/{date}` (`Asia/Dhaka`).
 - **`scripts/get_test_token.py`**: CLI helper to retrieve a Firebase Auth ID token using email and password via `accounts:signInWithPassword`.
+- **`scripts/eval_prompts.py`**: Runs test prompts from `scripts/bangla_prompts.txt` through the configured `LLMProvider` with the Bangla system prompt and writes `scripts/eval_output.md` (gitignored, never reads real user data).
+
+## Evaluating Bangla Chat Prompts
+
+1. Ensure `LLM_PROVIDER`, `LLM_API_KEY`, and `LLM_MODEL` are set in `backend/.env`.
+2. Add or edit test prompts (one per line) in `backend/scripts/bangla_prompts.txt`.
+3. Run from `backend/`:
+   ```bash
+   python scripts/eval_prompts.py
+   ```
+4. Review the generated prompt/answer pairs in `backend/scripts/eval_output.md`.
