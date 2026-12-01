@@ -43,6 +43,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Retry';
 
   @override
+  String get seeAll => 'See all';
+
+  @override
   String get loginTitle => 'Sign in to ShebaBondhu';
 
   @override

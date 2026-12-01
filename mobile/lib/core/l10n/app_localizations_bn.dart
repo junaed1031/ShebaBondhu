@@ -43,6 +43,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get retry => 'আবার চেষ্টা করুন';
 
   @override
+  String get seeAll => 'সব দেখুন';
+
+  @override
   String get loginTitle => 'সেবাবন্ধুতে লগইন করুন';
 
   @override
