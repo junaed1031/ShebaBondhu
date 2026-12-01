@@ -2695,6 +2695,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Voice input is not available on this phone, please type.'**
   String get voiceUnavailableOnDevice;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @debugApiUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'API: {url}'**
+  String debugApiUrl(String url);
+
+  /// No description provided for @verifyEmailStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your email inbox (check Spam or Promotions too).'**
+  String get verifyEmailStep1;
+
+  /// No description provided for @verifyEmailStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the verification link sent by ShebaBondhu.'**
+  String get verifyEmailStep2;
+
+  /// No description provided for @verifyEmailStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Return here and tap \"I verified\" below.'**
+  String get verifyEmailStep3;
+
+  /// No description provided for @step1Of2.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 1 of 2'**
+  String get step1Of2;
+
+  /// No description provided for @step2Of2.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 2 of 2'**
+  String get step2Of2;
+
+  /// No description provided for @languageBnDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read menus, reminders, and Sheba AI in Bangla'**
+  String get languageBnDesc;
+
+  /// No description provided for @languageEnDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read menus, reminders, and Sheba AI in English'**
+  String get languageEnDesc;
+
+  /// No description provided for @dobInvalidFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid date format (YYYY-MM-DD)'**
+  String get dobInvalidFormat;
+
+  /// No description provided for @selectDobTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick date from calendar'**
+  String get selectDobTooltip;
+
+  /// No description provided for @bodyInfoSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Body Information'**
+  String get bodyInfoSectionTitle;
+
+  /// No description provided for @emergencyContactSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency Contact'**
+  String get emergencyContactSectionTitle;
+
+  /// No description provided for @heightRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1–300 cm'**
+  String get heightRangeError;
+
+  /// No description provided for @weightRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 1–500 kg'**
+  String get weightRangeError;
 }
 
 class _AppLocalizationsDelegate

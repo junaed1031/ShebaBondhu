@@ -3,17 +3,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/profile/providers/profile_provider.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
+import 'package:sheba_bondhu/shared/widgets/primary_button.dart';
+import 'package:sheba_bondhu/shared/widgets/section_header.dart';
+import 'package:sheba_bondhu/shared/widgets/status_chip.dart';
 
 class RegisterStep2Screen extends ConsumerStatefulWidget {
   const RegisterStep2Screen({super.key});
 
   @override
-  ConsumerState<RegisterStep2Screen> createState() => _RegisterStep2ScreenState();
+  ConsumerState<RegisterStep2Screen> createState() =>
+      _RegisterStep2ScreenState();
 }
 
 class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
+  static const double _maxContentWidth = 480;
+
   final _formKey = GlobalKey<FormState>();
 
   // Patient fields
@@ -66,6 +74,11 @@ class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
     _chamberController.dispose();
     _feeController.dispose();
     super.dispose();
+  }
+
+  AppLocalizations _l10n(BuildContext context) {
+    return AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('bn'));
   }
 
   void _addCondition(String condition) {
@@ -131,7 +144,8 @@ class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
         if (w != null) updateData['weight_kg'] = w;
       }
       if (_emergencyContactController.text.trim().isNotEmpty) {
-        updateData['emergency_contact'] = _emergencyContactController.text.trim();
+        updateData['emergency_contact'] =
+            _emergencyContactController.text.trim();
       }
     } else if (role == 'guardian') {
       if (_whatsappController.text.trim().isNotEmpty) {
@@ -214,267 +228,318 @@ class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
     }
   }
 
-
-  Widget _buildPatientForm(ThemeData theme, AppLocalizations? l10n) {
+  Widget _buildPatientForm(ThemeData theme, AppLocalizations l10n) {
     final commonConditions = [
-      {'name': l10n?.conditionDiabetes ?? 'Diabetes', 'key': 'Diabetes'},
-      {
-        'name': l10n?.conditionHypertension ?? 'Hypertension',
-        'key': 'Hypertension'
-      },
-      {'name': l10n?.conditionHeartDisease ?? 'Heart Disease', 'key': 'Heart Disease'},
-      {
-        'name': l10n?.conditionKidneyDisease ?? 'Kidney Disease',
-        'key': 'Kidney Disease'
-      },
-      {'name': l10n?.conditionAsthma ?? 'Asthma', 'key': 'Asthma'},
+      {'name': l10n.conditionDiabetes, 'key': 'Diabetes'},
+      {'name': l10n.conditionHypertension, 'key': 'Hypertension'},
+      {'name': l10n.conditionHeartDisease, 'key': 'Heart Disease'},
+      {'name': l10n.conditionKidneyDisease, 'key': 'Kidney Disease'},
+      {'name': l10n.conditionAsthma, 'key': 'Asthma'},
     ];
+    final presetKeys = commonConditions.map((c) => c['key']!).toSet();
+    final customConditions =
+        _selectedConditions.where((c) => !presetKeys.contains(c)).toList();
 
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Health Conditions
-        Text(
-          l10n?.conditionsLabel ?? 'Existing Health Conditions',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+        // 1. Health Conditions Section
+        SectionHeader(
+          title: l10n.conditionsLabel,
+          icon: Icons.monitor_heart_outlined,
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: commonConditions.map((cond) {
-            final isSelected = _selectedConditions.contains(cond['key']);
-            return FilterChip(
-              key: Key('condition_chip_${cond['key']}'),
-              label: Text(cond['name']!),
-              selected: isSelected,
-              onSelected: (selected) {
-                if (selected) {
-                  _addCondition(cond['key']!);
-                } else {
-                  _removeCondition(cond['key']!);
-                }
-              },
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                key: const Key('step2_custom_condition_input'),
-                controller: _conditionInputController,
-                decoration: InputDecoration(
-                  hintText: l10n?.conditionsHint ?? 'Other condition...',
-                  isDense: true,
-                  border: const OutlineInputBorder(),
-                ),
-                onSubmitted: _addCondition,
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  ...commonConditions.map((cond) {
+                    final key = cond['key']!;
+                    final isSelected = _selectedConditions.contains(key);
+                    return FilterChip(
+                      key: Key('condition_chip_$key'),
+                      label: Text(cond['name']!),
+                      selected: isSelected,
+                      onSelected: (selected) {
+                        if (selected) {
+                          _addCondition(key);
+                        } else {
+                          _removeCondition(key);
+                        }
+                      },
+                    );
+                  }),
+                  ...customConditions.map((customCond) {
+                    return FilterChip(
+                      label: Text(customCond),
+                      selected: true,
+                      onSelected: (_) => _removeCondition(customCond),
+                    );
+                  }),
+                ],
               ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filledTonal(
-              key: const Key('step2_add_condition_button'),
-              icon: const Icon(Icons.add),
-              tooltip: l10n?.addCondition ?? 'Add condition',
-              onPressed: () => _addCondition(_conditionInputController.text),
-            ),
-          ],
-        ),
-        if (_selectedConditions.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: _selectedConditions.map((cond) {
-              return Chip(
-                label: Text(cond),
-                deleteIcon: const Icon(Icons.close, size: 16),
-                onDeleted: () => _removeCondition(cond),
-              );
-            }).toList(),
-          ),
-        ],
-
-        const Divider(height: 32),
-
-        // Allergies
-        Text(
-          l10n?.allergiesLabel ?? 'Known Allergies',
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                key: const Key('step2_allergy_input'),
-                controller: _allergyInputController,
-                decoration: InputDecoration(
-                  hintText: l10n?.allergiesHint ?? 'e.g. Penicillin, Dust',
-                  isDense: true,
-                  border: const OutlineInputBorder(),
-                ),
-                onSubmitted: _addAllergy,
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('step2_custom_condition_input'),
+                      controller: _conditionInputController,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(
+                        hintText: l10n.conditionsHint,
+                      ),
+                      onSubmitted: _addCondition,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  IconButton.filledTonal(
+                    key: const Key('step2_add_condition_button'),
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    icon: const Icon(Icons.add_rounded),
+                    tooltip: l10n.addCondition,
+                    onPressed: () =>
+                        _addCondition(_conditionInputController.text),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filledTonal(
-              key: const Key('step2_add_allergy_button'),
-              icon: const Icon(Icons.add),
-              tooltip: l10n?.addAllergy ?? 'Add allergy',
-              onPressed: () => _addAllergy(_allergyInputController.text),
-            ),
-          ],
-        ),
-        if (_selectedAllergies.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: _selectedAllergies.map((allergy) {
-              return Chip(
-                label: Text(allergy),
-                deleteIcon: const Icon(Icons.close, size: 16),
-                onDeleted: () => _removeAllergy(allergy),
-              );
-            }).toList(),
+            ],
           ),
-        ],
-
-        const Divider(height: 32),
-
-        // Blood Group
-        DropdownButtonFormField<String>(
-          key: const Key('step2_blood_group_dropdown'),
-          initialValue: _selectedBloodGroup,
-          decoration: InputDecoration(
-            labelText: l10n?.bloodGroupLabel ?? 'Blood Group',
-            hintText: l10n?.bloodGroupHint ?? 'Select blood group',
-            prefixIcon: const Icon(Icons.bloodtype_outlined),
-            border: const OutlineInputBorder(),
-          ),
-          items: _bloodGroups.map((bg) {
-            return DropdownMenuItem(
-              value: bg,
-              child: Text(bg),
-            );
-          }).toList(),
-          onChanged: (val) {
-            setState(() {
-              _selectedBloodGroup = val;
-            });
-          },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.xl),
 
-        // Height & Weight
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                key: const Key('step2_height_field'),
-                controller: _heightController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: l10n?.heightCmLabel ?? 'Height (cm)',
-                  hintText: l10n?.heightCmHint ?? 'e.g. 165',
-                  prefixIcon: const Icon(Icons.height_outlined),
-                  border: const OutlineInputBorder(),
+        // 2. Allergies Section
+        SectionHeader(
+          title: l10n.allergiesLabel,
+          icon: Icons.warning_amber_rounded,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('step2_allergy_input'),
+                      controller: _allergyInputController,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(
+                        hintText: l10n.allergiesHint,
+                      ),
+                      onSubmitted: _addAllergy,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  IconButton.filledTonal(
+                    key: const Key('step2_add_allergy_button'),
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    icon: const Icon(Icons.add_rounded),
+                    tooltip: l10n.addAllergy,
+                    onPressed: () => _addAllergy(_allergyInputController.text),
+                  ),
+                ],
+              ),
+              if (_selectedAllergies.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: _selectedAllergies.map((allergy) {
+                    return InputChip(
+                      label: Text(allergy),
+                      deleteIcon: const Icon(Icons.close_rounded, size: 18),
+                      onDeleted: () => _removeAllergy(allergy),
+                    );
+                  }).toList(),
                 ),
-                validator: (val) {
-                  if (val != null && val.trim().isNotEmpty) {
-                    final h = double.tryParse(val.trim());
-                    if (h == null || h <= 0 || h > 300) {
-                      return '1-300';
-                    }
-                  }
-                  return null;
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+
+        // 3. Body Info Section
+        SectionHeader(
+          title: l10n.bodyInfoSectionTitle,
+          icon: Icons.accessibility_new_rounded,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DropdownButtonFormField<String>(
+                key: const Key('step2_blood_group_dropdown'),
+                initialValue: _selectedBloodGroup,
+                decoration: InputDecoration(
+                  labelText: l10n.bloodGroupLabel,
+                  hintText: l10n.bloodGroupHint,
+                  prefixIcon: const Icon(Icons.bloodtype_outlined),
+                ),
+                items: _bloodGroups.map((bg) {
+                  return DropdownMenuItem(
+                    value: bg,
+                    child: Text(bg),
+                  );
+                }).toList(),
+                onChanged: (val) {
+                  setState(() {
+                    _selectedBloodGroup = val;
+                  });
                 },
               ),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: TextFormField(
-                key: const Key('step2_weight_field'),
-                controller: _weightController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  labelText: l10n?.weightKgLabel ?? 'Weight (kg)',
-                  hintText: l10n?.weightKgHint ?? 'e.g. 68',
-                  prefixIcon: const Icon(Icons.monitor_weight_outlined),
-                  border: const OutlineInputBorder(),
-                ),
-                validator: (val) {
-                  if (val != null && val.trim().isNotEmpty) {
-                    final w = double.tryParse(val.trim());
-                    if (w == null || w <= 0 || w > 500) {
-                      return '1-500';
-                    }
+              const SizedBox(height: AppSpacing.lg),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final heightField = TextFormField(
+                    key: const Key('step2_height_field'),
+                    controller: _heightController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: l10n.heightCmLabel,
+                      hintText: l10n.heightCmHint,
+                      prefixIcon: const Icon(Icons.height_outlined),
+                    ),
+                    validator: (val) {
+                      if (val != null && val.trim().isNotEmpty) {
+                        final h = double.tryParse(val.trim());
+                        if (h == null || h <= 0 || h > 300) {
+                          return l10n.heightRangeError;
+                        }
+                      }
+                      return null;
+                    },
+                  );
+                  final weightField = TextFormField(
+                    key: const Key('step2_weight_field'),
+                    controller: _weightController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: l10n.weightKgLabel,
+                      hintText: l10n.weightKgHint,
+                      prefixIcon: const Icon(Icons.monitor_weight_outlined),
+                    ),
+                    validator: (val) {
+                      if (val != null && val.trim().isNotEmpty) {
+                        final w = double.tryParse(val.trim());
+                        if (w == null || w <= 0 || w > 500) {
+                          return l10n.weightRangeError;
+                        }
+                      }
+                      return null;
+                    },
+                  );
+
+                  if (constraints.maxWidth >= 300) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: heightField),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(child: weightField),
+                      ],
+                    );
                   }
-                  return null;
+                  return Column(
+                    children: [
+                      heightField,
+                      const SizedBox(height: AppSpacing.lg),
+                      weightField,
+                    ],
+                  );
                 },
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.xl),
 
-        // Emergency Contact
-        TextFormField(
-          key: const Key('step2_emergency_contact_field'),
-          controller: _emergencyContactController,
-          keyboardType: TextInputType.phone,
-          decoration: InputDecoration(
-            labelText: l10n?.emergencyContactLabel ?? 'Emergency Contact Phone',
-            hintText: l10n?.emergencyContactHint ?? '+8801XXXXXXXXX',
-            prefixIcon: const Icon(Icons.contact_phone_outlined),
-            border: const OutlineInputBorder(),
+        // 4. Emergency Contact Section
+        SectionHeader(
+          title: l10n.emergencyContactSectionTitle,
+          icon: Icons.contact_phone_outlined,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: TextFormField(
+            key: const Key('step2_emergency_contact_field'),
+            controller: _emergencyContactController,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: l10n.emergencyContactLabel,
+              hintText: l10n.emergencyContactHint,
+              prefixIcon: const Icon(Icons.contact_phone_outlined),
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildGuardianForm(ThemeData theme, AppLocalizations? l10n) {
+  Widget _buildGuardianForm(ThemeData theme, AppLocalizations l10n) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextFormField(
-          key: const Key('step2_whatsapp_field'),
-          controller: _whatsappController,
-          keyboardType: TextInputType.phone,
-          decoration: InputDecoration(
-            labelText: l10n?.whatsappNumberLabel ?? 'WhatsApp Number',
-            hintText: l10n?.whatsappNumberHint ?? '+8801XXXXXXXXX',
-            prefixIcon: const Icon(Icons.chat_bubble_outline_rounded),
-            border: const OutlineInputBorder(),
-            helperText: l10n?.whatsappNumberDesc ??
-                'Emergency alerts and health updates will be shared via this number.',
-            helperMaxLines: 2,
+        SectionHeader(
+          title: l10n.contactInfo,
+          icon: Icons.chat_bubble_outline_rounded,
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: TextFormField(
+            key: const Key('step2_whatsapp_field'),
+            controller: _whatsappController,
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.done,
+            decoration: InputDecoration(
+              labelText: l10n.whatsappNumberLabel,
+              hintText: l10n.whatsappNumberHint,
+              prefixIcon: const Icon(Icons.chat_bubble_outline_rounded),
+              helperText: l10n.whatsappNumberDesc,
+              helperMaxLines: 2,
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildDoctorForm(ThemeData theme, AppLocalizations? l10n) {
+  Widget _buildDoctorForm(ThemeData theme, AppLocalizations l10n) {
+    final appColors = AppColors.of(context);
+
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Notice banner
+        // Verification notice banner
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(10),
+            color: appColors.infoContainer,
+            borderRadius: AppRadius.buttonBorder,
             border: Border.all(
-              color: theme.colorScheme.secondary.withValues(alpha: 0.2),
+              color: appColors.info.withValues(alpha: 0.35),
             ),
           ),
           child: Row(
@@ -482,116 +547,141 @@ class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
             children: [
               Icon(
                 Icons.info_outline_rounded,
-                color: theme.colorScheme.secondary,
+                color: appColors.info,
                 size: 20,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  l10n?.doctorVerificationNote ??
-                      'Your profile will be reviewed by administrators before appearing in doctor searches.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSecondaryContainer,
+                  l10n.doctorVerificationNote,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: appColors.onInfoContainer,
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.xl),
 
-        // BMDC Number (required)
-        TextFormField(
-          key: const Key('step2_bmdc_field'),
-          controller: _bmdcController,
-          decoration: InputDecoration(
-            labelText: l10n?.bmdcNumberLabel ?? 'BMDC Registration Number',
-            hintText: l10n?.bmdcNumberHint ?? 'e.g. A-12345',
-            prefixIcon: const Icon(Icons.badge_outlined),
-            border: const OutlineInputBorder(),
-          ),
-          validator: (val) {
-            if (val == null || val.trim().isEmpty) {
-              return l10n?.bmdcRequired ?? 'BMDC number is required';
-            }
-            return null;
-          },
+        SectionHeader(
+          title: l10n.professionalInfo,
+          icon: Icons.medical_services_outlined,
         ),
-        const SizedBox(height: 16),
-
-        // Medical Specialty (required)
-        TextFormField(
-          key: const Key('step2_specialty_field'),
-          controller: _specialtyController,
-          decoration: InputDecoration(
-            labelText: l10n?.specialtyLabel ?? 'Medical Specialty',
-            hintText: l10n?.specialtyHint ?? 'e.g. Medicine, Cardiology',
-            prefixIcon: const Icon(Icons.medical_services_outlined),
-            border: const OutlineInputBorder(),
-          ),
-          validator: (val) {
-            if (val == null || val.trim().isEmpty) {
-              return l10n?.specialtyRequired ?? 'Specialty is required';
-            }
-            return null;
-          },
-        ),
-        const SizedBox(height: 16),
-
-        // City & Area
-        Row(
-          children: [
-            Expanded(
-              child: TextFormField(
-                key: const Key('step2_city_field'),
-                controller: _cityController,
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // BMDC Number (required)
+              TextFormField(
+                key: const Key('step2_bmdc_field'),
+                controller: _bmdcController,
+                textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
-                  labelText: l10n?.cityLabel ?? 'City',
-                  hintText: l10n?.cityHint ?? 'e.g. Dhaka',
-                  prefixIcon: const Icon(Icons.location_city_outlined),
-                  border: const OutlineInputBorder(),
+                  labelText: l10n.bmdcNumberLabel,
+                  hintText: l10n.bmdcNumberHint,
+                  prefixIcon: const Icon(Icons.badge_outlined),
+                ),
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return l10n.bmdcRequired;
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: AppSpacing.lg),
+
+              // Medical Specialty (required)
+              TextFormField(
+                key: const Key('step2_specialty_field'),
+                controller: _specialtyController,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: l10n.specialtyLabel,
+                  hintText: l10n.specialtyHint,
+                  prefixIcon: const Icon(Icons.medical_services_outlined),
+                ),
+                validator: (val) {
+                  if (val == null || val.trim().isEmpty) {
+                    return l10n.specialtyRequired;
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: AppSpacing.lg),
+
+              // City & Area
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final cityField = TextFormField(
+                    key: const Key('step2_city_field'),
+                    controller: _cityController,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: l10n.cityLabel,
+                      hintText: l10n.cityHint,
+                      prefixIcon: const Icon(Icons.location_city_outlined),
+                    ),
+                  );
+                  final areaField = TextFormField(
+                    key: const Key('step2_area_field'),
+                    controller: _areaController,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: l10n.areaLabel,
+                      hintText: l10n.areaHint,
+                      prefixIcon: const Icon(Icons.place_outlined),
+                    ),
+                  );
+
+                  if (constraints.maxWidth >= 300) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: cityField),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(child: areaField),
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: [
+                      cityField,
+                      const SizedBox(height: AppSpacing.lg),
+                      areaField,
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.lg),
+
+              // Chamber Address
+              TextFormField(
+                key: const Key('step2_chamber_field'),
+                controller: _chamberController,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: l10n.chamberAddressLabel,
+                  hintText: l10n.chamberAddressHint,
+                  prefixIcon: const Icon(Icons.local_hospital_outlined),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextFormField(
-                key: const Key('step2_area_field'),
-                controller: _areaController,
+              const SizedBox(height: AppSpacing.lg),
+
+              // Consultation Fee
+              TextFormField(
+                key: const Key('step2_fee_field'),
+                controller: _feeController,
+                textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
-                  labelText: l10n?.areaLabel ?? 'Area',
-                  hintText: l10n?.areaHint ?? 'e.g. Dhanmondi',
-                  prefixIcon: const Icon(Icons.place_outlined),
-                  border: const OutlineInputBorder(),
+                  labelText: l10n.consultationFeeLabel,
+                  hintText: l10n.consultationFeeHint,
+                  prefixIcon: const Icon(Icons.payments_outlined),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // Chamber Address
-        TextFormField(
-          key: const Key('step2_chamber_field'),
-          controller: _chamberController,
-          decoration: InputDecoration(
-            labelText: l10n?.chamberAddressLabel ?? 'Chamber / Hospital Address',
-            hintText: l10n?.chamberAddressHint ?? 'e.g. Lab Aid Hospital',
-            prefixIcon: const Icon(Icons.local_hospital_outlined),
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Consultation Fee
-        TextFormField(
-          key: const Key('step2_fee_field'),
-          controller: _feeController,
-          decoration: InputDecoration(
-            labelText: l10n?.consultationFeeLabel ?? 'Consultation Fee',
-            hintText: l10n?.consultationFeeHint ?? 'e.g. 800 BDT',
-            prefixIcon: const Icon(Icons.payments_outlined),
-            border: const OutlineInputBorder(),
+            ],
           ),
         ),
       ],
@@ -600,82 +690,128 @@ class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l10n = _l10n(context);
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final appColors = AppColors.of(context);
     final session = ref.watch(sessionProvider);
     final role = session.userProfile?.role ?? 'patient';
 
-    String subtitle;
+    final String subtitle;
     if (role == 'guardian') {
-      subtitle = l10n?.registerStep2SubtitleGuardian ??
-          'Step 2 of 2: Guardian Details';
+      subtitle = l10n.registerStep2SubtitleGuardian;
     } else if (role == 'doctor') {
-      subtitle = l10n?.registerStep2SubtitleDoctor ??
-          'Step 2 of 2: Doctor Information';
+      subtitle = l10n.registerStep2SubtitleDoctor;
     } else {
-      subtitle = l10n?.registerStep2SubtitlePatient ??
-          'Step 2 of 2: Health Profile (Optional)';
+      subtitle = l10n.registerStep2SubtitlePatient;
     }
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n?.registerStep2Title ?? 'Complete Your Profile'),
+        title: Text(l10n.registerStep2Title),
         actions: [
           TextButton(
             key: const Key('step2_skip_button'),
             onPressed: _isLoading ? null : _skipForNow,
-            child: Text(
-              l10n?.skipForNow ?? 'Skip for now',
-              style: TextStyle(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            child: Text(l10n.skipForNow),
           ),
         ],
       ),
       body: SafeArea(
-        child: Center(
+        child: Align(
+          alignment: Alignment.topCenter,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 540),
+              constraints: const BoxConstraints(maxWidth: _maxContentWidth),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      l10n?.registerStep2Title ?? 'Complete Your Profile',
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    // Step 2 of 2 Indicator
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        StatusChip(
+                          label: l10n.step2Of2,
+                          variant: StatusChipVariant.success,
+                          icon: Icons.check_circle_outline_rounded,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            height: AppSpacing.xs + 2,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary,
+                              borderRadius: AppRadius.chipBorder,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Container(
+                            height: AppSpacing.xs + 2,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary,
+                              borderRadius: AppRadius.chipBorder,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      l10n.registerStep2Title,
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
                     Text(
                       subtitle,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpacing.xl),
 
                     if (_errorMessage != null) ...[
                       Container(
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(AppSpacing.md),
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.errorContainer.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(8),
+                          color: appColors.dangerContainer,
+                          borderRadius: AppRadius.buttonBorder,
                           border: Border.all(
-                            color: theme.colorScheme.error.withValues(alpha: 0.4),
+                            color: appColors.danger.withValues(alpha: 0.35),
                           ),
                         ),
-                        child: Text(
-                          _errorMessage!,
-                          style: TextStyle(color: theme.colorScheme.onErrorContainer),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.error_outline_rounded,
+                              color: appColors.danger,
+                              size: 20,
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                _errorMessage!,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: appColors.onDangerContainer,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.lg),
                     ],
 
                     if (role == 'patient')
@@ -685,37 +821,28 @@ class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
                     else if (role == 'doctor')
                       _buildDoctorForm(theme, l10n),
 
-                    const SizedBox(height: 32),
+                    const SizedBox(height: AppSpacing.xl),
 
-                    // Submit button
-                    FilledButton(
-                      key: const Key('step2_save_button'),
-                      onPressed: _isLoading ? null : () => _submitForm(role),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                      ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(l10n?.saveAndContinue ?? 'Save & Continue'),
+                    // Save Action
+                    PrimaryButton(
+                      buttonKey: const Key('step2_save_button'),
+                      label: l10n.saveAndContinue,
+                      icon: Icons.check_rounded,
+                      isLoading: _isLoading,
+                      onPressed: () => _submitForm(role),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.md),
 
-                    // Skip button
-                    OutlinedButton(
-                      key: const Key('step2_skip_button_bottom'),
-                      onPressed: _isLoading ? null : _skipForNow,
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 14),
+                    // Skip Action
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        key: const Key('step2_skip_button_bottom'),
+                        onPressed: _isLoading ? null : _skipForNow,
+                        child: Text(l10n.skipForNow),
                       ),
-                      child: Text(l10n?.skipForNow ?? 'Skip for now'),
                     ),
+                    const SizedBox(height: AppSpacing.md),
                   ],
                 ),
               ),

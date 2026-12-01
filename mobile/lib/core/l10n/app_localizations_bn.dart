@@ -1407,4 +1407,59 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get voiceUnavailableOnDevice =>
       'এই ফোনে ভয়েস ইনপুট উপলব্ধ নয়, অনুগ্রহ করে টাইপ করুন।';
+
+  @override
+  String get showPassword => 'পাসওয়ার্ড দেখুন';
+
+  @override
+  String get hidePassword => 'পাসওয়ার্ড লুকান';
+
+  @override
+  String debugApiUrl(String url) {
+    return 'API: $url';
+  }
+
+  @override
+  String get verifyEmailStep1 =>
+      'আপনার ইমেইলের ইনবক্স খুলুন (স্প্যাম ফোল্ডারও দেখুন)।';
+
+  @override
+  String get verifyEmailStep2 =>
+      'সেবাবন্ধু থেকে পাঠানো ভেরিফিকেশন লিঙ্কে ট্যাপ করুন।';
+
+  @override
+  String get verifyEmailStep3 =>
+      'এখানে ফিরে এসে নিচের \"আমি ভেরিফাই করেছি\" বোতামে ট্যাপ করুন।';
+
+  @override
+  String get step1Of2 => 'ধাপ ১ / ২';
+
+  @override
+  String get step2Of2 => 'ধাপ ২ / ২';
+
+  @override
+  String get languageBnDesc =>
+      'অ্যাপের সব লেখা, রিমাইন্ডার ও সেবা এআই বাংলায় দেখুন';
+
+  @override
+  String get languageEnDesc =>
+      'অ্যাপের সব লেখা, রিমাইন্ডার ও সেবা এআই ইংরেজিতে দেখুন';
+
+  @override
+  String get dobInvalidFormat => 'সঠিক ফরম্যাটে তারিখ লিখুন (YYYY-MM-DD)';
+
+  @override
+  String get selectDobTooltip => 'ক্যালেন্ডার থেকে তারিখ নির্বাচন করুন';
+
+  @override
+  String get bodyInfoSectionTitle => 'শারীরিক তথ্য';
+
+  @override
+  String get emergencyContactSectionTitle => 'জরুরি যোগাযোগ';
+
+  @override
+  String get heightRangeError => '১–৩০০ সেমি লিখুন';
+
+  @override
+  String get weightRangeError => '১–৫০০ কেজি লিখুন';
 }
