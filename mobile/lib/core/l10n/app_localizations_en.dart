@@ -1404,4 +1404,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get voiceUnavailableOnDevice =>
       'Voice input is not available on this phone, please type.';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String debugApiUrl(String url) {
+    return 'API: $url';
+  }
+
+  @override
+  String get verifyEmailStep1 =>
+      'Open your email inbox (check Spam or Promotions too).';
+
+  @override
+  String get verifyEmailStep2 =>
+      'Tap the verification link sent by ShebaBondhu.';
+
+  @override
+  String get verifyEmailStep3 => 'Return here and tap \"I verified\" below.';
+
+  @override
+  String get step1Of2 => 'Step 1 of 2';
+
+  @override
+  String get step2Of2 => 'Step 2 of 2';
+
+  @override
+  String get languageBnDesc => 'Read menus, reminders, and Sheba AI in Bangla';
+
+  @override
+  String get languageEnDesc => 'Read menus, reminders, and Sheba AI in English';
+
+  @override
+  String get dobInvalidFormat => 'Invalid date format (YYYY-MM-DD)';
+
+  @override
+  String get selectDobTooltip => 'Pick date from calendar';
+
+  @override
+  String get bodyInfoSectionTitle => 'Body Information';
+
+  @override
+  String get emergencyContactSectionTitle => 'Emergency Contact';
+
+  @override
+  String get heightRangeError => 'Enter 1–300 cm';
+
+  @override
+  String get weightRangeError => 'Enter 1–500 kg';
 }

@@ -4,8 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/config/app_config.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_repository.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
+import 'package:sheba_bondhu/shared/widgets/primary_button.dart';
+import 'package:sheba_bondhu/shared/widgets/state_views.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -15,6 +19,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  static const double _maxContentWidth = 480;
+
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -34,13 +40,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  AppLocalizations _l10n(BuildContext context) {
+    return AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('bn'));
+  }
+
   void _showErrorSnackBar(String message) {
     if (!mounted) return;
+    final appColors = AppColors.of(context);
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: Theme.of(context).colorScheme.error,
+        content: Text(
+          message,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: appColors.onDanger,
+              ),
+        ),
+        backgroundColor: appColors.danger,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -82,19 +99,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           try {
             await user.sendEmailVerification();
             if (mounted) {
-              final l10n = AppLocalizations.of(context);
+              final l10n = _l10n(context);
               final displayEmail = user.email ?? email;
-              final msg = l10n?.verificationEmailSent(displayEmail) ??
-                  'Verification email sent to $displayEmail. Check your spam folder too.';
-              _showInfoSnackBar(msg);
+              _showInfoSnackBar(l10n.verificationEmailSent(displayEmail));
             }
           } catch (verifyError) {
             debugPrint('Failed to send verification email: $verifyError');
             if (mounted) {
-              final l10n = AppLocalizations.of(context);
-              final msg = l10n?.verificationEmailFailed ??
-                  'Failed to send verification email. Please try again.';
-              _showErrorSnackBar(msg);
+              final l10n = _l10n(context);
+              _showErrorSnackBar(l10n.verificationEmailFailed);
             }
           }
         }
@@ -145,7 +158,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         debugPrint('Google sign-in was cancelled or aborted');
       }
     } on FirebaseAuthException catch (e, st) {
-      debugPrint('Google sign-in FirebaseAuthException [${e.code}]: ${e.message}\n$st');
+      debugPrint(
+          'Google sign-in FirebaseAuthException [${e.code}]: ${e.message}\n$st');
       if (mounted) {
         final message = _getFirebaseErrorMessage(e);
         setState(() {
@@ -156,8 +170,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     } catch (e, st) {
       debugPrint('Google sign-in unexpected exception: $e\n$st');
       if (mounted) {
-        final l10n = AppLocalizations.of(context);
-        final message = l10n?.googleSignInFailed ?? 'Google sign-in failed. Please try again.';
+        final l10n = _l10n(context);
+        final message = l10n.googleSignInFailed;
         setState(() {
           _errorMessage = '$message ($e)';
         });
@@ -173,75 +187,64 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   String _getFirebaseErrorMessage(FirebaseAuthException e) {
-    final l10n = AppLocalizations.of(context);
+    final l10n = _l10n(context);
     switch (e.code) {
       case 'user-not-found':
-        return l10n?.userNotFound ?? 'No user found with this email.';
+        return l10n.userNotFound;
       case 'wrong-password':
-        return l10n?.wrongPassword ?? 'Wrong password. Please try again.';
+        return l10n.wrongPassword;
       case 'invalid-credential':
-        return l10n?.invalidCredential ?? 'Invalid email or password.';
+        return l10n.invalidCredential;
       case 'email-already-in-use':
-        return l10n?.emailAlreadyInUse ?? 'This email address is already in use.';
+        return l10n.emailAlreadyInUse;
       case 'weak-password':
-        return l10n?.weakPassword ?? 'Password is too weak. Please use at least 6 characters.';
+        return l10n.weakPassword;
       case 'network-request-failed':
-        return l10n?.networkRequestFailed ?? 'Network connection error. Please check your connection.';
+        return l10n.networkRequestFailed;
       default:
-        return e.message ?? (l10n?.authFailed ?? 'Authentication failed.');
+        return e.message ?? l10n.authFailed;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l10n = _l10n(context);
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final appColors = AppColors.of(context);
     final session = ref.watch(sessionProvider);
 
     // Listen to session state errors to trigger SnackBar
     ref.listen<SessionState>(sessionProvider, (prev, next) {
       if (next.status == SessionStatus.serverError &&
           prev?.status != SessionStatus.serverError) {
-        final message = l10n?.cannotReachServer ?? 'Cannot reach the server';
-        _showErrorSnackBar(message);
+        _showErrorSnackBar(l10n.cannotReachServer);
       }
     });
 
     // Full-screen loading while resolving session after sign-in
-    if (session.status == SessionStatus.loading && session.firebaseUser != null) {
+    if (session.status == SessionStatus.loading &&
+        session.firebaseUser != null) {
       return Scaffold(
         appBar: AppBar(
-          title: Text(l10n?.appName ?? 'ShebaBondhu'),
+          title: Text(l10n.appName),
         ),
         body: SafeArea(
-          child: Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const CircularProgressIndicator(),
-                const SizedBox(height: 24),
-                Text(
-                  l10n?.loading ?? 'Please wait...',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          child: LoadingView(message: l10n.loading),
         ),
       );
     }
 
     // Full-screen error state with retry if server cannot be reached
-    if (session.status == SessionStatus.serverError && session.firebaseUser != null) {
+    if (session.status == SessionStatus.serverError &&
+        session.firebaseUser != null) {
       return Scaffold(
         appBar: AppBar(
-          title: Text(l10n?.appName ?? 'ShebaBondhu'),
+          title: Text(l10n.appName),
           actions: [
             IconButton(
               icon: const Icon(Icons.logout_rounded),
-              tooltip: l10n?.signOut ?? 'Sign out',
+              tooltip: l10n.signOut,
               onPressed: () => ref.read(sessionProvider.notifier).signOut(),
             ),
           ],
@@ -249,70 +252,37 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Container(
+                constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+                child: AppCard(
                   key: const Key('login_server_error_container'),
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.errorContainer,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: theme.colorScheme.error.withValues(alpha: 0.5),
-                    ),
-                  ),
+                  padding: const EdgeInsets.all(AppSpacing.xl),
+                  borderColor: appColors.danger.withValues(alpha: 0.35),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(
-                        Icons.cloud_off_rounded,
-                        color: theme.colorScheme.error,
-                        size: 48,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n?.cannotReachServer ?? 'Cannot reach the server',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.onErrorContainer,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        session.errorMessage?.isNotEmpty == true
+                      ErrorStateView(
+                        padding: EdgeInsets.zero,
+                        icon: Icons.cloud_off_rounded,
+                        title: l10n.cannotReachServer,
+                        message: session.errorMessage?.isNotEmpty == true
                             ? session.errorMessage!
-                            : (l10n?.serverErrorDetails ??
-                                'Unable to connect to the backend server. Please verify the server is running and retry.'),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onErrorContainer,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      FilledButton.icon(
-                        key: const Key('login_retry_button'),
-                        onPressed: () =>
+                            : l10n.serverErrorDetails,
+                        retryLabel: l10n.retry,
+                        retryButtonKey: const Key('login_retry_button'),
+                        onRetry: () =>
                             ref.read(sessionProvider.notifier).retry(),
-                        icon: const Icon(Icons.refresh_rounded),
-                        label: Text(l10n?.retry ?? 'Retry'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: theme.colorScheme.error,
-                          foregroundColor: theme.colorScheme.onError,
-                          minimumSize: const Size.fromHeight(48),
-                        ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.md),
                       OutlinedButton.icon(
                         key: const Key('login_error_signout_button'),
                         onPressed: () =>
                             ref.read(sessionProvider.notifier).signOut(),
                         icon: const Icon(Icons.logout_rounded),
-                        label: Text(l10n?.signOut ?? 'Sign out'),
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(48),
-                        ),
+                        label: Text(l10n.signOut),
                       ),
                     ],
                   ),
@@ -324,304 +294,292 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       );
     }
 
-    final title = _isSignUp
-        ? (l10n?.signUpButton ?? 'Create account')
-        : (l10n?.loginTitle ?? 'Sign in to ShebaBondhu');
-    final submitButtonText = _isSignUp
-        ? (l10n?.signUpButton ?? 'Create account')
-        : (l10n?.signInButton ?? 'Sign in');
-    final toggleButtonText = _isSignUp
-        ? (l10n?.alreadyHaveAccount ?? 'Already have an account? Sign in')
-        : (l10n?.dontHaveAccount ?? "Don't have an account? Sign up");
+    final title = _isSignUp ? l10n.signUpButton : l10n.loginTitle;
+    final submitButtonText =
+        _isSignUp ? l10n.signUpButton : l10n.signInButton;
+    final toggleButtonText =
+        _isSignUp ? l10n.alreadyHaveAccount : l10n.dontHaveAccount;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n?.appName ?? 'ShebaBondhu'),
-      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: const BoxConstraints(maxWidth: _maxContentWidth),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.health_and_safety_rounded,
-                    size: 64,
-                    color: theme.colorScheme.primary,
+                  // Brand Logo & App Name + Tagline
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primaryContainer,
+                          borderRadius: AppRadius.buttonBorder,
+                        ),
+                        child: Icon(
+                          Icons.health_and_safety_rounded,
+                          size: 32,
+                          color: colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Flexible(
+                        child: Text(
+                          l10n.appName,
+                          style: theme.textTheme.headlineSmall,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
-                    title,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n?.loginSubtitle ??
-                        'Care and medicine tracking for your family',
+                    l10n.loginSubtitle,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppSpacing.lg),
 
-                  // Server Error Box with Retry
-
-
-                  // General Inline Error Banner
+                  // Friendly Inline Error Banner
                   if (_errorMessage != null) ...[
                     Container(
                       key: const Key('login_error_banner'),
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(AppSpacing.md),
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.errorContainer,
-                        borderRadius: BorderRadius.circular(10),
+                        color: appColors.dangerContainer,
+                        borderRadius: AppRadius.buttonBorder,
+                        border: Border.all(
+                          color: appColors.danger.withValues(alpha: 0.35),
+                        ),
                       ),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
                             Icons.error_outline_rounded,
-                            color: theme.colorScheme.error,
+                            color: appColors.danger,
                             size: 20,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: AppSpacing.sm),
                           Expanded(
                             child: Text(
                               _errorMessage!,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onErrorContainer,
-                                fontWeight: FontWeight.w500,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: appColors.onDangerContainer,
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: AppSpacing.md),
                   ],
 
-                  // Email & Password Form
-                  Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Email Field
-                        TextFormField(
-                          key: const Key('login_email_field'),
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          autocorrect: false,
-                          decoration: InputDecoration(
-                            labelText: l10n?.emailLabel ?? 'Email',
-                            hintText: l10n?.emailHint ?? 'Enter your email',
-                            prefixIcon: const Icon(Icons.email_outlined),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
+                  // Email & Password Form Card
+                  AppCard(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            title,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.titleLarge,
                           ),
-                          validator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return l10n?.emailRequired ?? 'Email is required';
-                            }
-                            final emailRegex =
-                                RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
-                            if (!emailRegex.hasMatch(value.trim())) {
-                              return l10n?.emailInvalid ??
-                                  'Please enter a valid email address';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.lg),
 
-                        // Password Field
-                        TextFormField(
-                          key: const Key('login_password_field'),
-                          controller: _passwordController,
-                          obscureText: _obscurePassword,
-                          decoration: InputDecoration(
-                            labelText: l10n?.passwordLabel ?? 'Password',
-                            hintText:
-                                l10n?.passwordHint ?? 'Enter your password',
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
-                              ),
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return l10n?.passwordRequired ??
-                                  'Password is required';
-                            }
-                            if (value.length < 6) {
-                              return l10n?.passwordMinLength ??
-                                  'Password must be at least 6 characters';
-                            }
-                            return null;
-                          },
-                        ),
-                        if (_isSignUp) ...[
-                          const SizedBox(height: 16),
-                          // Confirm Password Field
+                          // Email Field
                           TextFormField(
-                            key: const Key('login_confirm_password_field'),
-                            controller: _confirmPasswordController,
-                            obscureText: _obscureConfirmPassword,
+                            key: const Key('login_email_field'),
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            textInputAction: TextInputAction.next,
+                            autocorrect: false,
                             decoration: InputDecoration(
-                              labelText: l10n?.confirmPasswordLabel ??
-                                  'Confirm password',
-                              hintText: l10n?.confirmPasswordHint ??
-                                  'Re-enter your password',
+                              labelText: l10n.emailLabel,
+                              hintText: l10n.emailHint,
+                              prefixIcon: const Icon(Icons.email_outlined),
+                            ),
+                            validator: (value) {
+                              if (value == null || value.trim().isEmpty) {
+                                return l10n.emailRequired;
+                              }
+                              final emailRegex =
+                                  RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+                              if (!emailRegex.hasMatch(value.trim())) {
+                                return l10n.emailInvalid;
+                              }
+                              return null;
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+
+                          // Password Field
+                          TextFormField(
+                            key: const Key('login_password_field'),
+                            controller: _passwordController,
+                            obscureText: _obscurePassword,
+                            textInputAction: _isSignUp
+                                ? TextInputAction.next
+                                : TextInputAction.done,
+                            decoration: InputDecoration(
+                              labelText: l10n.passwordLabel,
+                              hintText: l10n.passwordHint,
                               prefixIcon:
-                                  const Icon(Icons.lock_reset_rounded),
+                                  const Icon(Icons.lock_outline_rounded),
                               suffixIcon: IconButton(
+                                tooltip: _obscurePassword
+                                    ? l10n.showPassword
+                                    : l10n.hidePassword,
                                 icon: Icon(
-                                  _obscureConfirmPassword
+                                  _obscurePassword
                                       ? Icons.visibility_off_outlined
                                       : Icons.visibility_outlined,
                                 ),
                                 onPressed: () {
                                   setState(() {
-                                    _obscureConfirmPassword =
-                                        !_obscureConfirmPassword;
+                                    _obscurePassword = !_obscurePassword;
                                   });
                                 },
                               ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
                             ),
                             validator: (value) {
-                              if (!_isSignUp) return null;
                               if (value == null || value.isEmpty) {
-                                return l10n?.confirmPasswordRequired ??
-                                    'Please confirm your password';
+                                return l10n.passwordRequired;
                               }
-                              if (value != _passwordController.text) {
-                                return l10n?.passwordsDoNotMatch ??
-                                    'Passwords do not match';
+                              if (value.length < 6) {
+                                return l10n.passwordMinLength;
                               }
                               return null;
                             },
                           ),
-                        ],
-                        const SizedBox(height: 24),
-
-                        // Submit Button
-                        FilledButton(
-                          key: const Key('login_submit_button'),
-                          onPressed: _isLoading
-                              ? null
-                              : _submitEmailPassword,
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          child: _isLoading
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
+                          if (_isSignUp) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            // Confirm Password Field
+                            TextFormField(
+                              key: const Key('login_confirm_password_field'),
+                              controller: _confirmPasswordController,
+                              obscureText: _obscureConfirmPassword,
+                              textInputAction: TextInputAction.done,
+                              decoration: InputDecoration(
+                                labelText: l10n.confirmPasswordLabel,
+                                hintText: l10n.confirmPasswordHint,
+                                prefixIcon: const Icon(Icons.lock_reset_rounded),
+                                suffixIcon: IconButton(
+                                  tooltip: _obscureConfirmPassword
+                                      ? l10n.showPassword
+                                      : l10n.hidePassword,
+                                  icon: Icon(
+                                    _obscureConfirmPassword
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined,
                                   ),
-                                )
-                              : Text(
-                                  submitButtonText,
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscureConfirmPassword =
+                                          !_obscureConfirmPassword;
+                                    });
+                                  },
                                 ),
-                        ),
-                        const SizedBox(height: 12),
+                              ),
+                              validator: (value) {
+                                if (!_isSignUp) return null;
+                                if (value == null || value.isEmpty) {
+                                  return l10n.confirmPasswordRequired;
+                                }
+                                if (value != _passwordController.text) {
+                                  return l10n.passwordsDoNotMatch;
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.lg),
 
-                        // Toggle Mode Button
-                        TextButton(
-                          key: const Key('login_toggle_mode_button'),
-                          onPressed: _isLoading
-                              ? null
-                              : () {
-                                  setState(() {
-                                    _isSignUp = !_isSignUp;
-                                    _errorMessage = null;
-                                    _confirmPasswordController.clear();
-                                  });
-                                },
-                          child: Text(toggleButtonText),
-                        ),
-                      ],
+                          // Primary Submit Button
+                          PrimaryButton(
+                            buttonKey: const Key('login_submit_button'),
+                            label: submitButtonText,
+                            isLoading: _isLoading,
+                            onPressed: _submitEmailPassword,
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+
+                          // Toggle Mode Button
+                          TextButton(
+                            key: const Key('login_toggle_mode_button'),
+                            onPressed: _isLoading
+                                ? null
+                                : () {
+                                    setState(() {
+                                      _isSignUp = !_isSignUp;
+                                      _errorMessage = null;
+                                      _confirmPasswordController.clear();
+                                    });
+                                  },
+                            child: Text(toggleButtonText),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
 
                   // OR Divider
                   Row(
                     children: [
                       const Expanded(child: Divider()),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                        ),
                         child: Text(
-                          l10n?.orDivider ?? 'OR',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                          l10n.orDivider,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
                       const Expanded(child: Divider()),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: AppSpacing.lg),
 
                   // Google Sign In Button
-                  OutlinedButton.icon(
-                    key: const Key('login_google_button'),
-                    onPressed: _isLoading
-                        ? null
-                        : _signInWithGoogle,
-                    icon: const Icon(Icons.g_mobiledata_rounded, size: 28),
-                    label: Text(
-                      l10n?.continueWithGoogle ?? 'Continue with Google',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const Key('login_google_button'),
+                      onPressed: _isLoading ? null : _signInWithGoogle,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                        backgroundColor: colorScheme.surfaceContainerLowest,
                       ),
+                      icon: Icon(
+                        Icons.g_mobiledata_rounded,
+                        size: 28,
+                        color: colorScheme.primary,
+                      ),
+                      label: Text(l10n.continueWithGoogle),
                     ),
                   ),
 
                   // Debug Mode API URL
                   if (kDebugMode) ...[
-                    const SizedBox(height: 28),
+                    const SizedBox(height: AppSpacing.xl),
                     Text(
-                      'API: ${AppConfig.apiBaseUrl}',
+                      l10n.debugApiUrl(AppConfig.apiBaseUrl),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.outline,
-                        fontSize: 11,
+                        color: colorScheme.outline,
                       ),
                     ),
                   ],

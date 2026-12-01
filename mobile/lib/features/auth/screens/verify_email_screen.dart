@@ -3,8 +3,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_repository.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
+import 'package:sheba_bondhu/shared/widgets/primary_button.dart';
 
 class VerifyEmailScreen extends ConsumerStatefulWidget {
   const VerifyEmailScreen({super.key});
@@ -14,6 +17,8 @@ class VerifyEmailScreen extends ConsumerStatefulWidget {
 }
 
 class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
+  static const double _maxContentWidth = 480;
+
   int _resendCooldown = 0;
   Timer? _cooldownTimer;
   bool _isReloading = false;
@@ -23,6 +28,11 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   void dispose() {
     _cooldownTimer?.cancel();
     super.dispose();
+  }
+
+  AppLocalizations _l10n(BuildContext context) {
+    return AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('bn'));
   }
 
   void _startCooldownTimer() {
@@ -57,10 +67,9 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       await user.sendEmailVerification();
       _startCooldownTimer();
       if (mounted) {
-        final l10n = AppLocalizations.of(context);
+        final l10n = _l10n(context);
         final email = user.email ?? '';
-        final message = l10n?.verificationEmailSent(email) ??
-            'Verification email sent to $email. Check your spam folder too.';
+        final message = l10n.verificationEmailSent(email);
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -72,14 +81,18 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     } catch (e) {
       debugPrint('Error resending email verification: $e');
       if (mounted) {
-        final l10n = AppLocalizations.of(context);
-        final message = l10n?.verificationEmailFailed ??
-            'Failed to send verification email. Please try again.';
+        final l10n = _l10n(context);
+        final appColors = AppColors.of(context);
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(message),
-            backgroundColor: Theme.of(context).colorScheme.error,
+            content: Text(
+              l10n.verificationEmailFailed,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: appColors.onDanger,
+                  ),
+            ),
+            backgroundColor: appColors.danger,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -105,13 +118,11 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
           await ref.read(sessionProvider.notifier).reloadUser();
 
       if (!isVerified && mounted) {
-        final l10n = AppLocalizations.of(context);
-        final message = l10n?.emailNotVerifiedYet ??
-            'Email is not verified yet. Please check your inbox and click the verification link.';
+        final l10n = _l10n(context);
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(message),
+            content: Text(l10n.emailNotVerifiedYet),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -127,27 +138,28 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l10n = _l10n(context);
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final appColors = AppColors.of(context);
     final session = ref.watch(sessionProvider);
-    final user = session.firebaseUser ??
-        ref.read(authRepositoryProvider).currentUser;
+    final user =
+        session.firebaseUser ?? ref.read(authRepositoryProvider).currentUser;
 
     final userEmail = user?.email ?? '';
 
     final resendLabel = _resendCooldown > 0
-        ? (l10n?.resendEmailCountdown(_resendCooldown.toString()) ??
-            'Resend (${_resendCooldown}s)')
-        : (l10n?.resendEmail ?? 'Resend');
+        ? l10n.resendEmailCountdown(_resendCooldown.toString())
+        : l10n.resendEmail;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n?.appName ?? 'ShebaBondhu'),
+        title: Text(l10n.appName),
         actions: [
           IconButton(
             key: const Key('verify_email_signout_icon'),
             icon: const Icon(Icons.logout_rounded),
-            tooltip: l10n?.signOut ?? 'Sign out',
+            tooltip: l10n.signOut,
             onPressed: () => ref.read(sessionProvider.notifier).signOut(),
           ),
         ],
@@ -155,120 +167,217 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  side: BorderSide(
-                    color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
-                  ),
-                ),
-                color: theme.colorScheme.surface,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24.0,
-                    vertical: 32.0,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primaryContainer
-                              .withValues(alpha: 0.4),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.mark_email_unread_rounded,
-                          size: 54,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      Text(
-                        l10n?.verifyEmailTitle ?? 'Verify Your Email',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n?.verifyEmailDescription(userEmail) ??
-                            'A verification link has been sent to $userEmail. Please verify your email before accessing the home page.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          height: 1.5,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 32),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: FilledButton.icon(
-                          key: const Key('verify_email_reload_button'),
-                          onPressed: _isReloading ? null : _handleIVerified,
-                          icon: _isReloading
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Icon(Icons.check_circle_outline_rounded),
-                          label: Text(
-                            l10n?.iVerified ?? 'I verified',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+              constraints: const BoxConstraints(maxWidth: _maxContentWidth),
+              child: AppCard(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Illustration-like Icon Badge
+                    SizedBox(
+                      width: 80,
+                      height: 80,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Container(
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primaryContainer.withValues(
+                                alpha: 0.35,
+                              ),
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 48,
-                        child: OutlinedButton.icon(
-                          key: const Key('verify_email_resend_button'),
-                          onPressed: (_resendCooldown > 0 ||
-                                  _isResending ||
-                                  user == null)
-                              ? null
-                              : () => _handleResend(user),
-                          icon: _isResending
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.send_rounded),
-                          label: Text(
-                            resendLabel,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          Container(
+                            width: 60,
+                            height: 60,
+                            decoration: BoxDecoration(
+                              color: colorScheme.primaryContainer,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.mark_email_unread_rounded,
+                              size: 32,
+                              color: colorScheme.primary,
+                            ),
                           ),
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: appColors.successContainer,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: colorScheme.surface,
+                                  width: 2,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.verified_outlined,
+                                size: 16,
+                                color: appColors.success,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+
+                    Text(
+                      l10n.verifyEmailTitle,
+                      style: theme.textTheme.headlineSmall,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+
+                    Text(
+                      l10n.verifyEmailDescription(userEmail),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+
+                    // Clear 3-step Instructions Box
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerLow,
+                        borderRadius: AppRadius.buttonBorder,
+                        border: Border.all(
+                          color: colorScheme.outlineVariant,
                         ),
                       ),
-                      const SizedBox(height: 16),
-                      TextButton.icon(
-                        key: const Key('verify_email_signout_button'),
-                        onPressed: () =>
-                            ref.read(sessionProvider.notifier).signOut(),
-                        icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                        label: Text(l10n?.signOut ?? 'Sign out'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _InstructionStepRow(
+                            number: '1',
+                            text: l10n.verifyEmailStep1,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          _InstructionStepRow(
+                            number: '2',
+                            text: l10n.verifyEmailStep2,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          _InstructionStepRow(
+                            number: '3',
+                            text: l10n.verifyEmailStep3,
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+
+                    // Primary Action: I Verified
+                    PrimaryButton(
+                      buttonKey: const Key('verify_email_reload_button'),
+                      label: l10n.iVerified,
+                      icon: Icons.check_circle_outline_rounded,
+                      isLoading: _isReloading,
+                      onPressed: _handleIVerified,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+
+                    // Secondary Action: Resend with Cooldown
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        key: const Key('verify_email_resend_button'),
+                        onPressed:
+                            (_resendCooldown > 0 || _isResending || user == null)
+                                ? null
+                                : () => _handleResend(user),
+                        icon: _isResending
+                            ? SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: colorScheme.primary,
+                                ),
+                              )
+                            : const Icon(Icons.send_rounded),
+                        label: Text(resendLabel),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+
+                    // Sign Out Button
+                    TextButton.icon(
+                      key: const Key('verify_email_signout_button'),
+                      onPressed: () =>
+                          ref.read(sessionProvider.notifier).signOut(),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                      label: Text(l10n.signOut),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _InstructionStepRow extends StatelessWidget {
+  final String number;
+  final String text;
+
+  const _InstructionStepRow({
+    required this.number,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colorScheme.primaryContainer,
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            number,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colorScheme.onPrimaryContainer,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            text,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

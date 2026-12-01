@@ -609,6 +609,30 @@
   "voiceOpenSettings": "Open Settings",
   "voiceNoSpeechDetected": "No speech detected. Tap the microphone to try again, or type your message.",
   "voiceErrorGeneric": "Voice input could not complete. Please try again or type your message.",
-  "voiceUnavailableOnDevice": "Voice input is not available on this phone, please type."
+  "voiceUnavailableOnDevice": "Voice input is not available on this phone, please type.",
+
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "debugApiUrl": "API: {url}",
+  "@debugApiUrl": {
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "verifyEmailStep1": "Open your email inbox (check Spam or Promotions too).",
+  "verifyEmailStep2": "Tap the verification link sent by ShebaBondhu.",
+  "verifyEmailStep3": "Return here and tap \"I verified\" below.",
+  "step1Of2": "Step 1 of 2",
+  "step2Of2": "Step 2 of 2",
+  "languageBnDesc": "Read menus, reminders, and Sheba AI in Bangla",
+  "languageEnDesc": "Read menus, reminders, and Sheba AI in English",
+  "dobInvalidFormat": "Invalid date format (YYYY-MM-DD)",
+  "selectDobTooltip": "Pick date from calendar",
+  "bodyInfoSectionTitle": "Body Information",
+  "emergencyContactSectionTitle": "Emergency Contact",
+  "heightRangeError": "Enter 1–300 cm",
+  "weightRangeError": "Enter 1–500 kg"
 }
 
