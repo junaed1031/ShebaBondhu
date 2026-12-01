@@ -18,6 +18,7 @@ import 'package:sheba_bondhu/features/home/widgets/medicine_card.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 import 'package:sheba_bondhu/features/readings/providers/reading_provider.dart';
+import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
 
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -411,27 +412,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         ? (l10n?.homeRole(userRole) ?? 'ভূমিকা: $userRole')
         : null;
 
+    final resolvedL10n =
+        l10n ?? lookupAppLocalizations(const Locale('bn'));
     final buttonText = l10n?.checkBackend ?? 'ব্যাকএন্ড পরীক্ষা করুন';
     final signOutText = l10n?.signOut ?? 'লগ আউট';
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          l10n?.appName ?? 'সেবাবন্ধু',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+      appBar: AppTopBar(
+        title: resolvedL10n.appName,
+        profileButtonKey: const Key('home_appbar_profile_button'),
         actions: [
-          IconButton(
-            key: const Key('home_appbar_profile_button'),
-            tooltip: l10n?.profileTitle ?? 'Profile',
-            icon: const Icon(Icons.person_outline_rounded),
-            onPressed: () {
-              try {
-                context.push('/profile');
-              } catch (_) {}
-            },
-          ),
-
           IconButton(
             key: const Key('home_appbar_sign_out_button'),
             tooltip: signOutText,

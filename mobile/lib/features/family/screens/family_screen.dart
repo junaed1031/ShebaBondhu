@@ -5,6 +5,7 @@ import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
 import 'package:sheba_bondhu/features/family/widgets/guardian_card.dart';
+import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
 
 class FamilyScreen extends ConsumerStatefulWidget {
   const FamilyScreen({super.key});
@@ -127,17 +128,16 @@ class _FamilyScreenState extends ConsumerState<FamilyScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final resolvedL10n =
+        l10n ?? lookupAppLocalizations(const Locale('bn'));
     final session = ref.watch(sessionProvider);
     final isGuardian = session.userProfile?.role == 'guardian';
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          isGuardian
-              ? (l10n?.familyTitleGuardian ?? 'My Patients')
-              : (l10n?.familyTitle ?? 'Family & Guardians'),
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+      appBar: AppTopBar(
+        title: isGuardian
+            ? resolvedL10n.familyTitleGuardian
+            : resolvedL10n.familyTitle,
       ),
       body: SafeArea(
         child: isGuardian

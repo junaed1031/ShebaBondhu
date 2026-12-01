@@ -220,8 +220,10 @@ class _MainNavigationScaffoldState
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l10n =
+        AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('bn'));
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final session = ref.watch(sessionProvider);
     final isGuardian = session.userProfile?.role == 'guardian';
 
@@ -235,14 +237,14 @@ class _MainNavigationScaffoldState
         NavigationDestination(
           key: const Key('nav_destination_home'),
           icon: const Icon(Icons.home_outlined),
-          selectedIcon: const Icon(Icons.home),
-          label: l10n?.navHome ?? 'Home',
+          selectedIcon: const Icon(Icons.home_rounded),
+          label: l10n.navHome,
         ),
         NavigationDestination(
           key: const Key('nav_destination_family'),
-          icon: const Icon(Icons.people_outline),
-          selectedIcon: const Icon(Icons.people),
-          label: l10n?.navFamily ?? 'Family',
+          icon: const Icon(Icons.people_outline_rounded),
+          selectedIcon: const Icon(Icons.people_rounded),
+          label: l10n.navFamily,
         ),
       ];
     } else {
@@ -252,62 +254,74 @@ class _MainNavigationScaffoldState
         NavigationDestination(
           key: const Key('nav_destination_home'),
           icon: const Icon(Icons.home_outlined),
-          selectedIcon: const Icon(Icons.home),
-          label: l10n?.navHome ?? 'Home',
+          selectedIcon: const Icon(Icons.home_rounded),
+          label: l10n.navHome,
         ),
         NavigationDestination(
           key: const Key('nav_destination_sheba_ai'),
-          icon: const Icon(Icons.chat_bubble_outline),
-          selectedIcon: const Icon(Icons.chat_bubble),
-          label: l10n?.navShebaAi ?? 'Sheba AI',
+          icon: const Icon(Icons.chat_bubble_outline_rounded),
+          selectedIcon: const Icon(Icons.chat_bubble_rounded),
+          label: l10n.navShebaAi,
         ),
         NavigationDestination(
           key: const Key('nav_destination_medicine'),
           icon: const Icon(Icons.medication_outlined),
-          selectedIcon: const Icon(Icons.medication),
-          label: l10n?.navMedicine ?? 'Medicine',
+          selectedIcon: const Icon(Icons.medication_rounded),
+          label: l10n.navMedicine,
         ),
         NavigationDestination(
           key: const Key('nav_destination_doctor'),
           icon: const Icon(Icons.medical_services_outlined),
-          selectedIcon: const Icon(Icons.medical_services),
-          label: l10n?.navDoctor ?? 'Doctor',
+          selectedIcon: const Icon(Icons.medical_services_rounded),
+          label: l10n.navDoctor,
         ),
         NavigationDestination(
           key: const Key('nav_destination_family'),
-          icon: const Icon(Icons.people_outline),
-          selectedIcon: const Icon(Icons.people),
-          label: l10n?.navFamily ?? 'Family',
+          icon: const Icon(Icons.people_outline_rounded),
+          selectedIcon: const Icon(Icons.people_rounded),
+          label: l10n.navFamily,
         ),
       ];
     }
 
     return Scaffold(
       body: widget.navigationShell,
-      bottomNavigationBar: NavigationBar(
-        key: const Key('main_bottom_nav_bar'),
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) {
-          if (isGuardian) {
-            // Index 0 -> Branch 0 (Home), Index 1 -> Branch 4 (Family)
-            final targetBranch = (index == 1) ? 4 : 0;
-            widget.navigationShell.goBranch(
-              targetBranch,
-              initialLocation:
-                  targetBranch == widget.navigationShell.currentIndex,
-            );
-          } else {
-            widget.navigationShell.goBranch(
-              index,
-              initialLocation: index == widget.navigationShell.currentIndex,
-            );
-          }
-        },
-        backgroundColor: theme.colorScheme.surface,
-        indicatorColor: theme.colorScheme.primaryContainer,
-        elevation: 3,
-        height: 72,
-        destinations: destinations,
+      bottomNavigationBar: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: theme.colorScheme.outlineVariant.withValues(
+                alpha: isDark ? 0.5 : 0.7,
+              ),
+            ),
+          ),
+        ),
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.2,
+          child: NavigationBar(
+            key: const Key('main_bottom_nav_bar'),
+            selectedIndex: selectedIndex,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            onDestinationSelected: (index) {
+              if (isGuardian) {
+                // Index 0 -> Branch 0 (Home), Index 1 -> Branch 4 (Family)
+                final targetBranch = (index == 1) ? 4 : 0;
+                widget.navigationShell.goBranch(
+                  targetBranch,
+                  initialLocation:
+                      targetBranch == widget.navigationShell.currentIndex,
+                );
+              } else {
+                widget.navigationShell.goBranch(
+                  index,
+                  initialLocation: index == widget.navigationShell.currentIndex,
+                );
+              }
+            },
+            destinations: destinations,
+          ),
+        ),
       ),
     );
   }

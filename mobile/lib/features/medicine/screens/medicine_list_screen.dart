@@ -8,6 +8,7 @@ import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/reminder_scheduler.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 import 'package:sheba_bondhu/features/medicine/widgets/dose_tile.dart';
+import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
 
 enum TimeOfDayGroup { morning, afternoon, evening, night }
 
@@ -642,21 +643,19 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final resolvedL10n = l10n ?? lookupAppLocalizations(const Locale('bn'));
     final theme = Theme.of(context);
     final medicinesAsync = ref.watch(medicineListProvider);
     final todayDosesAsync = ref.watch(todayDosesProvider);
     final hasTodayDoses = todayDosesAsync.value?.doses.isNotEmpty == true;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          l10n?.medicinesTitle ?? 'My Medicines',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+      appBar: AppTopBar(
+        title: resolvedL10n.medicinesTitle,
         actions: [
           IconButton(
             key: const Key('view_adherence_button'),
-            tooltip: l10n?.weeklyAdherenceTitle ?? 'Weekly Adherence',
+            tooltip: resolvedL10n.weeklyAdherenceTitle,
             icon: const Icon(Icons.bar_chart_rounded),
             onPressed: () {
               try {

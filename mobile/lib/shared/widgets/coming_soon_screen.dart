@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
 
 enum ComingSoonFeature {
   shebaAi,
@@ -18,32 +19,33 @@ class ComingSoonScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final resolvedL10n =
+        l10n ?? lookupAppLocalizations(const Locale('bn'));
     final theme = Theme.of(context);
+    final canPop = ModalRoute.of(context)?.canPop ?? false;
 
     String title;
     IconData icon;
 
     switch (feature) {
       case ComingSoonFeature.shebaAi:
-        title = l10n?.navShebaAi ?? 'Sheba AI';
+        title = resolvedL10n.navShebaAi;
         icon = Icons.chat_bubble_outline_rounded;
         break;
       case ComingSoonFeature.doctor:
-        title = l10n?.navDoctor ?? 'Doctor';
+        title = resolvedL10n.navDoctor;
         icon = Icons.medical_services_outlined;
         break;
       case ComingSoonFeature.family:
-        title = l10n?.navFamily ?? 'Family';
+        title = resolvedL10n.navFamily;
         icon = Icons.people_outline_rounded;
         break;
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+      appBar: AppTopBar(
+        title: title,
+        showProfileButton: !canPop,
       ),
       body: Center(
         child: Padding(

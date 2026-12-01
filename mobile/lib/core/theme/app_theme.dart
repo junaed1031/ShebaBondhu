@@ -554,13 +554,15 @@ class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 72,
-        elevation: 2,
+        elevation: 0,
         backgroundColor: isDark
             ? colorScheme.surfaceContainer
             : colorScheme.surfaceContainerLowest,
         surfaceTintColor: Colors.transparent,
         indicatorColor: colorScheme.primaryContainer,
+        indicatorShape: const StadiumBorder(),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return IconThemeData(
@@ -573,13 +575,23 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final isSelected = states.contains(WidgetState.selected);
           return textTheme.labelSmall?.copyWith(
-            fontSize: 12,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w400,
             color: isSelected
-                ? colorScheme.onSurface
+                ? colorScheme.primary
                 : colorScheme.onSurfaceVariant,
+            overflow: TextOverflow.ellipsis,
           );
         }),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: _AppFadeSlidePageTransitionsBuilder(),
+          TargetPlatform.iOS: _AppFadeSlidePageTransitionsBuilder(),
+          TargetPlatform.fuchsia: _AppFadeSlidePageTransitionsBuilder(),
+          TargetPlatform.linux: _AppFadeSlidePageTransitionsBuilder(),
+          TargetPlatform.macOS: _AppFadeSlidePageTransitionsBuilder(),
+          TargetPlatform.windows: _AppFadeSlidePageTransitionsBuilder(),
+        },
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -650,6 +662,41 @@ class AppTheme {
         highlightElevation: 6,
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.cardBorder),
         extendedTextStyle: textTheme.labelLarge,
+      ),
+    );
+  }
+}
+
+/// Subtle, calm fade-and-slide transition for pushed routes.
+class _AppFadeSlidePageTransitionsBuilder extends PageTransitionsBuilder {
+  const _AppFadeSlidePageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (route.isFirst) {
+      return child;
+    }
+
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0.04, 0.0),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
       ),
     );
   }
