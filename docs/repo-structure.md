@@ -412,3 +412,27 @@ ShebaBondhu/
 4. **Localization** files (`app_bn.arb`, `app_en.arb`) use Flutter's `intl` package. Every user-facing string goes through localization — no hardcoded strings.
 
 5. **Each feature folder** in Flutter follows the same `data/ → providers/ → screens/ → widgets/` structure for consistency and discoverability.
+
+---
+
+## Design System
+
+All UI code in `mobile/lib/` shares the Material 3 design system defined in `mobile/lib/core/theme/app_theme.dart` and reusable UI primitives in `mobile/lib/shared/widgets/`. `main.dart` wires `AppTheme.lightTheme`, `AppTheme.darkTheme`, and `ThemeMode.system`.
+
+### Tokens (`mobile/lib/core/theme/app_theme.dart`)
+
+- **Core brand & font:** `AppTheme.primaryColor` (`#006A60` seed), `AppTheme.fontFamily` (`NotoSansBengali`).
+- **Spacing (`AppSpacing`):** `xs` (4), `sm` (8), `md` (12), `lg` (16), `xl` (24), `xxl` (32).
+- **Radius (`AppRadius`):** `chip` (8 / `chipBorder`), `button` (12 / `buttonBorder`), `card` (16 / `cardBorder`).
+- **Typography:** Bangla-friendly Material 3 `TextTheme` (body minimum 16sp, bold titles) plus `Theme.of(context).textTheme.metric` (32sp bold tabular figures for sugar/BP readings).
+- **Semantic colors (`AppColors` `ThemeExtension`):** `success`, `warning`, `danger`, `info` with `on*`, `*Container`, and `on*Container` variants for both light and dark themes. Access safely anywhere via `AppColors.of(context)` or `context.appColors`.
+- **Component themes:** `AppBar`, `Card`, `FilledButton` (56dp min height), `ElevatedButton`, `OutlinedButton`, `TextButton` (48dp min height), `InputDecoration` (filled, rounded), `Chip`, `NavigationBar`, `SnackBar` (floating), `Dialog`, `BottomSheet`, `ListTile`, `Divider`, and `FloatingActionButton`.
+
+### Shared Widgets (`mobile/lib/shared/widgets/`)
+
+- `app_card.dart` — **`AppCard`**: Standard rounded card with configurable `padding`, optional `onTap`, optional `title` header with `icon` and `trailing` widget.
+- `section_header.dart` — **`SectionHeader`**: Section title row with optional leading `icon` and optional `"See all"` action (`onAction`, localized via `AppLocalizations.seeAll`, or custom `trailing`).
+- `primary_button.dart` — **`PrimaryButton`**: Full-width 56dp `FilledButton` with `isLoading` spinner (disables tap while loading) and optional `icon`.
+- `state_views.dart` — **`LoadingView`**, **`EmptyStateView`**, **`ErrorStateView`**: Consistent loading, empty (icon, title, optional message/action), and error (semantic danger icon, message, localized retry button) placeholders for both screens and section cards.
+- `status_chip.dart` — **`StatusChip`**: Compact semantic badge supporting `StatusChipVariant` (`success`, `warning`, `danger`, `info`, `neutral`) backed by `AppColors`.
+- `metric_tile.dart` — **`MetricTile`**: Reading summary card showing `label`, large tabular `value`, `unit`, optional `subtitle`, and optional `statusColor`.
