@@ -15,6 +15,7 @@ import 'package:sheba_bondhu/features/chat/widgets/message_bubble.dart';
 import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
 import 'package:sheba_bondhu/features/chat/widgets/voice_input_button.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
+import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   final EmergencyUrlLauncher? urlLauncher;
@@ -207,20 +208,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _inputController.text.trim().isNotEmpty &&
         charCount <= kMaxChatMessageLength;
 
+    final resolvedL10n =
+        l10n ?? lookupAppLocalizations(const Locale('bn'));
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          l10n?.navShebaAi ?? 'Sheba AI',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+      appBar: AppTopBar(
+        title: resolvedL10n.navShebaAi,
         actions: [
           IconButton(
             key: const Key('chat_sessions_action'),
             onPressed: _openSessions,
             icon: const Icon(Icons.history_rounded),
-            iconSize: 26,
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            tooltip: l10n?.chatSessionsTooltip ?? 'Past chats',
+            tooltip: resolvedL10n.chatSessionsTooltip,
           ),
         ],
       ),
