@@ -1,10 +1,13 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
+import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
+import 'package:sheba_bondhu/shared/widgets/state_views.dart';
 
 class AdherenceChart extends ConsumerWidget {
   final AsyncValue<WeeklyAdherenceResponseModel>? adherenceOverride;
@@ -12,178 +15,144 @@ class AdherenceChart extends ConsumerWidget {
 
   const AdherenceChart({super.key, this.adherenceOverride, this.onRetry});
 
+  String _weekdayShortLabel(DateTime dt, AppLocalizations l10n) {
+    switch (dt.weekday) {
+      case DateTime.monday:
+        return l10n.weekdayMonShort;
+      case DateTime.tuesday:
+        return l10n.weekdayTueShort;
+      case DateTime.wednesday:
+        return l10n.weekdayWedShort;
+      case DateTime.thursday:
+        return l10n.weekdayThuShort;
+      case DateTime.friday:
+        return l10n.weekdayFriShort;
+      case DateTime.saturday:
+        return l10n.weekdaySatShort;
+      case DateTime.sunday:
+        return l10n.weekdaySunShort;
+      default:
+        return localizeDigits('${dt.day}', l10n.localeName);
+    }
+  }
+
+  Color _statusColor(String status, AppColors appColors) {
+    switch (status.toLowerCase()) {
+      case 'green':
+        return appColors.success;
+      case 'yellow':
+        return appColors.warning;
+      case 'red':
+        return appColors.danger;
+      default:
+        return appColors.success;
+    }
+  }
+
+  Color _averageColor(double? avgPct, AppColors appColors, ColorScheme colors) {
+    if (avgPct == null) return colors.primary;
+    if (avgPct >= 80) return appColors.success;
+    if (avgPct >= 50) return appColors.warning;
+    return appColors.danger;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
+    final l10n =
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('bn'));
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final appColors = AppColors.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final locale = l10n.localeName;
+
     final AsyncValue<WeeklyAdherenceResponseModel> adherenceAsync =
         adherenceOverride ?? ref.watch(weeklyAdherenceProvider);
 
-    return Container(
+    return AppCard(
       key: const Key('weekly_adherence_card'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: adherenceAsync.when(
-        loading: () => Container(
+        loading: () => LoadingView(
           key: const Key('adherence_loading_state'),
-          padding: const EdgeInsets.symmetric(vertical: 36),
-          alignment: Alignment.center,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                l10n?.loadingAdherence ?? 'Loading weekly adherence...',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
+          message: l10n.loadingAdherence,
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
         ),
-        error: (err, stack) => Container(
+        error: (err, stack) => ErrorStateView(
           key: const Key('adherence_error_state'),
-          padding: const EdgeInsets.symmetric(vertical: 24),
-          alignment: Alignment.center,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.error_outline_rounded,
-                color: theme.colorScheme.error,
-                size: 32,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n?.failedToLoadAdherence ?? 'Failed to load adherence data',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.error,
-                  fontWeight: FontWeight.w500,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                key: const Key('adherence_retry_button'),
-                onPressed:
-                    onRetry ??
-                    () => ref.read(weeklyAdherenceProvider.notifier).refresh(),
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: Text(l10n?.retry ?? 'Retry'),
-              ),
-            ],
-          ),
+          message: l10n.failedToLoadAdherence,
+          retryButtonKey: const Key('adherence_retry_button'),
+          onRetry:
+              onRetry ??
+              () => ref.read(weeklyAdherenceProvider.notifier).refresh(),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
         ),
         data: (adherence) {
           if (adherence.days.isEmpty) {
-            return Container(
+            return EmptyStateView(
               key: const Key('adherence_empty_state'),
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              alignment: Alignment.center,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.bar_chart_rounded,
-                    size: 40,
-                    color: theme.colorScheme.onSurfaceVariant.withValues(
-                      alpha: 0.5,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n?.noAdherenceData ??
-                        'No adherence data available for the last 7 days',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
+              icon: Icons.bar_chart_rounded,
+              title: l10n.noAdherenceData,
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
             );
           }
 
           final displayDays = adherence.days.reversed.toList();
           final avgPct = adherence.averagePct;
           final avgPctText = avgPct != null
-              ? (l10n?.weeklyAdherenceAverage(avgPct.toStringAsFixed(0)) ??
-                    'Average: ${avgPct.toStringAsFixed(0)}%')
+              ? l10n.weeklyAdherenceAverage(
+                  localizeDigits(avgPct.toStringAsFixed(0), locale),
+                )
               : '--';
+          final avgColor = _averageColor(avgPct, appColors, colorScheme);
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Header with Title & Overall Percentage
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(12),
+                  Container(
+                    padding: const EdgeInsets.all(AppSpacing.sm),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primaryContainer,
+                      borderRadius: AppRadius.buttonBorder,
+                    ),
+                    child: Icon(
+                      Icons.insights_rounded,
+                      color: colorScheme.primary,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.weeklyAdherenceTitle,
+                          style: theme.textTheme.titleMedium,
                         ),
-                        child: Icon(
-                          Icons.insights_rounded,
-                          color: theme.colorScheme.primary,
-                          size: 24,
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          avgPctText,
+                          key: const Key('weekly_adherence_percentage_text'),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: avgColor,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            l10n?.weeklyAdherenceTitle ?? 'Weekly Adherence',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            avgPctText,
-                            key: const Key('weekly_adherence_percentage_text'),
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.lg),
 
               // Bar Chart
               SizedBox(
-                height: 190,
+                height: 170,
                 child: BarChart(
                   BarChartData(
                     alignment: BarChartAlignment.spaceAround,
@@ -192,17 +161,21 @@ class AdherenceChart extends ConsumerWidget {
                     barTouchData: BarTouchData(
                       enabled: true,
                       touchTooltipData: BarTouchTooltipData(
+                        getTooltipColor: (_) => colorScheme.inverseSurface,
                         getTooltipItem: (group, groupIndex, rod, rodIndex) {
                           final day = displayDays[group.x.toInt()];
-                          final pctStr = day.adherencePct != null
-                              ? '${day.adherencePct}%'
-                              : '0%';
+                          final pctStr = localizeDigits(
+                            '${day.adherencePct ?? 0}%',
+                            locale,
+                          );
+                          final dateStr = localizeDigits(day.date, locale);
                           return BarTooltipItem(
-                            '${day.date}\n$pctStr',
-                            const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            '$dateStr\n$pctStr',
+                            (theme.textTheme.labelMedium ?? const TextStyle())
+                                .copyWith(
+                                  color: colorScheme.onInverseSurface,
+                                  fontWeight: FontWeight.w700,
+                                ),
                           );
                         },
                       ),
@@ -218,44 +191,28 @@ class AdherenceChart extends ConsumerWidget {
                       leftTitles: AxisTitles(
                         sideTitles: SideTitles(
                           showTitles: true,
-                          reservedSize: 34,
+                          reservedSize: 40,
                           interval: 50,
                           getTitlesWidget: (value, meta) {
-                            if (value == 0) {
-                              return Text(
-                                '0%',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                  fontSize: 11,
-                                ),
-                              );
+                            if (value != 0 && value != 50 && value != 100) {
+                              return const SizedBox.shrink();
                             }
-                            if (value == 50) {
-                              return Text(
-                                '50%',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                  fontSize: 11,
-                                ),
-                              );
-                            }
-                            if (value == 100) {
-                              return Text(
-                                '100%',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                  fontSize: 11,
-                                ),
-                              );
-                            }
-                            return const SizedBox.shrink();
+                            return Text(
+                              localizeDigits('${value.toInt()}%', locale),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            );
                           },
                         ),
                       ),
                       bottomTitles: AxisTitles(
                         sideTitles: SideTitles(
                           showTitles: true,
-                          reservedSize: 28,
+                          reservedSize: 32,
                           getTitlesWidget: (value, meta) {
                             final index = value.toInt();
                             if (index < 0 || index >= displayDays.length) {
@@ -263,25 +220,19 @@ class AdherenceChart extends ConsumerWidget {
                             }
                             final day = displayDays[index];
                             final dt = DateTime.tryParse(day.date);
-                            String label = '';
-                            if (dt != null) {
-                              try {
-                                label = DateFormat(
-                                  'E',
-                                  l10n?.localeName ?? 'en',
-                                ).format(dt);
-                              } catch (_) {
-                                label = '${dt.day}';
-                              }
-                            }
+                            final label = dt != null
+                                ? _weekdayShortLabel(dt, l10n)
+                                : '';
                             return SideTitleWidget(
                               meta: meta,
-                              child: Text(
-                                label,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.colorScheme.onSurfaceVariant,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  label,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             );
@@ -294,8 +245,8 @@ class AdherenceChart extends ConsumerWidget {
                       drawVerticalLine: false,
                       horizontalInterval: 50,
                       getDrawingHorizontalLine: (value) => FlLine(
-                        color: theme.colorScheme.outlineVariant.withValues(
-                          alpha: 0.5,
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: isDark ? 0.45 : 0.6,
                         ),
                         strokeWidth: 1,
                         dashArray: [4, 4],
@@ -305,37 +256,23 @@ class AdherenceChart extends ConsumerWidget {
                     barGroups: List.generate(displayDays.length, (index) {
                       final day = displayDays[index];
                       final val = (day.adherencePct ?? 0).toDouble();
-
-                      Color color;
-                      switch (day.status.toLowerCase()) {
-                        case 'green':
-                          color = Colors.green.shade600;
-                          break;
-                        case 'yellow':
-                          color = Colors.amber.shade700;
-                          break;
-                        case 'red':
-                          color = Colors.red.shade600;
-                          break;
-                        default:
-                          color = Colors.green.shade600;
-                      }
+                      final barColor = _statusColor(day.status, appColors);
 
                       return BarChartGroupData(
                         x: index,
                         barRods: [
                           BarChartRodData(
                             toY: val,
-                            color: color,
-                            width: 18,
+                            color: barColor,
+                            width: 20,
                             borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(6),
+                              top: Radius.circular(AppRadius.chip),
                             ),
                             backDrawRodData: BackgroundBarChartRodData(
                               show: true,
                               toY: 100,
-                              color: theme.colorScheme.surfaceContainerHighest
-                                  .withValues(alpha: 0.4),
+                              color: colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: isDark ? 0.45 : 0.55),
                             ),
                           ),
                         ],
@@ -344,10 +281,67 @@ class AdherenceChart extends ConsumerWidget {
                   ),
                 ),
               ),
+
+              const SizedBox(height: AppSpacing.md),
+              const Divider(),
+              const SizedBox(height: AppSpacing.sm),
+
+              // Legend
+              Wrap(
+                spacing: AppSpacing.lg,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  _LegendItem(
+                    color: appColors.success,
+                    label: l10n.adherenceLegendGood,
+                  ),
+                  _LegendItem(
+                    color: appColors.warning,
+                    label: l10n.adherenceLegendModerate,
+                  ),
+                  _LegendItem(
+                    color: appColors.danger,
+                    label: l10n.adherenceLegendPoor,
+                  ),
+                ],
+              ),
             ],
           );
         },
       ),
+    );
+  }
+}
+
+class _LegendItem extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _LegendItem({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: AppSpacing.md,
+          height: AppSpacing.md,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(AppSpacing.xs),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Text(
+          label,
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.w400,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,27 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/date_utils.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
+import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
+import 'package:sheba_bondhu/shared/widgets/status_chip.dart';
 
 class DoseTile extends ConsumerWidget {
   final DoseLogModel dose;
   final Future<void> Function()? onTaken;
+  final EdgeInsetsGeometry? margin;
 
   const DoseTile({
     super.key,
     required this.dose,
     this.onTaken,
+    this.margin,
   });
 
   Future<void> _handleMarkTaken(
     BuildContext context,
     WidgetRef ref,
-    AppLocalizations? l10n,
+    AppLocalizations l10n,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final errorColor = Theme.of(context).colorScheme.error;
+    final theme = Theme.of(context);
+    final appColors = AppColors.of(context);
     try {
       if (onTaken != null) {
         await onTaken!();
@@ -31,23 +37,21 @@ class DoseTile extends ConsumerWidget {
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            l10n?.doseMarkedTaken ?? 'Dose marked as taken',
-          ),
-          behavior: SnackBarBehavior.floating,
+          content: Text(l10n.doseMarkedTaken),
           duration: const Duration(seconds: 2),
         ),
       );
-    } catch (e) {
+    } catch (_) {
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            l10n?.doseMarkFailed ??
-                'Failed to mark dose as taken. Please try again.',
+            l10n.doseMarkFailed,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: appColors.onDanger,
+            ),
           ),
-          backgroundColor: errorColor,
-          behavior: SnackBarBehavior.floating,
+          backgroundColor: appColors.danger,
         ),
       );
     }
@@ -55,43 +59,48 @@ class DoseTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
+    final l10n =
+        AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('bn'));
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final appColors = AppColors.of(context);
     final isProcessing =
         ref.watch(processingDosesProvider).contains(dose.id);
 
-    final isTaken = dose.status.toLowerCase() == 'taken';
-    final isMissed = dose.status.toLowerCase() == 'missed';
+    final statusLower = dose.status.toLowerCase();
+    final isTaken = statusLower == 'taken';
+    final isMissed = statusLower == 'missed';
     final isTakenLate = isTaken && dose.takenLate;
 
-    Color statusBgColor;
-    Color statusTextColor;
-    String statusLabel;
-    IconData statusIcon;
+    final (StatusChipVariant variant, String statusLabel, IconData statusIcon) =
+        isTakenLate
+            ? (
+                StatusChipVariant.warning,
+                l10n.doseStatusTakenLate,
+                Icons.check_circle_outline_rounded,
+              )
+            : isTaken
+                ? (
+                    StatusChipVariant.success,
+                    l10n.doseStatusTaken,
+                    Icons.check_circle_rounded,
+                  )
+                : isMissed
+                    ? (
+                        StatusChipVariant.danger,
+                        l10n.doseStatusMissed,
+                        Icons.error_outline_rounded,
+                      )
+                    : (
+                        StatusChipVariant.info,
+                        l10n.doseStatusPending,
+                        Icons.schedule_rounded,
+                      );
 
-    if (isTakenLate) {
-      statusBgColor = Colors.amber.withValues(alpha: 0.2);
-      statusTextColor = Colors.amber.shade900;
-      statusLabel = l10n?.doseStatusTakenLate ?? 'Taken late';
-      statusIcon = Icons.check_circle_outline_rounded;
-    } else if (isTaken) {
-      statusBgColor = Colors.green.withValues(alpha: 0.15);
-      statusTextColor = Colors.green.shade800;
-      statusLabel = l10n?.doseStatusTaken ?? 'Taken';
-      statusIcon = Icons.check_circle_rounded;
-    } else if (isMissed) {
-      statusBgColor = theme.colorScheme.errorContainer.withValues(alpha: 0.4);
-      statusTextColor = theme.colorScheme.error;
-      statusLabel = l10n?.doseStatusMissed ?? 'Missed';
-      statusIcon = Icons.error_rounded;
-    } else {
-      statusBgColor = Colors.orange.withValues(alpha: 0.15);
-      statusTextColor = Colors.orange.shade900;
-      statusLabel = l10n?.doseStatusPending ?? 'Pending';
-      statusIcon = Icons.schedule_rounded;
-    }
-
-    final displayTime = formatTimeStringToDisplay(context, dose.scheduledTime);
+    final displayTime = localizeDigits(
+      formatTimeStringToDisplay(context, dose.scheduledTime),
+      l10n.localeName,
+    );
 
     // Determine dose amount
     String? doseString = dose.dose;
@@ -107,147 +116,119 @@ class DoseTile extends ConsumerWidget {
       }
     }
 
-    final showTakenButton = !isTaken;
-
     return Container(
       key: Key('dose_tile_${dose.id}'),
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
+      margin: margin ?? const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(16),
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: AppRadius.buttonBorder,
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.medication_outlined,
-                  color: theme.colorScheme.primary,
-                  size: 26,
-                ),
-              ),
-              const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      dose.medicineName,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                      ),
-                    ),
-                    if (doseString != null && doseString.isNotEmpty) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        doseString,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.access_time_rounded,
-                          size: 16,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            displayTime,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                key: Key('dose_status_chip_${dose.id}'),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: statusBgColor,
-                  borderRadius: BorderRadius.circular(20),
-                ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(statusIcon, size: 16, color: statusTextColor),
-                    const SizedBox(width: 6),
-                    Text(
-                      statusLabel,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: statusTextColor,
-                        fontWeight: FontWeight.bold,
+                    Icon(
+                      Icons.access_time_rounded,
+                      size: 20,
+                      color: isTaken
+                          ? colorScheme.onSurfaceVariant
+                          : colorScheme.primary,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Flexible(
+                      child: Text(
+                        displayTime,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: isTaken
+                              ? colorScheme.onSurfaceVariant
+                              : colorScheme.primary,
+                        ),
                       ),
                     ),
                   ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                fit: FlexFit.loose,
+                child: StatusChip(
+                  key: Key('dose_status_chip_${dose.id}'),
+                  label: statusLabel,
+                  variant: variant,
+                  icon: statusIcon,
                 ),
               ),
             ],
           ),
-
-          if (showTakenButton) ...[
-            const SizedBox(height: 14),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            dose.medicineName,
+            style: theme.textTheme.titleMedium,
+          ),
+          if (doseString != null && doseString.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              doseString,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+          if (!isTaken) ...[
+            const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
-              height: 48,
-              child: FilledButton.icon(
+              child: FilledButton(
                 key: Key('dose_taken_button_${dose.id}'),
                 onPressed: isProcessing
                     ? null
                     : () => _handleMarkTaken(context, ref, l10n),
                 style: FilledButton.styleFrom(
-                  backgroundColor: Colors.green.shade700,
-                  foregroundColor: Colors.white,
+                  minimumSize: const Size.fromHeight(48),
+                  backgroundColor: appColors.success,
+                  foregroundColor: appColors.onSuccess,
                   disabledBackgroundColor:
-                      Colors.green.shade700.withValues(alpha: 0.6),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  elevation: 1,
+                      appColors.success.withValues(alpha: 0.6),
+                  disabledForegroundColor: appColors.onSuccess,
                 ),
-                icon: isProcessing
-                    ? const SizedBox(
+                child: isProcessing
+                    ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.2,
-                          color: Colors.white,
+                          color: appColors.onSuccess,
                         ),
                       )
-                    : const Icon(Icons.check_circle_outline_rounded, size: 22),
-                label: Text(
-                  l10n?.doseActionTaken ?? 'Taken',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.check_circle_outline_rounded,
+                            size: 20,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Flexible(
+                            child: Text(
+                              l10n.doseActionTaken,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
               ),
             ),
           ],

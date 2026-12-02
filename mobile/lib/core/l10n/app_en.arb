@@ -673,6 +673,41 @@
   "familyStatusSectionTitle": "Family Status",
   "loadingGuardians": "Loading family status...",
   "failedToLoadGuardians": "Could not load family status",
-  "healthSnapshotEmptyDesc": "Record your blood sugar or blood pressure to track your daily health."
+  "healthSnapshotEmptyDesc": "Record your blood sugar or blood pressure to track your daily health.",
+
+  "openSettings": "Open Settings",
+  "medicineActive": "Active",
+  "medicineInactive": "Inactive",
+  "endDateShortLabel": "End Date",
+  "exactAlarmsDisabledTitle": "Exact Alarms Disabled",
+  "exactAlarmsDisabledDesc": "Reminders may be delayed by system battery saving. Enable exact alarms in Settings for precise reminder times.",
+  "testReminderTooltip": "Test reminder (10s)",
+  "testReminderScheduled": "Test reminder scheduled for 10 seconds from now",
+  "viewWeeklyAdherenceSub": "See your 7-day dose history and progress",
+  "medicineBasicInfoSection": "Medicine Details",
+  "medicineScheduleSection": "Schedule & Reminders",
+  "medicineInstructionsDurationSection": "Instructions & Duration",
+  "adherenceLast7DaysSub": "Based on scheduled doses over the last 7 days",
+  "adherenceDaysTracked": "{count} days tracked",
+  "@adherenceDaysTracked": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "adherenceLegendGood": "On track (80%+)",
+  "adherenceLegendModerate": "Moderate (50–79%)",
+  "adherenceLegendPoor": "Needs attention (<50%)",
+  "adherenceStatusGood": "On track",
+  "adherenceStatusModerate": "Moderate",
+  "adherenceStatusPoor": "Needs attention",
+  "weekdayMonShort": "Mon",
+  "weekdayTueShort": "Tue",
+  "weekdayWedShort": "Wed",
+  "weekdayThuShort": "Thu",
+  "weekdayFriShort": "Fri",
+  "weekdaySatShort": "Sat",
+  "weekdaySunShort": "Sun"
 }
 

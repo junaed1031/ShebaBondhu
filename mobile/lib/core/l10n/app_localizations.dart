@@ -2863,6 +2863,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Record your blood sugar or blood pressure to track your daily health.'**
   String get healthSnapshotEmptyDesc;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get openSettings;
+
+  /// No description provided for @medicineActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get medicineActive;
+
+  /// No description provided for @medicineInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get medicineInactive;
+
+  /// No description provided for @endDateShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'End Date'**
+  String get endDateShortLabel;
+
+  /// No description provided for @exactAlarmsDisabledTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact Alarms Disabled'**
+  String get exactAlarmsDisabledTitle;
+
+  /// No description provided for @exactAlarmsDisabledDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders may be delayed by system battery saving. Enable exact alarms in Settings for precise reminder times.'**
+  String get exactAlarmsDisabledDesc;
+
+  /// No description provided for @testReminderTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Test reminder (10s)'**
+  String get testReminderTooltip;
+
+  /// No description provided for @testReminderScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'Test reminder scheduled for 10 seconds from now'**
+  String get testReminderScheduled;
+
+  /// No description provided for @viewWeeklyAdherenceSub.
+  ///
+  /// In en, this message translates to:
+  /// **'See your 7-day dose history and progress'**
+  String get viewWeeklyAdherenceSub;
+
+  /// No description provided for @medicineBasicInfoSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine Details'**
+  String get medicineBasicInfoSection;
+
+  /// No description provided for @medicineScheduleSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule & Reminders'**
+  String get medicineScheduleSection;
+
+  /// No description provided for @medicineInstructionsDurationSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions & Duration'**
+  String get medicineInstructionsDurationSection;
+
+  /// No description provided for @adherenceLast7DaysSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on scheduled doses over the last 7 days'**
+  String get adherenceLast7DaysSub;
+
+  /// No description provided for @adherenceDaysTracked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days tracked'**
+  String adherenceDaysTracked(String count);
+
+  /// No description provided for @adherenceLegendGood.
+  ///
+  /// In en, this message translates to:
+  /// **'On track (80%+)'**
+  String get adherenceLegendGood;
+
+  /// No description provided for @adherenceLegendModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate (50–79%)'**
+  String get adherenceLegendModerate;
+
+  /// No description provided for @adherenceLegendPoor.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention (<50%)'**
+  String get adherenceLegendPoor;
+
+  /// No description provided for @adherenceStatusGood.
+  ///
+  /// In en, this message translates to:
+  /// **'On track'**
+  String get adherenceStatusGood;
+
+  /// No description provided for @adherenceStatusModerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderate'**
+  String get adherenceStatusModerate;
+
+  /// No description provided for @adherenceStatusPoor.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get adherenceStatusPoor;
+
+  /// No description provided for @weekdayMonShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get weekdayMonShort;
+
+  /// No description provided for @weekdayTueShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get weekdayTueShort;
+
+  /// No description provided for @weekdayWedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get weekdayWedShort;
+
+  /// No description provided for @weekdayThuShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get weekdayThuShort;
+
+  /// No description provided for @weekdayFriShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get weekdayFriShort;
+
+  /// No description provided for @weekdaySatShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get weekdaySatShort;
+
+  /// No description provided for @weekdaySunShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get weekdaySunShort;
 }
 
 class _AppLocalizationsDelegate

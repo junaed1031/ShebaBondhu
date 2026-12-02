@@ -1501,4 +1501,91 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get healthSnapshotEmptyDesc =>
       'Record your blood sugar or blood pressure to track your daily health.';
+
+  @override
+  String get openSettings => 'Open Settings';
+
+  @override
+  String get medicineActive => 'Active';
+
+  @override
+  String get medicineInactive => 'Inactive';
+
+  @override
+  String get endDateShortLabel => 'End Date';
+
+  @override
+  String get exactAlarmsDisabledTitle => 'Exact Alarms Disabled';
+
+  @override
+  String get exactAlarmsDisabledDesc =>
+      'Reminders may be delayed by system battery saving. Enable exact alarms in Settings for precise reminder times.';
+
+  @override
+  String get testReminderTooltip => 'Test reminder (10s)';
+
+  @override
+  String get testReminderScheduled =>
+      'Test reminder scheduled for 10 seconds from now';
+
+  @override
+  String get viewWeeklyAdherenceSub =>
+      'See your 7-day dose history and progress';
+
+  @override
+  String get medicineBasicInfoSection => 'Medicine Details';
+
+  @override
+  String get medicineScheduleSection => 'Schedule & Reminders';
+
+  @override
+  String get medicineInstructionsDurationSection => 'Instructions & Duration';
+
+  @override
+  String get adherenceLast7DaysSub =>
+      'Based on scheduled doses over the last 7 days';
+
+  @override
+  String adherenceDaysTracked(String count) {
+    return '$count days tracked';
+  }
+
+  @override
+  String get adherenceLegendGood => 'On track (80%+)';
+
+  @override
+  String get adherenceLegendModerate => 'Moderate (50–79%)';
+
+  @override
+  String get adherenceLegendPoor => 'Needs attention (<50%)';
+
+  @override
+  String get adherenceStatusGood => 'On track';
+
+  @override
+  String get adherenceStatusModerate => 'Moderate';
+
+  @override
+  String get adherenceStatusPoor => 'Needs attention';
+
+  @override
+  String get weekdayMonShort => 'Mon';
+
+  @override
+  String get weekdayTueShort => 'Tue';
+
+  @override
+  String get weekdayWedShort => 'Wed';
+
+  @override
+  String get weekdayThuShort => 'Thu';
+
+  @override
+  String get weekdayFriShort => 'Fri';
+
+  @override
+  String get weekdaySatShort => 'Sat';
+
+  @override
+  String get weekdaySunShort => 'Sun';
 }
