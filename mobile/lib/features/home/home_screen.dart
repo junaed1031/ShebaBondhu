@@ -3,9 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
-import 'package:sheba_bondhu/core/network/api_client.dart';
-import 'package:sheba_bondhu/core/network/api_exceptions.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
@@ -13,13 +13,15 @@ import 'package:sheba_bondhu/features/guardian_home/data/guardian_dashboard_mode
 import 'package:sheba_bondhu/features/guardian_home/providers/guardian_dashboard_provider.dart';
 import 'package:sheba_bondhu/features/guardian_home/screens/guardian_dashboard_screen.dart';
 import 'package:sheba_bondhu/features/guardian_home/widgets/patient_medicine_status.dart';
+import 'package:sheba_bondhu/features/home/widgets/family_status_card.dart';
 import 'package:sheba_bondhu/features/home/widgets/health_snapshot.dart';
 import 'package:sheba_bondhu/features/home/widgets/medicine_card.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
+import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/features/readings/providers/reading_provider.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
-
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -30,10 +32,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with WidgetsBindingObserver {
-  bool _isLoading = false;
-  String? _backendStatus;
-  String? _errorMessage;
-
   bool _isBannerDismissed = false;
   bool _isResending = false;
   bool _isReloading = false;
@@ -62,8 +60,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       } else {
         ref.read(todayDosesProvider.notifier).refresh();
         ref.read(healthSnapshotProvider.notifier).refresh();
+        ref.read(guardianListProvider.notifier).refresh();
       }
     }
+  }
+
+  Future<void> _refreshPatientHome() async {
+    await Future.wait([
+      ref.read(todayDosesProvider.notifier).refresh(),
+      ref.read(healthSnapshotProvider.notifier).refresh(),
+      ref.read(guardianListProvider.notifier).refresh(),
+    ]);
   }
 
   bool _isEmailPasswordUser(User? user) {
@@ -108,30 +115,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       await user.sendEmailVerification();
       _startCooldownTimer();
       if (mounted) {
-        final l10n = AppLocalizations.of(context);
+        final l10n = AppLocalizations.of(context) ??
+            lookupAppLocalizations(const Locale('bn'));
         final email = user.email ?? '';
-        final message = l10n?.verificationEmailSent(email) ??
-            'Verification email sent to $email. Check your spam folder too.';
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(message),
-            behavior: SnackBarBehavior.floating,
+            content: Text(l10n.verificationEmailSent(email)),
           ),
         );
       }
     } catch (e) {
       debugPrint('Error resending email verification: $e');
       if (mounted) {
-        final l10n = AppLocalizations.of(context);
-        final message = l10n?.verificationEmailFailed ??
-            'Failed to send verification email. Please try again.';
+        final l10n = AppLocalizations.of(context) ??
+            lookupAppLocalizations(const Locale('bn'));
+        final appColors = AppColors.of(context);
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(message),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
+            content: Text(
+              l10n.verificationEmailFailed,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: appColors.onDanger,
+                  ),
+            ),
+            backgroundColor: appColors.danger,
           ),
         );
       }
@@ -162,65 +171,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     }
   }
 
-  Future<void> _checkBackend() async {
-    setState(() {
-      _isLoading = true;
-      _backendStatus = null;
-      _errorMessage = null;
-    });
-
-    try {
-      final response = await ref.read(apiClientProvider).get('/health');
-      final data = response.data;
-      setState(() {
-        if (data is Map<String, dynamic>) {
-          _backendStatus =
-              'Status: ${data['status']}\nVersion: ${data['version']}\nFirestore: ${data['firestore']}\nTimestamp: ${data['timestamp']}';
-        } else {
-          _backendStatus = response.data.toString();
-        }
-      });
-    } on ApiException catch (e) {
-      setState(() {
-        _errorMessage = '[${e.code}] ${e.message}';
-      });
-    } catch (e) {
-      setState(() {
-        _errorMessage = 'Unexpected error: $e';
-      });
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
   Widget _buildEmailVerificationBanner(
     BuildContext context,
     User user,
-    AppLocalizations? l10n,
+    AppLocalizations l10n,
     ThemeData theme,
   ) {
+    final appColors = AppColors.of(context);
     final resendLabel = _resendCooldown > 0
-        ? (l10n?.resendEmailCountdown(_resendCooldown.toString()) ??
-            'Resend (${_resendCooldown}s)')
-        : (l10n?.resendEmail ?? 'Resend');
+        ? l10n.resendEmailCountdown(_resendCooldown.toString())
+        : l10n.resendEmail;
 
     return Container(
       key: const Key('home_email_verification_banner'),
       width: double.infinity,
       decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer.withValues(alpha: 0.25),
+        color: appColors.warningContainer,
         border: Border(
           bottom: BorderSide(
-            color: theme.colorScheme.error.withValues(alpha: 0.3),
-            width: 1,
+            color: appColors.warning.withValues(alpha: 0.35),
           ),
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -229,32 +205,35 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               Icon(
                 Icons.mark_email_unread_outlined,
                 size: 20,
-                color: theme.colorScheme.error,
+                color: appColors.onWarningContainer,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
-                  l10n?.pleaseVerifyEmail ?? 'Please verify your email',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: theme.colorScheme.onSurface,
+                  l10n.pleaseVerifyEmail,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: appColors.onWarningContainer,
                   ),
                 ),
               ),
               IconButton(
                 key: const Key('email_banner_dismiss_button'),
-                icon: const Icon(Icons.close_rounded, size: 18),
+                icon: Icon(
+                  Icons.close_rounded,
+                  size: 20,
+                  color: appColors.onWarningContainer,
+                ),
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                tooltip: l10n?.dismiss ?? 'Dismiss',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                tooltip: l10n.dismiss,
                 onPressed: () => setState(() => _isBannerDismissed = true),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.sm),
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.xs,
             children: [
               FilledButton.tonal(
                 key: const Key('email_banner_resend_button'),
@@ -262,13 +241,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ? null
                     : () => _resendVerificationEmail(user),
                 style: FilledButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
+                  ),
                 ),
                 child: _isResending
                     ? const SizedBox(
-                        width: 14,
-                        height: 14,
+                        width: 16,
+                        height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : Text(resendLabel),
@@ -277,16 +259,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 key: const Key('email_banner_verified_button'),
                 onPressed: _isReloading ? null : () => _handleIVerified(user),
                 style: OutlinedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
+                  ),
                 ),
                 child: _isReloading
                     ? const SizedBox(
-                        width: 14,
-                        height: 14,
+                        width: 16,
+                        height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(l10n?.iVerified ?? 'I verified'),
+                    : Text(l10n.iVerified),
               ),
             ],
           ),
@@ -298,64 +283,36 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget _buildCompleteProfilePrompt(
     BuildContext context,
     UserModel profile,
-    AppLocalizations? l10n,
+    AppLocalizations l10n,
     ThemeData theme,
   ) {
-    String subtitle;
+    final colorScheme = theme.colorScheme;
+    final String subtitle;
     if (profile.role == 'guardian') {
-      subtitle = l10n?.completeProfilePromptSubtitleGuardian ??
-          'Add your WhatsApp number to receive emergency health alerts.';
+      subtitle = l10n.completeProfilePromptSubtitleGuardian;
     } else if (profile.role == 'doctor') {
-      subtitle = l10n?.completeProfilePromptSubtitleDoctor ??
-          'Add your BMDC registration number and specialty for verification.';
+      subtitle = l10n.completeProfilePromptSubtitleDoctor;
     } else {
-      subtitle = l10n?.completeProfilePromptSubtitlePatient ??
-          'Add your health info, blood group and emergency contact for better care.';
+      subtitle = l10n.completeProfilePromptSubtitlePatient;
     }
 
-    return Container(
+    return AppCard(
       key: const Key('home_complete_profile_card'),
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 24.0),
-      padding: const EdgeInsets.all(16.0),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.tertiaryContainer.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.tertiary.withValues(alpha: 0.35),
-        ),
-      ),
+      backgroundColor: colorScheme.tertiaryContainer.withValues(alpha: 0.45),
+      borderColor: colorScheme.tertiary.withValues(alpha: 0.35),
+      title: l10n.completeProfilePromptTitle,
+      icon: Icons.assignment_ind_outlined,
+      iconColor: colorScheme.tertiary,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(
-                Icons.assignment_ind_outlined,
-                color: theme.colorScheme.tertiary,
-                size: 24,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  l10n?.completeProfilePromptTitle ?? 'Complete your profile',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.onTertiaryContainer,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
           Text(
             subtitle,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color:
-                  theme.colorScheme.onTertiaryContainer.withValues(alpha: 0.9),
+              color: colorScheme.onTertiaryContainer,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           Align(
             alignment: Alignment.centerRight,
             child: FilledButton.tonal(
@@ -365,9 +322,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   context.push('/profile');
                 } catch (_) {}
               },
-              child: Text(
-                l10n?.completeProfileButton ?? 'Complete Profile',
-              ),
+              child: Text(l10n.completeProfileButton),
             ),
           ),
         ],
@@ -375,12 +330,188 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
+  (IconData, String) _timeGreeting(
+    DateTime now,
+    String? userName,
+    AppLocalizations l10n,
+  ) {
+    final hour = now.hour;
+    if (hour >= 5 && hour < 12) {
+      return (
+        Icons.wb_sunny_outlined,
+        userName != null
+            ? l10n.greetingMorningWithName(userName)
+            : l10n.greetingMorning,
+      );
+    }
+    if (hour >= 12 && hour < 17) {
+      return (
+        Icons.light_mode_outlined,
+        userName != null
+            ? l10n.greetingAfternoonWithName(userName)
+            : l10n.greetingAfternoon,
+      );
+    }
+    if (hour >= 17 && hour < 21) {
+      return (
+        Icons.nights_stay_outlined,
+        userName != null
+            ? l10n.greetingEveningWithName(userName)
+            : l10n.greetingEvening,
+      );
+    }
+    return (
+      Icons.bedtime_outlined,
+      userName != null
+          ? l10n.greetingNightWithName(userName)
+          : l10n.greetingNight,
+    );
+  }
+
+  String _formatTodayDate(DateTime now, String locale) {
+    try {
+      return localizeDigits(DateFormat.yMMMMEEEEd(locale).format(now), locale);
+    } catch (_) {
+      return localizeDigits(DateFormat.yMMMd().format(now), locale);
+    }
+  }
+
+  Widget _buildGreetingHeader({
+    required BuildContext context,
+    required AppLocalizations l10n,
+    required ThemeData theme,
+    required String? userName,
+  }) {
+    final colorScheme = theme.colorScheme;
+    final now = DateTime.now();
+    final (greetingIcon, greetingText) = _timeGreeting(now, userName, l10n);
+    final dateText = _formatTodayDate(now, l10n.localeName);
+
+    return Column(
+      key: const Key('home_greeting_header'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (userName != null)
+          Row(
+            children: [
+              Icon(
+                greetingIcon,
+                size: 24,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  greetingText,
+                  style: theme.textTheme.headlineSmall,
+                ),
+              ),
+            ],
+          )
+        else ...[
+          Row(
+            children: [
+              Icon(
+                greetingIcon,
+                size: 20,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  greetingText,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: colorScheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            l10n.welcome,
+            style: theme.textTheme.headlineSmall,
+          ),
+        ],
+        const SizedBox(height: AppSpacing.xs),
+        Row(
+          children: [
+            Icon(
+              Icons.calendar_today_outlined,
+              size: 16,
+              color: colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Expanded(
+              child: Text(
+                dateText,
+                key: const Key('home_greeting_date'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPatientHomeBody({
+    required BuildContext context,
+    required AppLocalizations l10n,
+    required ThemeData theme,
+    required SessionState session,
+    required bool showProfilePrompt,
+    required String? userName,
+  }) {
+    final userRole = session.userProfile?.role;
+    final isPatientView = userRole == null || userRole == 'patient';
+
+    return RefreshIndicator(
+      key: const Key('patient_home_refresh_indicator'),
+      onRefresh: _refreshPatientHome,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          if (showProfilePrompt && session.userProfile != null) ...[
+            _buildCompleteProfilePrompt(
+              context,
+              session.userProfile!,
+              l10n,
+              theme,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          _buildGreetingHeader(
+            context: context,
+            l10n: l10n,
+            theme: theme,
+            userName: userName,
+          ),
+          if (isPatientView) ...[
+            const SizedBox(height: AppSpacing.xl),
+            const TodayMedicinesCard(),
+            const SizedBox(height: AppSpacing.xl),
+            const HealthSnapshotCard(),
+            const SizedBox(height: AppSpacing.xl),
+            const FamilyStatusCard(),
+          ],
+          const SizedBox(height: AppSpacing.lg),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l10n =
+        AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('bn'));
     final theme = Theme.of(context);
     final session = ref.watch(sessionProvider);
     final user = session.firebaseUser;
+
     bool isEmailVerified = false;
     try {
       isEmailVerified = user?.emailVerified ?? false;
@@ -397,34 +528,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         session.userProfile != null &&
         !session.userProfile!.isProfileComplete;
 
-    final userName = session.userProfile?.name.isNotEmpty == true
-        ? session.userProfile!.name
-        : (user?.displayName?.isNotEmpty == true
-            ? user!.displayName!
-            : null);
+    final profileName = session.userProfile?.name.trim();
+    String? userName =
+        (profileName != null && profileName.isNotEmpty) ? profileName : null;
+    if (userName == null && user != null) {
+      try {
+        final displayName = user.displayName?.trim();
+        if (displayName != null && displayName.isNotEmpty) {
+          userName = displayName;
+        }
+      } catch (_) {}
+    }
 
     final welcomeText = userName != null
-        ? (l10n?.homeGreeting(userName) ?? 'স্বাগতম, $userName!')
-        : (l10n?.welcome ?? 'সেবাবন্ধুতে স্বাগতম');
-
+        ? l10n.homeGreeting(userName)
+        : l10n.welcome;
     final userRole = session.userProfile?.role;
-    final roleText = userRole != null
-        ? (l10n?.homeRole(userRole) ?? 'ভূমিকা: $userRole')
-        : null;
-
-    final resolvedL10n =
-        l10n ?? lookupAppLocalizations(const Locale('bn'));
-    final buttonText = l10n?.checkBackend ?? 'ব্যাকএন্ড পরীক্ষা করুন';
-    final signOutText = l10n?.signOut ?? 'লগ আউট';
 
     return Scaffold(
       appBar: AppTopBar(
-        title: resolvedL10n.appName,
+        title: l10n.appName,
         profileButtonKey: const Key('home_appbar_profile_button'),
         actions: [
           IconButton(
             key: const Key('home_appbar_sign_out_button'),
-            tooltip: signOutText,
+            tooltip: l10n.signOut,
             icon: const Icon(Icons.logout_rounded),
             onPressed: () => ref.read(sessionProvider.notifier).signOut(),
           ),
@@ -445,189 +573,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       showProfilePrompt: showProfilePrompt,
                       welcomeText: welcomeText,
                     )
-                  : Center(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 24.0, vertical: 32.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (showProfilePrompt)
-                              _buildCompleteProfilePrompt(
-                                  context, session.userProfile!, l10n, theme),
-                            Icon(
-                              Icons.favorite_rounded,
-                              size: 64,
-                              color: theme.colorScheme.primary,
-                            ),
-                            const SizedBox(height: 24),
-                            Text(
-                              welcomeText,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-
-                if (roleText != null) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(16),
+                  : _buildPatientHomeBody(
+                      context: context,
+                      l10n: l10n,
+                      theme: theme,
+                      session: session,
+                      showProfilePrompt: showProfilePrompt,
+                      userName: userName,
                     ),
-                    child: Text(
-                      roleText,
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSecondaryContainer,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Text(
-                  l10n?.digitalHealthAssistant ?? 'ডিজিটাল স্বাস্থ্য সহকারী',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Sign Out Button
-                OutlinedButton.icon(
-                  key: const Key('home_sign_out_button'),
-                  onPressed: () => ref.read(sessionProvider.notifier).signOut(),
-                  icon: const Icon(Icons.logout_rounded, size: 20),
-                  label: Text(signOutText),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 12,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 28),
-
-                FilledButton.icon(
-                  onPressed: _isLoading ? null : _checkBackend,
-                  icon: _isLoading
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.cloud_done_outlined),
-                  label: Text(buttonText),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 28,
-                      vertical: 14,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 32),
-                if (_backendStatus != null)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer.withValues(alpha: 0.4),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: theme.colorScheme.primary.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.check_circle_rounded,
-                              size: 20,
-                              color: theme.colorScheme.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Backend Response',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 16),
-                        SelectableText(
-                          _backendStatus!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                if (_errorMessage != null)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.errorContainer.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: theme.colorScheme.error.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.error_outline_rounded,
-                          size: 20,
-                          color: theme.colorScheme.error,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: SelectableText(
-                            _errorMessage!,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onErrorContainer,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                // Health Snapshot & Today's Medicines Cards (for patient)
-                if (session.userProfile?.role == null ||
-                    session.userProfile?.role == 'patient') ...[
-                  const SizedBox(height: 24),
-                  const HealthSnapshotCard(),
-                  const TodayMedicinesCard(),
-                ],
-              ],
             ),
-          ),
+          ],
         ),
       ),
-    ],
-  ),
-),
-);
-}
+    );
+  }
 
   Widget _buildGuardianHomeBody({
     required BuildContext context,
-    required AppLocalizations? l10n,
+    required AppLocalizations l10n,
     required ThemeData theme,
     required SessionState session,
     required bool showProfilePrompt,
@@ -648,13 +611,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
         children: [
-          if (showProfilePrompt && session.userProfile != null)
+          if (showProfilePrompt && session.userProfile != null) ...[
             _buildCompleteProfilePrompt(
               context,
               session.userProfile!,
               l10n,
               theme,
             ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           Text(
             welcomeText,
             style: theme.textTheme.headlineSmall?.copyWith(
@@ -672,7 +637,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ),
               const SizedBox(width: 8),
               Text(
-                l10n?.connectedPatientsTitle ?? 'Connected Patients',
+                l10n.connectedPatientsTitle,
                 key: const Key('connected_patients_heading'),
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
@@ -692,7 +657,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   const CircularProgressIndicator(),
                   const SizedBox(height: 12),
                   Text(
-                    l10n?.loadingPatients ?? 'Loading connected patients...',
+                    l10n.loadingPatients,
                     style: theme.textTheme.bodyLarge?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -714,8 +679,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      l10n?.failedToLoadPatients ??
-                          'Could not load connected patients',
+                      l10n.failedToLoadPatients,
                       style: theme.textTheme.bodyLarge?.copyWith(
                         color: theme.colorScheme.error,
                         fontWeight: FontWeight.w600,
@@ -731,7 +695,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       onPressed: () =>
                           ref.read(patientListProvider.notifier).refresh(),
                       icon: const Icon(Icons.refresh_rounded),
-                      label: Text(l10n?.retry ?? 'Retry'),
+                      label: Text(l10n.retry),
                     ),
                   ],
                 ),
@@ -762,7 +726,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          l10n?.noPatientsTitle ?? 'No patients connected',
+                          l10n.noPatientsTitle,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                             fontSize: 18,
@@ -771,8 +735,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          l10n?.noPatientsDesc ??
-                              'Connect with a patient using their invite code to monitor their health.',
+                          l10n.noPatientsDesc,
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyLarge?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
@@ -792,8 +755,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           },
                           icon: const Icon(Icons.people_outline_rounded),
                           label: Text(
-                            l10n?.goToFamilyToConnect ??
-                                'Go to Family tab to connect',
+                            l10n.goToFamilyToConnect,
                             style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,

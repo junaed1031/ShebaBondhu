@@ -133,8 +133,34 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(const Key('health_snapshot_content')), findsOneWidget);
-      expect(find.text('7.5 mmol/L'), findsOneWidget);
-      expect(find.text('135/85 mmHg'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('snapshot_sugar_row')),
+          matching: find.text('7.5'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('snapshot_sugar_row')),
+          matching: find.text('mmol/L'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('snapshot_bp_row')),
+          matching: find.text('135/85'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('snapshot_bp_row')),
+          matching: find.text('mmHg'),
+        ),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('sugar_trend_icon')), findsOneWidget);
       expect(find.byKey(const Key('bp_trend_icon')), findsOneWidget);
       expect(find.byIcon(Icons.trending_up_rounded), findsOneWidget);
