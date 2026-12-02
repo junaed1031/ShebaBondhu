@@ -1456,4 +1456,49 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weightRangeError => 'Enter 1–500 kg';
+
+  @override
+  String get greetingMorning => 'Good morning';
+
+  @override
+  String get greetingAfternoon => 'Good afternoon';
+
+  @override
+  String get greetingEvening => 'Good evening';
+
+  @override
+  String get greetingNight => 'Good night';
+
+  @override
+  String greetingMorningWithName(String name) {
+    return 'Good morning, $name';
+  }
+
+  @override
+  String greetingAfternoonWithName(String name) {
+    return 'Good afternoon, $name';
+  }
+
+  @override
+  String greetingEveningWithName(String name) {
+    return 'Good evening, $name';
+  }
+
+  @override
+  String greetingNightWithName(String name) {
+    return 'Good night, $name';
+  }
+
+  @override
+  String get familyStatusSectionTitle => 'Family Status';
+
+  @override
+  String get loadingGuardians => 'Loading family status...';
+
+  @override
+  String get failedToLoadGuardians => 'Could not load family status';
+
+  @override
+  String get healthSnapshotEmptyDesc =>
+      'Record your blood sugar or blood pressure to track your daily health.';
 }

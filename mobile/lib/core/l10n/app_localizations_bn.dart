@@ -1462,4 +1462,49 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get weightRangeError => '১–৫০০ কেজি লিখুন';
+
+  @override
+  String get greetingMorning => 'শুভ সকাল';
+
+  @override
+  String get greetingAfternoon => 'শুভ দুপুর';
+
+  @override
+  String get greetingEvening => 'শুভ সন্ধ্যা';
+
+  @override
+  String get greetingNight => 'শুভ রাত্রি';
+
+  @override
+  String greetingMorningWithName(String name) {
+    return 'শুভ সকাল, $name';
+  }
+
+  @override
+  String greetingAfternoonWithName(String name) {
+    return 'শুভ দুপুর, $name';
+  }
+
+  @override
+  String greetingEveningWithName(String name) {
+    return 'শুভ সন্ধ্যা, $name';
+  }
+
+  @override
+  String greetingNightWithName(String name) {
+    return 'শুভ রাত্রি, $name';
+  }
+
+  @override
+  String get familyStatusSectionTitle => 'পরিবারের অবস্থা';
+
+  @override
+  String get loadingGuardians => 'অভিভাবকদের তথ্য লোড হচ্ছে...';
+
+  @override
+  String get failedToLoadGuardians => 'অভিভাবকদের তথ্য লোড করা যায়নি';
+
+  @override
+  String get healthSnapshotEmptyDesc =>
+      'প্রতিদিনের স্বাস্থ্য ট্র্যাক করতে আপনার সুগার বা রক্তচাপের রিডিং যোগ করুন।';
 }

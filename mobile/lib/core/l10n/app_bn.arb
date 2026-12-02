@@ -468,6 +468,18 @@
   "bodyInfoSectionTitle": "শারীরিক তথ্য",
   "emergencyContactSectionTitle": "জরুরি যোগাযোগ",
   "heightRangeError": "১–৩০০ সেমি লিখুন",
-  "weightRangeError": "১–৫০০ কেজি লিখুন"
+  "weightRangeError": "১–৫০০ কেজি লিখুন",
+  "greetingMorning": "শুভ সকাল",
+  "greetingAfternoon": "শুভ দুপুর",
+  "greetingEvening": "শুভ সন্ধ্যা",
+  "greetingNight": "শুভ রাত্রি",
+  "greetingMorningWithName": "শুভ সকাল, {name}",
+  "greetingAfternoonWithName": "শুভ দুপুর, {name}",
+  "greetingEveningWithName": "শুভ সন্ধ্যা, {name}",
+  "greetingNightWithName": "শুভ রাত্রি, {name}",
+  "familyStatusSectionTitle": "পরিবারের অবস্থা",
+  "loadingGuardians": "অভিভাবকদের তথ্য লোড হচ্ছে...",
+  "failedToLoadGuardians": "অভিভাবকদের তথ্য লোড করা যায়নি",
+  "healthSnapshotEmptyDesc": "প্রতিদিনের স্বাস্থ্য ট্র্যাক করতে আপনার সুগার বা রক্তচাপের রিডিং যোগ করুন।"
 }
 

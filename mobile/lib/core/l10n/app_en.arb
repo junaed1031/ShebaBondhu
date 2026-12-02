@@ -633,6 +633,46 @@
   "bodyInfoSectionTitle": "Body Information",
   "emergencyContactSectionTitle": "Emergency Contact",
   "heightRangeError": "Enter 1–300 cm",
-  "weightRangeError": "Enter 1–500 kg"
+  "weightRangeError": "Enter 1–500 kg",
+  "greetingMorning": "Good morning",
+  "greetingAfternoon": "Good afternoon",
+  "greetingEvening": "Good evening",
+  "greetingNight": "Good night",
+  "greetingMorningWithName": "Good morning, {name}",
+  "@greetingMorningWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "greetingAfternoonWithName": "Good afternoon, {name}",
+  "@greetingAfternoonWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "greetingEveningWithName": "Good evening, {name}",
+  "@greetingEveningWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "greetingNightWithName": "Good night, {name}",
+  "@greetingNightWithName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "familyStatusSectionTitle": "Family Status",
+  "loadingGuardians": "Loading family status...",
+  "failedToLoadGuardians": "Could not load family status",
+  "healthSnapshotEmptyDesc": "Record your blood sugar or blood pressure to track your daily health."
 }
 

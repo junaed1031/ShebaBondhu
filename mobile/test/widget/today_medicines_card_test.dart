@@ -198,6 +198,10 @@ void main() {
       // Check header and summary
       expect(find.text("Today's Medicines"), findsOneWidget);
       expect(find.text('1 of 3 doses taken'), findsOneWidget);
+      final progressBar = tester.widget<LinearProgressIndicator>(
+        find.byKey(const Key('todays_medicines_progress_bar')),
+      );
+      expect(progressBar.value, closeTo(1 / 3, 0.001));
 
       // Check medicine names and status badges
       expect(find.text('Metformin 500mg'), findsNWidgets(2));
@@ -395,6 +399,77 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Dose marked as taken'), findsOneWidget);
+    });
+
+    testWidgets(
+        'renders Bangla taken-late chip without overflow on narrow 360dp screen at 1.3x text scale',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final repo = FakeTodayDosesRepository(
+        responseToReturn: const TodayDosesResponseModel(
+          date: '2026-10-22',
+          doses: [
+            DoseLogModel(
+              id: 'dose_late_bn',
+              medicineId: 'med-001',
+              medicineName: 'মেটফরমিন ৫০০ মিগ্রা',
+              dose: '১টি ট্যাবলেট',
+              scheduledTime: '08:00',
+              status: 'taken',
+              takenLate: true,
+            ),
+            DoseLogModel(
+              id: 'dose_pending_bn',
+              medicineId: 'med-002',
+              medicineName: 'নাপা এক্সট্রা',
+              dose: '১টি ট্যাবলেট',
+              scheduledTime: '14:00',
+              status: 'pending',
+              takenLate: false,
+            ),
+          ],
+          summary: DoseSummaryModel(
+            total: 2,
+            taken: 1,
+            missed: 0,
+            pending: 1,
+            due: 2,
+            adherencePct: 50,
+            adherenceStatus: 'yellow',
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [medicineRepositoryProvider.overrideWithValue(repo)],
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('bn'),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.3),
+              ),
+              child: child!,
+            ),
+            home: const Scaffold(
+              body: SingleChildScrollView(
+                child: TodayMedicinesCard(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('দেরিতে নেওয়া হয়েছে'), findsOneWidget);
+      expect(find.text('খেয়েছি'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 }

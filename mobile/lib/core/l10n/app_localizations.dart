@@ -2791,6 +2791,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter 1–500 kg'**
   String get weightRangeError;
+
+  /// No description provided for @greetingMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get greetingMorning;
+
+  /// No description provided for @greetingAfternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get greetingAfternoon;
+
+  /// No description provided for @greetingEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get greetingEvening;
+
+  /// No description provided for @greetingNight.
+  ///
+  /// In en, this message translates to:
+  /// **'Good night'**
+  String get greetingNight;
+
+  /// No description provided for @greetingMorningWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning, {name}'**
+  String greetingMorningWithName(String name);
+
+  /// No description provided for @greetingAfternoonWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon, {name}'**
+  String greetingAfternoonWithName(String name);
+
+  /// No description provided for @greetingEveningWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening, {name}'**
+  String greetingEveningWithName(String name);
+
+  /// No description provided for @greetingNightWithName.
+  ///
+  /// In en, this message translates to:
+  /// **'Good night, {name}'**
+  String greetingNightWithName(String name);
+
+  /// No description provided for @familyStatusSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family Status'**
+  String get familyStatusSectionTitle;
+
+  /// No description provided for @loadingGuardians.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading family status...'**
+  String get loadingGuardians;
+
+  /// No description provided for @failedToLoadGuardians.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load family status'**
+  String get failedToLoadGuardians;
+
+  /// No description provided for @healthSnapshotEmptyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Record your blood sugar or blood pressure to track your daily health.'**
+  String get healthSnapshotEmptyDesc;
 }
 
 class _AppLocalizationsDelegate
