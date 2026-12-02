@@ -3,12 +3,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/date_utils.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/reminder_scheduler.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 import 'package:sheba_bondhu/features/medicine/widgets/dose_tile.dart';
+import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
+import 'package:sheba_bondhu/shared/widgets/section_header.dart';
+import 'package:sheba_bondhu/shared/widgets/state_views.dart';
+import 'package:sheba_bondhu/shared/widgets/status_chip.dart';
 
 enum TimeOfDayGroup { morning, afternoon, evening, night }
 
@@ -75,41 +81,64 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
     }
   }
 
+  void _openAddMedicine(BuildContext context) {
+    try {
+      context.push('/medicine/add');
+    } catch (_) {}
+  }
+
+  void _openAdherence(BuildContext context) {
+    try {
+      context.push('/medicines/adherence');
+    } catch (_) {}
+  }
+
   Future<void> _confirmDeactivation(
     BuildContext context,
     MedicineModel medicine,
   ) async {
-    final l10n = AppLocalizations.of(context);
+    final l10n =
+        AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('bn'));
+    final theme = Theme.of(context);
+    final appColors = AppColors.of(context);
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text(
-            l10n?.deactivateMedicineTitle ?? 'Deactivate Medicine',
-            style: const TextStyle(fontWeight: FontWeight.bold),
+          icon: Container(
+            width: AppSpacing.xxl + AppSpacing.xl,
+            height: AppSpacing.xxl + AppSpacing.xl,
+            decoration: BoxDecoration(
+              color: appColors.dangerContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.delete_outline_rounded,
+              color: appColors.danger,
+              size: 28,
+            ),
           ),
+          title: Text(l10n.deactivateMedicineTitle),
           content: Text(
-            l10n?.deactivateMedicineConfirm(medicine.name) ??
-                'Are you sure you want to deactivate ${medicine.name}? Future reminders will be stopped.',
-            style: const TextStyle(fontSize: 16),
+            l10n.deactivateMedicineConfirm(medicine.name),
+            textAlign: TextAlign.center,
           ),
           actions: [
             TextButton(
               key: const Key('deactivate_cancel_button'),
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(l10n?.cancel ?? 'Cancel'),
+              child: Text(l10n.cancel),
             ),
             FilledButton(
               key: const Key('deactivate_confirm_button'),
               style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Theme.of(context).colorScheme.onError,
+                minimumSize: const Size(0, 48),
+                backgroundColor: appColors.danger,
+                foregroundColor: appColors.onDanger,
               ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(
-                l10n?.deactivateMedicine ?? 'Deactivate',
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
+              child: Text(l10n.deactivateMedicine),
             ),
           ],
         );
@@ -124,11 +153,7 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                l10n?.medicineDeactivated ??
-                    'Medicine deactivated successfully',
-              ),
-              behavior: SnackBarBehavior.floating,
+              content: Text(l10n.medicineDeactivated),
             ),
           );
         }
@@ -137,10 +162,12 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '${l10n?.deactivateFailed ?? "Failed to deactivate medicine"}: $e',
+                '${l10n.deactivateFailed}: $e',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: appColors.onDanger,
+                ),
               ),
-              backgroundColor: Theme.of(context).colorScheme.error,
-              behavior: SnackBarBehavior.floating,
+              backgroundColor: appColors.danger,
             ),
           );
         }
@@ -148,16 +175,27 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
     }
   }
 
-  Widget _buildExactAlarmWarning(BuildContext context, ThemeData theme) {
+  Widget _buildExactAlarmWarning(
+    BuildContext context,
+    AppLocalizations l10n,
+    ThemeData theme,
+  ) {
+    final appColors = AppColors.of(context);
+
     return Container(
       key: const Key('exact_alarm_warning_banner'),
-      margin: const EdgeInsets.only(left: 20, right: 20, top: 16, bottom: 8),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.sm,
+      ),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(14),
+        color: appColors.warningContainer,
+        borderRadius: AppRadius.cardBorder,
         border: Border.all(
-          color: theme.colorScheme.error.withValues(alpha: 0.4),
+          color: appColors.warning.withValues(alpha: 0.45),
         ),
       ),
       child: Row(
@@ -165,33 +203,32 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
         children: [
           Icon(
             Icons.alarm_off_rounded,
-            color: theme.colorScheme.error,
-            size: 26,
+            color: appColors.onWarningContainer,
+            size: 24,
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Exact Alarms Disabled',
+                  l10n.exactAlarmsDisabledTitle,
                   style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.error,
+                    color: appColors.onWarningContainer,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Reminders may be delayed by system battery saving. Enable exact alarms in Settings for precise reminder times.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                  l10n.exactAlarmsDisabledDesc,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: appColors.onWarningContainer,
                   ),
                 ),
-                const SizedBox(height: 8),
-                FilledButton.tonal(
+                const SizedBox(height: AppSpacing.sm),
+                FilledButton.tonalIcon(
                   key: const Key('open_exact_alarm_settings_button'),
                   style: FilledButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(0, 48),
                   ),
                   onPressed: () async {
                     await ref
@@ -199,10 +236,93 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                         .openExactAlarmSettings();
                     await _checkExactAlarmPermission();
                   },
-                  child: const Text('Open Settings'),
+                  icon: const Icon(Icons.settings_outlined, size: 18),
+                  label: Text(l10n.openSettings),
                 ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAdherenceLinkCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    ThemeData theme,
+  ) {
+    final colorScheme = theme.colorScheme;
+    final locale = l10n.localeName;
+    final adherenceAsync = ref.watch(weeklyAdherenceProvider);
+    final avgPct = adherenceAsync.value?.averagePct;
+
+    StatusChip? pctChip;
+    if (avgPct != null) {
+      final StatusChipVariant variant;
+      if (avgPct >= 80) {
+        variant = StatusChipVariant.success;
+      } else if (avgPct >= 50) {
+        variant = StatusChipVariant.warning;
+      } else {
+        variant = StatusChipVariant.danger;
+      }
+      pctChip = StatusChip(
+        label: localizeDigits('${avgPct.round()}%', locale),
+        variant: variant,
+      );
+    }
+
+    final subtitle = avgPct != null
+        ? l10n.weeklyAdherenceAverage(
+            localizeDigits(avgPct.toStringAsFixed(0), locale),
+          )
+        : l10n.viewWeeklyAdherenceSub;
+
+    return AppCard(
+      key: const Key('adherence_summary_link_card'),
+      onTap: () => _openAdherence(context),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer.withValues(alpha: 0.65),
+              borderRadius: AppRadius.buttonBorder,
+            ),
+            child: Icon(
+              Icons.insights_rounded,
+              color: colorScheme.primary,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.weeklyAdherenceTitle,
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (pctChip != null) ...[
+            const SizedBox(width: AppSpacing.sm),
+            pctChip,
+          ],
+          const SizedBox(width: AppSpacing.xs),
+          Icon(
+            Icons.chevron_right_rounded,
+            color: colorScheme.onSurfaceVariant,
           ),
         ],
       ),
@@ -215,54 +335,55 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
     required IconData icon,
     required Color color,
     required List<DoseLogModel> doses,
+    required String locale,
   }) {
     if (doses.isEmpty) return const SizedBox.shrink();
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16.0),
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(6),
+                padding: const EdgeInsets.all(AppSpacing.xs),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: AppRadius.chipBorder,
                 ),
-                child: Icon(icon, size: 20, color: color),
+                child: Icon(icon, size: 18, color: color),
               ),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                  color: theme.colorScheme.onSurface,
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleSmall,
                 ),
               ),
-              const SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: AppSpacing.xs,
+                ),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer.withValues(
-                    alpha: 0.6,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
+                  color: colorScheme.secondaryContainer.withValues(alpha: 0.65),
+                  borderRadius: AppRadius.chipBorder,
                 ),
                 child: Text(
-                  '${doses.length}',
+                  localizeDigits('${doses.length}', locale),
                   style: theme.textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.onSecondaryContainer,
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.onSecondaryContainer,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.sm),
           ...doses.map((dose) => DoseTile(dose: dose)),
         ],
       ),
@@ -271,70 +392,32 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
 
   Widget _buildTodayDosesSection(
     BuildContext context,
-    AppLocalizations? l10n,
+    AppLocalizations l10n,
     ThemeData theme,
   ) {
+    final colorScheme = theme.colorScheme;
+    final appColors = AppColors.of(context);
+    final locale = l10n.localeName;
     final todayDosesAsync = ref.watch(todayDosesProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(
-              Icons.calendar_today_rounded,
-              size: 22,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                l10n?.todayScheduleTitle ?? "Today's Schedule",
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 20,
-                ),
-              ),
-            ),
-          ],
+        SectionHeader(
+          title: l10n.todayScheduleTitle,
+          icon: Icons.calendar_today_rounded,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpacing.md),
         todayDosesAsync.when(
-          loading: () => Container(
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            alignment: Alignment.center,
-            child: const SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
+          loading: () => LoadingView(
+            message: l10n.todaysMedicinesLoading,
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
           ),
-          error: (err, stack) => Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.errorContainer.withValues(alpha: 0.3),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.error_outline_rounded,
-                  color: theme.colorScheme.error,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    l10n?.todaysMedicinesError ??
-                        "Could not load today's medicines",
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () =>
-                      ref.read(todayDosesProvider.notifier).refresh(),
-                  child: Text(l10n?.retry ?? 'Retry'),
-                ),
-              ],
+          error: (err, stack) => AppCard(
+            child: ErrorStateView(
+              message: l10n.todaysMedicinesError,
+              onRetry: () => ref.read(todayDosesProvider.notifier).refresh(),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             ),
           ),
           data: (todayDoses) {
@@ -342,7 +425,6 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               return const SizedBox.shrink();
             }
 
-            // Sort doses in chronological time order
             final sortedDoses = List<DoseLogModel>.from(todayDoses.doses)
               ..sort((a, b) => a.scheduledTime.compareTo(b.scheduledTime));
 
@@ -380,31 +462,35 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               children: [
                 _buildTimeGroupSection(
                   context: context,
-                  title: l10n?.timeGroupMorning ?? 'Morning',
+                  title: l10n.timeGroupMorning,
                   icon: Icons.wb_sunny_outlined,
-                  color: Colors.amber.shade700,
+                  color: appColors.warning,
                   doses: morningDoses,
+                  locale: locale,
                 ),
                 _buildTimeGroupSection(
                   context: context,
-                  title: l10n?.timeGroupAfternoon ?? 'Afternoon',
+                  title: l10n.timeGroupAfternoon,
                   icon: Icons.wb_sunny_rounded,
-                  color: Colors.orange.shade700,
+                  color: colorScheme.primary,
                   doses: afternoonDoses,
+                  locale: locale,
                 ),
                 _buildTimeGroupSection(
                   context: context,
-                  title: l10n?.timeGroupEvening ?? 'Evening',
+                  title: l10n.timeGroupEvening,
                   icon: Icons.nights_stay_outlined,
-                  color: Colors.indigo.shade600,
+                  color: appColors.info,
                   doses: eveningDoses,
+                  locale: locale,
                 ),
                 _buildTimeGroupSection(
                   context: context,
-                  title: l10n?.timeGroupNight ?? 'Night',
+                  title: l10n.timeGroupNight,
                   icon: Icons.bedtime_rounded,
-                  color: Colors.deepPurple.shade600,
+                  color: colorScheme.tertiary,
                   doses: nightDoses,
+                  locale: locale,
                 ),
               ],
             );
@@ -417,44 +503,34 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
   Widget _buildMedicineCard(
     BuildContext context,
     MedicineModel med,
-    AppLocalizations? l10n,
+    AppLocalizations l10n,
     ThemeData theme,
   ) {
-    String frequencyDisplay;
+    final colorScheme = theme.colorScheme;
+    final appColors = AppColors.of(context);
+    final locale = l10n.localeName;
+
+    final String frequencyDisplay;
     switch (med.frequency.toLowerCase()) {
       case 'once':
-        frequencyDisplay = l10n?.freqOnce ?? 'Once daily';
+        frequencyDisplay = l10n.freqOnce;
         break;
       case 'twice':
-        frequencyDisplay = l10n?.freqTwice ?? 'Twice daily';
+        frequencyDisplay = l10n.freqTwice;
         break;
       case 'thrice':
-        frequencyDisplay = l10n?.freqThrice ?? 'Three times daily';
+        frequencyDisplay = l10n.freqThrice;
         break;
       case 'custom':
       default:
-        frequencyDisplay = l10n?.freqCustom ?? med.frequency;
+        frequencyDisplay = l10n.freqCustom;
         break;
     }
 
-    return Container(
+    return AppCard(
       key: Key('medicine_card_${med.id}'),
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(18),
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      backgroundColor: med.isActive ? null : colorScheme.surfaceContainerLow,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -462,38 +538,39 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                padding: const EdgeInsets.all(10),
+                padding: const EdgeInsets.all(AppSpacing.sm),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer.withValues(
-                    alpha: 0.4,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
+                  color: (med.isActive
+                          ? colorScheme.primaryContainer
+                          : colorScheme.surfaceContainerHighest)
+                      .withValues(alpha: 0.65),
+                  borderRadius: AppRadius.buttonBorder,
                 ),
                 child: Icon(
                   Icons.medication_outlined,
-                  color: theme.colorScheme.primary,
-                  size: 28,
+                  color: med.isActive
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
+                  size: 24,
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       med.name,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 20,
-                      ),
+                      style: theme.textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: AppSpacing.xs),
                     Text(
                       med.dose,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 16,
+                        color: med.isActive
+                            ? colorScheme.primary
+                            : colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -501,7 +578,8 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               ),
               IconButton(
                 key: Key('edit_medicine_button_${med.id}'),
-                tooltip: l10n?.editMedicine ?? 'Edit',
+                tooltip: l10n.editMedicine,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 icon: const Icon(Icons.edit_outlined),
                 onPressed: () {
                   try {
@@ -511,128 +589,148 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               ),
               IconButton(
                 key: Key('deactivate_medicine_button_${med.id}'),
-                tooltip: l10n?.deactivateMedicine ?? 'Deactivate',
+                tooltip: l10n.deactivateMedicine,
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                 icon: Icon(
                   Icons.delete_outline_rounded,
-                  color: theme.colorScheme.error,
+                  color: appColors.danger,
                 ),
                 onPressed: () => _confirmDeactivation(context, med),
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          const Divider(height: 1),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
+          const Divider(),
+          const SizedBox(height: AppSpacing.md),
           Row(
             children: [
               Icon(
                 Icons.repeat_rounded,
                 size: 18,
-                color: theme.colorScheme.onSurfaceVariant,
+                color: colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(width: 6),
-              Text(
-                frequencyDisplay,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  frequencyDisplay,
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                fit: FlexFit.loose,
+                child: StatusChip(
+                  label: med.isActive
+                      ? l10n.medicineActive
+                      : l10n.medicineInactive,
+                  variant: med.isActive
+                      ? StatusChipVariant.success
+                      : StatusChipVariant.neutral,
+                  icon: med.isActive
+                      ? Icons.check_circle_outline_rounded
+                      : Icons.pause_circle_outline_rounded,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: med.times.map((timeStr) {
-              final formatted = formatTimeStringToDisplay(context, timeStr);
-              return Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.secondaryContainer.withValues(
-                    alpha: 0.5,
+          if (med.times.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: med.times.map((timeStr) {
+                final formatted = localizeDigits(
+                  formatTimeStringToDisplay(context, timeStr),
+                  locale,
+                );
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xs,
                   ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.alarm,
-                      size: 14,
-                      color: theme.colorScheme.onSecondaryContainer,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      formatted,
-                      style: TextStyle(
-                        color: theme.colorScheme.onSecondaryContainer,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
+                  decoration: BoxDecoration(
+                    color: colorScheme.secondaryContainer.withValues(alpha: 0.55),
+                    borderRadius: AppRadius.chipBorder,
+                    border: Border.all(color: colorScheme.outlineVariant),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.alarm_rounded,
+                        size: 14,
+                        color: colorScheme.onSecondaryContainer,
                       ),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
-          ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        formatted,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colorScheme.onSecondaryContainer,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
           if (med.instructions != null && med.instructions!.isNotEmpty) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.sm),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
                   Icons.info_outline_rounded,
                   size: 18,
-                  color: theme.colorScheme.tertiary,
+                  color: colorScheme.tertiary,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     med.instructions!,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
               ],
             ),
           ],
-          const SizedBox(height: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.calendar_today_rounded,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
+                    size: 15,
+                    color: colorScheme.onSurfaceVariant,
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${l10n?.startDateLabel ?? "Start Date"}: ${med.startDate}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    child: Text(
+                      '${l10n.startDateLabel}: ${localizeDigits(med.startDate, locale)}',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w400,
+                      ),
                     ),
                   ),
                 ],
               ),
-
-              if (med.endDate != null) ...[
-                const SizedBox(height: 4),
-                Padding(
-                  padding: const EdgeInsets.only(left: 22),
-                  child: Text(
-                    '${l10n?.endDateLabel ?? "End"}: ${med.endDate}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+              if (med.endDate != null && med.endDate!.isNotEmpty)
+                Text(
+                  '${l10n.endDateShortLabel}: ${localizeDigits(med.endDate!, locale)}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
-              ],
             ],
           ),
         ],
@@ -642,8 +740,8 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final resolvedL10n = l10n ?? lookupAppLocalizations(const Locale('bn'));
+    final l10n =
+        AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('bn'));
     final theme = Theme.of(context);
     final medicinesAsync = ref.watch(medicineListProvider);
     final todayDosesAsync = ref.watch(todayDosesProvider);
@@ -651,33 +749,28 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
 
     return Scaffold(
       appBar: AppTopBar(
-        title: resolvedL10n.medicinesTitle,
+        title: l10n.medicinesTitle,
         actions: [
           IconButton(
             key: const Key('view_adherence_button'),
-            tooltip: resolvedL10n.weeklyAdherenceTitle,
+            tooltip: l10n.weeklyAdherenceTitle,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             icon: const Icon(Icons.bar_chart_rounded),
-            onPressed: () {
-              try {
-                context.push('/medicines/adherence');
-              } catch (_) {}
-            },
+            onPressed: () => _openAdherence(context),
           ),
           if (kDebugMode)
             IconButton(
               key: const Key('test_reminder_button'),
-              tooltip: 'Test reminder (10s)',
+              tooltip: l10n.testReminderTooltip,
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
               icon: const Icon(Icons.notification_add_outlined),
               onPressed: () async {
                 final scheduler = ref.read(reminderSchedulerProvider);
                 await scheduler.scheduleTestReminder();
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Test reminder scheduled for 10 seconds from now',
-                      ),
-                      behavior: SnackBarBehavior.floating,
+                    SnackBar(
+                      content: Text(l10n.testReminderScheduled),
                     ),
                   );
                 }
@@ -687,16 +780,9 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('add_medicine_fab'),
-        onPressed: () {
-          try {
-            context.push('/medicine/add');
-          } catch (_) {}
-        },
+        onPressed: () => _openAddMedicine(context),
         icon: const Icon(Icons.add_rounded),
-        label: Text(
-          l10n?.addMedicine ?? 'Add Medicine',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+        label: Text(l10n.addMedicine),
       ),
       body: SafeArea(
         child: Column(
@@ -704,124 +790,35 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
             if (!_canExactAlarms &&
                 !kIsWeb &&
                 defaultTargetPlatform == TargetPlatform.android)
-              _buildExactAlarmWarning(context, theme),
+              _buildExactAlarmWarning(context, l10n, theme),
             Expanded(
               child: medicinesAsync.when(
-                loading: () => Center(
+                loading: () => LoadingView(
                   key: const Key('medicine_list_loading'),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const CircularProgressIndicator(),
-                      const SizedBox(height: 16),
-                      Text(
-                        l10n?.loadingMedicines ?? 'Loading medicines...',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
+                  message: l10n.loadingMedicines,
                 ),
-                error: (err, stack) => Center(
+                error: (err, stack) => ErrorStateView(
                   key: const Key('medicine_list_error'),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.error_outline_rounded,
-                          size: 48,
-                          color: theme.colorScheme.error,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          l10n?.failedToLoadMedicines ??
-                              'Failed to load medicines',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: theme.colorScheme.error,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          err.toString(),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 20),
-                        FilledButton.tonalIcon(
-                          key: const Key('medicine_list_retry_button'),
-                          onPressed: () =>
-                              ref.read(medicineListProvider.notifier).refresh(),
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: Text(l10n?.retry ?? 'Retry'),
-                        ),
-                      ],
-                    ),
-                  ),
+                  message: l10n.failedToLoadMedicines,
+                  retryButtonKey: const Key('medicine_list_retry_button'),
+                  onRetry: () =>
+                      ref.read(medicineListProvider.notifier).refresh(),
                 ),
                 data: (medicines) {
                   if (medicines.isEmpty) {
                     return Center(
                       key: const Key('medicine_list_empty'),
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(32.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(24),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.primaryContainer
-                                    .withValues(alpha: 0.35),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.medication_liquid_outlined,
-                                size: 64,
-                                color: theme.colorScheme.primary,
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                            Text(
-                              l10n?.noMedicinesTitle ??
-                                  'No medicines added yet',
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              l10n?.noMedicinesDesc ?? 'Add your medicines to get timely reminders and track your doses.',
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 24),
-                            FilledButton.icon(
-                              key: const Key('empty_add_medicine_button'),
-                              onPressed: () {
-                                try {
-                                  context.push('/medicine/add');
-                                } catch (_) {}
-                              },
-                              icon: const Icon(Icons.add_rounded),
-                              label: Text(l10n?.addMedicine ?? 'Add Medicine'),
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 24,
-                                  vertical: 14,
-                                ),
-                              ),
-                            ),
-                          ],
+                        padding: const EdgeInsets.only(bottom: AppSpacing.xxl * 2),
+                        child: EmptyStateView(
+                          icon: Icons.medication_liquid_outlined,
+                          title: l10n.noMedicinesTitle,
+                          message: l10n.noMedicinesDesc,
+                          actionLabel: l10n.addMedicine,
+                          actionIcon: Icons.add_rounded,
+                          actionButtonKey:
+                              const Key('empty_add_medicine_button'),
+                          onAction: () => _openAddMedicine(context),
                         ),
                       ),
                     );
@@ -837,41 +834,26 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                     },
                     child: ListView(
                       key: const Key('medicine_list_view'),
-                      padding: const EdgeInsets.only(
-                        left: 20,
-                        right: 20,
-                        top: 20,
-                        bottom: 88, // Space for FAB
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                        AppSpacing.xxl * 3,
                       ),
                       children: [
+                        _buildAdherenceLinkCard(context, l10n, theme),
+                        const SizedBox(height: AppSpacing.xl),
                         if (hasTodayDoses) ...[
                           _buildTodayDosesSection(context, l10n, theme),
-                          const SizedBox(height: 20),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.medication_rounded,
-                                size: 22,
-                                color: theme.colorScheme.primary,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  l10n?.allMedicinesSectionTitle ??
-                                      'My Medicine List',
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 20,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: AppSpacing.lg),
                         ],
+                        SectionHeader(
+                          title: l10n.allMedicinesSectionTitle,
+                          icon: Icons.medication_outlined,
+                        ),
+                        const SizedBox(height: AppSpacing.md),
                         ...medicines.map(
-                          (med) =>
-                              _buildMedicineCard(context, med, l10n, theme),
+                          (med) => _buildMedicineCard(context, med, l10n, theme),
                         ),
                       ],
                     ),

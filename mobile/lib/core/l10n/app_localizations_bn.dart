@@ -1507,4 +1507,91 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get healthSnapshotEmptyDesc =>
       'প্রতিদিনের স্বাস্থ্য ট্র্যাক করতে আপনার সুগার বা রক্তচাপের রিডিং যোগ করুন।';
+
+  @override
+  String get openSettings => 'সেটিংস খুলুন';
+
+  @override
+  String get medicineActive => 'চলমান';
+
+  @override
+  String get medicineInactive => 'বন্ধ';
+
+  @override
+  String get endDateShortLabel => 'শেষের তারিখ';
+
+  @override
+  String get exactAlarmsDisabledTitle => 'নির্দিষ্ট সময়ের অ্যালার্ম বন্ধ আছে';
+
+  @override
+  String get exactAlarmsDisabledDesc =>
+      'ব্যাটারি সেভিংয়ের কারণে রিমাইন্ডার দেরিতে আসতে পারে। সঠিক সময়ে রিমাইন্ডার পেতে সেটিংস থেকে অনুমতি দিন।';
+
+  @override
+  String get testReminderTooltip => 'টেস্ট রিমাইন্ডার (১০ সেকেন্ড)';
+
+  @override
+  String get testReminderScheduled =>
+      '১০ সেকেন্ড পর একটি টেস্ট রিমাইন্ডার নির্ধারণ করা হয়েছে';
+
+  @override
+  String get viewWeeklyAdherenceSub =>
+      'গত ৭ দিনের ওষুধ খাওয়ার হিসাব ও অগ্রগতি দেখুন';
+
+  @override
+  String get medicineBasicInfoSection => 'ওষুধের বিবরণ';
+
+  @override
+  String get medicineScheduleSection => 'সময়সূচি ও রিমাইন্ডার';
+
+  @override
+  String get medicineInstructionsDurationSection => 'নির্দেশনা ও মেয়াদ';
+
+  @override
+  String get adherenceLast7DaysSub =>
+      'গত ৭ দিনের নির্ধারিত ডোজের ওপর ভিত্তি করে';
+
+  @override
+  String adherenceDaysTracked(String count) {
+    return '$count দিনের হিসাব';
+  }
+
+  @override
+  String get adherenceLegendGood => 'নিয়মিত (৮০%+)';
+
+  @override
+  String get adherenceLegendModerate => 'মাঝারি (৫০–৭৯%)';
+
+  @override
+  String get adherenceLegendPoor => 'মনোযোগ প্রয়োজন (<৫০%)';
+
+  @override
+  String get adherenceStatusGood => 'নিয়মিত';
+
+  @override
+  String get adherenceStatusModerate => 'মাঝারি';
+
+  @override
+  String get adherenceStatusPoor => 'মনোযোগ প্রয়োজন';
+
+  @override
+  String get weekdayMonShort => 'সোম';
+
+  @override
+  String get weekdayTueShort => 'মঙ্গল';
+
+  @override
+  String get weekdayWedShort => 'বুধ';
+
+  @override
+  String get weekdayThuShort => 'বৃহঃ';
+
+  @override
+  String get weekdayFriShort => 'শুক্র';
+
+  @override
+  String get weekdaySatShort => 'শনি';
+
+  @override
+  String get weekdaySunShort => 'রবি';
 }
