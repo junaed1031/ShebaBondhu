@@ -1675,4 +1675,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get inviteStep3 =>
       'Approve their connection request when it appears in your Family tab.';
+
+  @override
+  String get connectWithCode => 'Connect with code';
+
+  @override
+  String get relativeTimeJustNow => 'Just now';
+
+  @override
+  String relativeTimeMinutesAgo(String count) {
+    return '$count min ago';
+  }
+
+  @override
+  String relativeTimeHoursAgo(String count) {
+    return '$count hr ago';
+  }
+
+  @override
+  String get noAlertsSubtitle =>
+      'Missed dose alerts and urgent health updates will appear here.';
 }

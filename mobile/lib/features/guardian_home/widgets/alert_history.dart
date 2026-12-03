@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/date_utils.dart';
 import 'package:sheba_bondhu/features/chat/widgets/emergency_card.dart';
 import 'package:sheba_bondhu/features/guardian_home/data/guardian_dashboard_models.dart';
 import 'package:sheba_bondhu/features/guardian_home/providers/guardian_dashboard_provider.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
+import 'package:sheba_bondhu/shared/widgets/section_header.dart';
+import 'package:sheba_bondhu/shared/widgets/state_views.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Displays paginated alert history for a connected patient, including
@@ -27,200 +31,129 @@ class AlertHistorySection extends ConsumerWidget {
     final locale = l10n?.localeName ?? 'bn';
     final alertsAsync = ref.watch(guardianPatientAlertsProvider(patientId));
 
-    return Container(
+    return Column(
       key: const Key('guardian_alert_history_section'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: l10n?.alertHistoryTitle ?? 'Alert History',
+          icon: Icons.notifications_active_outlined,
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.notifications_active_outlined,
-                  color: theme.colorScheme.primary,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  l10n?.alertHistoryTitle ?? 'Alert History',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 19,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          alertsAsync.when(
-            loading: () => Container(
+        const SizedBox(height: AppSpacing.sm),
+        alertsAsync.when(
+          loading: () => AppCard(
+            child: LoadingView(
               key: const Key('guardian_alerts_loading'),
-              padding: const EdgeInsets.symmetric(vertical: 28),
-              alignment: Alignment.center,
-              child: Column(
-                children: [
-                  const CircularProgressIndicator(strokeWidth: 2.5),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n?.loadingAlerts ?? 'Loading alerts...',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+              message: l10n?.loadingAlerts ?? 'Loading alerts...',
             ),
-            error: (err, _) {
-              if (isForbiddenError(err)) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              return Container(
+          ),
+          error: (err, _) {
+            if (isForbiddenError(err)) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            return AppCard(
+              child: ErrorStateView(
                 key: const Key('guardian_alerts_error'),
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                alignment: Alignment.center,
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      color: theme.colorScheme.error,
-                      size: 32,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n?.failedToLoadAlerts ??
-                          'Could not load alert history',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.error,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      key: const Key('guardian_alerts_retry_button'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size(120, 48),
-                      ),
-                      onPressed: () => ref
-                          .read(
-                              guardianPatientAlertsProvider(patientId).notifier)
-                          .refresh(),
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: Text(l10n?.retry ?? 'Retry'),
-                    ),
-                  ],
+                message:
+                    l10n?.failedToLoadAlerts ?? 'Could not load alert history',
+                retryLabel: l10n?.retry ?? 'Retry',
+                retryButtonKey: const Key('guardian_alerts_retry_button'),
+                onRetry: () => ref
+                    .read(guardianPatientAlertsProvider(patientId).notifier)
+                    .refresh(),
+              ),
+            );
+          },
+          data: (state) {
+            if (state.alerts.isEmpty) {
+              return AppCard(
+                child: EmptyStateView(
+                  key: const Key('guardian_alerts_empty'),
+                  icon: Icons.notifications_none_rounded,
+                  title: l10n?.noAlertsYet ?? 'No alerts recorded yet',
+                  message: l10n?.noAlertsSubtitle ??
+                      'Missed dose alerts and urgent health updates will appear here.',
                 ),
               );
-            },
-            data: (state) {
-              if (state.alerts.isEmpty) {
-                return Container(
-                  key: const Key('guardian_alerts_empty'),
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  alignment: Alignment.center,
-                  child: Text(
-                    l10n?.noAlertsYet ?? 'No alerts recorded yet',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontSize: 16,
+            }
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (int i = 0; i < state.alerts.length; i++)
+                        _AlertTimelineItem(
+                          alert: state.alerts[i],
+                          isLast: i == state.alerts.length - 1,
+                          locale: locale,
+                          l10n: l10n,
+                          urlLauncher: urlLauncher,
+                        ),
+                    ],
+                  ),
+                ),
+                if (state.loadMoreError != null &&
+                    !isForbiddenError(state.loadMoreError)) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    l10n?.failedToLoadAlerts ?? 'Could not load alert history',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.error,
                     ),
                     textAlign: TextAlign.center,
                   ),
-                );
-              }
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final alert in state.alerts)
-                    _AlertItemCard(
-                      alert: alert,
-                      locale: locale,
-                      l10n: l10n,
-                      urlLauncher: urlLauncher,
-                    ),
-                  if (state.loadMoreError != null &&
-                      !isForbiddenError(state.loadMoreError)) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      l10n?.failedToLoadAlerts ??
-                          'Could not load alert history',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.error,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                  if (state.hasMore) ...[
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: OutlinedButton.icon(
-                        key: const Key('alerts_load_more_button'),
-                        onPressed: state.isLoadingMore
-                            ? null
-                            : () => ref
-                                .read(guardianPatientAlertsProvider(patientId)
-                                    .notifier)
-                                .loadMore(),
-                        icon: state.isLoadingMore
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.expand_more_rounded),
-                        label: Text(
-                          l10n?.loadMoreAlerts ?? 'Load more',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
-              );
-            },
-          ),
-        ],
-      ),
+                if (state.hasMore) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 48,
+                    child: OutlinedButton.icon(
+                      key: const Key('alerts_load_more_button'),
+                      onPressed: state.isLoadingMore
+                          ? null
+                          : () => ref
+                              .read(guardianPatientAlertsProvider(patientId)
+                                  .notifier)
+                              .loadMore(),
+                      icon: state.isLoadingMore
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Icon(Icons.expand_more_rounded),
+                      label: Text(l10n?.loadMoreAlerts ?? 'Load more'),
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }
 
-class _AlertItemCard extends StatelessWidget {
+class _AlertTimelineItem extends StatelessWidget {
   final GuardianAlertItemModel alert;
+  final bool isLast;
   final String locale;
   final AppLocalizations? l10n;
   final EmergencyUrlLauncher? urlLauncher;
 
-  const _AlertItemCard({
+  const _AlertTimelineItem({
     required this.alert,
+    required this.isLast,
     required this.locale,
     required this.l10n,
     this.urlLauncher,
@@ -255,7 +188,6 @@ class _AlertItemCard extends StatelessWidget {
         SnackBar(
           content: Text(
             l10n?.mapsLaunchFailed ?? 'Could not open Maps on this device.',
-            style: const TextStyle(fontSize: 15),
           ),
           backgroundColor: errorColor,
           behavior: SnackBarBehavior.floating,
@@ -264,10 +196,47 @@ class _AlertItemCard extends StatelessWidget {
     }
   }
 
+  String _formatRelativeAlertTime(
+    String raw,
+    AppLocalizations? l10n,
+    String locale,
+  ) {
+    final parsed = DateTime.tryParse(raw)?.toLocal();
+    if (parsed == null) {
+      return formatReadingDateTime(raw, locale: locale);
+    }
+    final diff = DateTime.now().difference(parsed);
+    if (diff.isNegative) {
+      return formatReadingDateTime(raw, locale: locale);
+    }
+    if (diff.inMinutes < 1) {
+      return l10n?.relativeTimeJustNow ?? 'Just now';
+    }
+    if (diff.inMinutes < 60) {
+      final count = localizeDigits('${diff.inMinutes}', locale);
+      return l10n?.relativeTimeMinutesAgo(count) ?? '${diff.inMinutes} min ago';
+    }
+    if (diff.inHours < 24) {
+      final count = localizeDigits('${diff.inHours}', locale);
+      return l10n?.relativeTimeHoursAgo(count) ?? '${diff.inHours} hr ago';
+    }
+    if (diff.inDays == 1) {
+      return l10n?.relativeDateYesterday ?? 'Yesterday';
+    }
+    if (diff.inDays < 7) {
+      final count = localizeDigits('${diff.inDays}', locale);
+      return l10n?.relativeDateDaysAgo(count) ?? '${diff.inDays} days ago';
+    }
+    return formatReadingDateTime(raw, locale: locale);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final timeStr = formatReadingDateTime(alert.createdAt, locale: locale);
+    final colorScheme = theme.colorScheme;
+    final appColors = context.appColors;
+    final timeStr = _formatRelativeAlertTime(alert.createdAt, l10n, locale);
+
     final isMissed = alert.type == 'missed_dose';
     final isLate = alert.type == 'dose_taken_late';
     final isEmergency = alert.type == 'emergency';
@@ -275,21 +244,28 @@ class _AlertItemCard extends StatelessWidget {
 
     final IconData icon;
     final Color iconColor;
+    final Color badgeBgColor;
+
     if (isEmergency) {
       icon = Icons.emergency_rounded;
-      iconColor = Colors.red.shade700;
-    } else if (isYellowTriage) {
-      icon = Icons.medical_information_outlined;
-      iconColor = theme.colorScheme.primary;
+      iconColor = appColors.danger;
+      badgeBgColor = appColors.dangerContainer;
     } else if (isMissed) {
       icon = Icons.medication_liquid_rounded;
-      iconColor = Colors.red.shade700;
+      iconColor = appColors.danger;
+      badgeBgColor = appColors.dangerContainer;
+    } else if (isYellowTriage) {
+      icon = Icons.medical_information_outlined;
+      iconColor = appColors.warning;
+      badgeBgColor = appColors.warningContainer;
     } else if (isLate) {
-      icon = Icons.check_circle_outline_rounded;
-      iconColor = Colors.amber.shade800;
+      icon = Icons.schedule_rounded;
+      iconColor = appColors.warning;
+      badgeBgColor = appColors.warningContainer;
     } else {
       icon = Icons.notifications_outlined;
-      iconColor = theme.colorScheme.primary;
+      iconColor = appColors.info;
+      badgeBgColor = appColors.infoContainer;
     }
 
     final missedDoses = alert.missedDoses;
@@ -300,112 +276,126 @@ class _AlertItemCard extends StatelessWidget {
       mmHgLabel: l10n?.unitMmHg,
     );
 
-    return Container(
+    return KeyedSubtree(
       key: Key('guardian_alert_item_${alert.id}'),
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: iconColor, size: 24),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Column(
               children: [
-                Text(
-                  alert.text,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: badgeBgColor,
+                    shape: BoxShape.circle,
                   ),
+                  alignment: Alignment.center,
+                  child: Icon(icon, color: iconColor, size: 20),
                 ),
-                if (timeStr.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    timeStr,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-                if (formattedReading != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n?.alertLatestReadingLabel(formattedReading) ??
-                        'Latest reading: $formattedReading',
-                    key: Key('guardian_alert_reading_${alert.id}'),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                ],
-                if (location != null) ...[
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 48,
-                    child: OutlinedButton.icon(
-                      key: Key('guardian_alert_open_maps_${alert.id}'),
-                      onPressed: () => _openLocationInMaps(context, location),
-                      icon: const Icon(Icons.map_outlined, size: 20),
-                      label: Text(
-                        l10n?.openLocationInMaps ?? 'Open location in Maps',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.xs,
                       ),
+                      color: colorScheme.outlineVariant,
                     ),
                   ),
-                ],
-                if (missedDoses != null && missedDoses.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n?.missedDoseDetailsLabel ?? 'Missed doses:',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  for (final dose in missedDoses)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 2),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.circle,
-                            size: 6,
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              '${dose.medicineName} (${localizeDigits(formatTimeStringToDisplay(context, dose.scheduledTime), locale)})',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontSize: 14,
-                                color: theme.colorScheme.onSurface,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
               ],
             ),
-          ),
-        ],
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: isLast ? 0 : AppSpacing.lg,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      alert.text,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (timeStr.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        timeStr,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    if (formattedReading != null) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        l10n?.alertLatestReadingLabel(formattedReading) ??
+                            'Latest reading: $formattedReading',
+                        key: Key('guardian_alert_reading_${alert.id}'),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                    if (location != null) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      SizedBox(
+                        height: 48,
+                        child: OutlinedButton.icon(
+                          key: Key('guardian_alert_open_maps_${alert.id}'),
+                          onPressed: () =>
+                              _openLocationInMaps(context, location),
+                          icon: const Icon(Icons.map_outlined, size: 20),
+                          label: Text(
+                            l10n?.openLocationInMaps ??
+                                'Open location in Maps',
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (missedDoses != null && missedDoses.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        l10n?.missedDoseDetailsLabel ?? 'Missed doses:',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      for (final dose in missedDoses)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.circle,
+                                size: 6,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: AppSpacing.sm),
+                              Expanded(
+                                child: Text(
+                                  '${dose.medicineName} (${localizeDigits(formatTimeStringToDisplay(context, dose.scheduledTime), locale)})',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: colorScheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

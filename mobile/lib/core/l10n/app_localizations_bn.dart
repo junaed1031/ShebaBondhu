@@ -1677,4 +1677,24 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get inviteStep3 => 'আপনার পরিবার ট্যাবে অনুরোধ এলে সেটি গ্রহণ করুন।';
+
+  @override
+  String get connectWithCode => 'কোড দিয়ে যুক্ত হন';
+
+  @override
+  String get relativeTimeJustNow => 'এইমাত্র';
+
+  @override
+  String relativeTimeMinutesAgo(String count) {
+    return '$count মিনিট আগে';
+  }
+
+  @override
+  String relativeTimeHoursAgo(String count) {
+    return '$count ঘণ্টা আগে';
+  }
+
+  @override
+  String get noAlertsSubtitle =>
+      'ওষুধ বাদ পড়লে বা জরুরি স্বাস্থ্য সতর্কতা এখানে দেখা যাবে।';
 }

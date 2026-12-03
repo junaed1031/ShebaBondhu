@@ -3175,6 +3175,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Approve their connection request when it appears in your Family tab.'**
   String get inviteStep3;
+
+  /// No description provided for @connectWithCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect with code'**
+  String get connectWithCode;
+
+  /// No description provided for @relativeTimeJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get relativeTimeJustNow;
+
+  /// No description provided for @relativeTimeMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min ago'**
+  String relativeTimeMinutesAgo(String count);
+
+  /// No description provided for @relativeTimeHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} hr ago'**
+  String relativeTimeHoursAgo(String count);
+
+  /// No description provided for @noAlertsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed dose alerts and urgent health updates will appear here.'**
+  String get noAlertsSubtitle;
 }
 
 class _AppLocalizationsDelegate

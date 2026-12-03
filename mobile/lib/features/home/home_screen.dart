@@ -22,6 +22,8 @@ import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/features/readings/providers/reading_provider.dart';
 import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
+import 'package:sheba_bondhu/shared/widgets/section_header.dart';
+import 'package:sheba_bondhu/shared/widgets/state_views.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -588,6 +590,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
+  String _extractInitials(String name) {
+    final parts =
+        name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) {
+      return String.fromCharCode(parts[0].runes.first).toUpperCase();
+    }
+    final first = String.fromCharCode(parts.first.runes.first).toUpperCase();
+    final last = String.fromCharCode(parts.last.runes.first).toUpperCase();
+    return '$first$last';
+  }
+
   Widget _buildGuardianHomeBody({
     required BuildContext context,
     required AppLocalizations l10n,
@@ -603,13 +617,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     });
 
     final patientsAsync = ref.watch(patientListProvider);
+    final colorScheme = theme.colorScheme;
 
     return RefreshIndicator(
       key: const Key('guardian_home_refresh_indicator'),
       onRefresh: () => ref.read(patientListProvider.notifier).refresh(),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           if (showProfilePrompt && session.userProfile != null) ...[
             _buildCompleteProfilePrompt(
@@ -624,149 +639,51 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             welcomeText,
             style: theme.textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.bold,
-              color: theme.colorScheme.onSurface,
+              color: colorScheme.onSurface,
             ),
           ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Icon(
-                Icons.people_outline_rounded,
-                color: theme.colorScheme.primary,
-                size: 24,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                l10n.connectedPatientsTitle,
-                key: const Key('connected_patients_heading'),
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 19,
-                ),
-              ),
-            ],
+          const SizedBox(height: AppSpacing.lg),
+          SectionHeader(
+            key: const Key('connected_patients_heading'),
+            title: l10n.connectedPatientsTitle,
+            icon: Icons.people_outline_rounded,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.sm),
           patientsAsync.when(
-            loading: () => Container(
+            loading: () => LoadingView(
               key: const Key('guardian_home_loading'),
-              padding: const EdgeInsets.symmetric(vertical: 40),
-              alignment: Alignment.center,
-              child: Column(
-                children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 12),
-                  Text(
-                    l10n.loadingPatients,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+              message: l10n.loadingPatients,
             ),
-            error: (err, _) => Card(
-              key: const Key('guardian_home_error'),
-              color: theme.colorScheme.errorContainer.withValues(alpha: 0.4),
-              child: Padding(
-                padding: const EdgeInsets.all(20.0),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.error_outline_rounded,
-                      color: theme.colorScheme.error,
-                      size: 36,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      l10n.failedToLoadPatients,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.error,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 14),
-                    FilledButton.icon(
-                      key: const Key('guardian_home_retry_button'),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(120, 48),
-                      ),
-                      onPressed: () =>
-                          ref.read(patientListProvider.notifier).refresh(),
-                      icon: const Icon(Icons.refresh_rounded),
-                      label: Text(l10n.retry),
-                    ),
-                  ],
-                ),
+            error: (err, _) => AppCard(
+              child: ErrorStateView(
+                key: const Key('guardian_home_error'),
+                message: l10n.failedToLoadPatients,
+                retryLabel: l10n.retry,
+                retryButtonKey: const Key('guardian_home_retry_button'),
+                onRetry: () => ref.read(patientListProvider.notifier).refresh(),
               ),
             ),
             data: (patients) {
               final activePatients =
                   patients.where((p) => p.isActive).toList();
               if (activePatients.isEmpty) {
-                return Card(
-                  key: const Key('guardian_home_empty'),
-                  elevation: 1,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(
-                      color: theme.colorScheme.outlineVariant
-                          .withValues(alpha: 0.6),
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.elderly_rounded,
-                          size: 48,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          l10n.noPatientsTitle,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 18,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          l10n.noPatientsDesc,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 15,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        FilledButton.icon(
-                          key: const Key('guardian_home_connect_button'),
-                          onPressed: () {
-                            final router = GoRouter.maybeOf(context);
-                            if (router != null) {
-                              router.go('/family');
-                            } else {
-                              NotificationService.openFamilyTab();
-                            }
-                          },
-                          icon: const Icon(Icons.people_outline_rounded),
-                          label: Text(
-                            l10n.goToFamilyToConnect,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 48),
-                          ),
-                        ),
-                      ],
-                    ),
+                return AppCard(
+                  child: EmptyStateView(
+                    key: const Key('guardian_home_empty'),
+                    icon: Icons.elderly_rounded,
+                    title: l10n.noPatientsTitle,
+                    message: l10n.noPatientsDesc,
+                    actionLabel: l10n.connectWithCode,
+                    actionIcon: Icons.qr_code_rounded,
+                    actionButtonKey: const Key('guardian_home_connect_button'),
+                    onAction: () {
+                      final router = GoRouter.maybeOf(context);
+                      if (router != null) {
+                        router.go('/family');
+                      } else {
+                        NotificationService.openFamilyTab();
+                      }
+                    },
                   ),
                 );
               }
@@ -778,92 +695,97 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   final targetId = patient.patientId.isNotEmpty
                       ? patient.patientId
                       : patient.id;
+                  final lastUpdateText = patient.createdAt.isNotEmpty
+                      ? formatReadingDateTime(
+                          patient.createdAt,
+                          locale: l10n.localeName,
+                        )
+                      : '';
 
-                  return Card(
+                  return AppCard(
                     key: Key('guardian_patient_card_${patient.id}'),
-                    elevation: 2,
-                    margin: const EdgeInsets.only(bottom: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(
-                        color: theme.colorScheme.outlineVariant
-                            .withValues(alpha: 0.6),
-                      ),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () {
-                        final router = GoRouter.maybeOf(context);
-                        if (router != null) {
-                          final encodedName =
-                              Uri.encodeComponent(patient.name);
-                          router.push(
-                            '/guardian/patients/$targetId?name=$encodedName',
-                          );
-                        } else {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => GuardianDashboardScreen(
-                                patientId: targetId,
-                                initialPatientName: patient.name,
-                              ),
+                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                    onTap: () {
+                      final router = GoRouter.maybeOf(context);
+                      if (router != null) {
+                        final encodedName = Uri.encodeComponent(patient.name);
+                        router.push(
+                          '/guardian/patients/$targetId?name=$encodedName',
+                        );
+                      } else {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => GuardianDashboardScreen(
+                              patientId: targetId,
+                              initialPatientName: patient.name,
                             ),
-                          );
-                        }
-                      },
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 76),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16.0,
-                            vertical: 14.0,
                           ),
-                          child: Row(
+                        );
+                      }
+                    },
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 24,
+                          backgroundColor: colorScheme.primaryContainer,
+                          foregroundColor: colorScheme.onPrimaryContainer,
+                          child: Text(
+                            _extractInitials(patient.name),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              CircleAvatar(
-                                radius: 24,
-                                backgroundColor:
-                                    theme.colorScheme.secondaryContainer,
-                                child: Icon(
-                                  Icons.person_rounded,
-                                  color:
-                                      theme.colorScheme.onSecondaryContainer,
-                                  size: 26,
+                              Text(
+                                patient.name,
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                              const SizedBox(height: AppSpacing.xs),
+                              GuardianAdherenceStatusChip(
+                                kind: chipKind,
+                                chipKey: Key(
+                                  'guardian_patient_status_chip_${patient.id}',
+                                ),
+                              ),
+                              if (lastUpdateText.isNotEmpty) ...[
+                                const SizedBox(height: AppSpacing.xs),
+                                Row(
                                   children: [
-                                    Text(
-                                      patient.name,
-                                      style:
-                                          theme.textTheme.titleMedium?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 18,
-                                      ),
+                                    Icon(
+                                      Icons.schedule_rounded,
+                                      size: 14,
+                                      color: colorScheme.onSurfaceVariant,
                                     ),
-                                    const SizedBox(height: 6),
-                                    GuardianAdherenceStatusChip(
-                                      kind: chipKind,
-                                      chipKey: Key(
-                                        'guardian_patient_status_chip_${patient.id}',
+                                    const SizedBox(width: AppSpacing.xs),
+                                    Flexible(
+                                      child: Text(
+                                        lastUpdateText,
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                color: theme.colorScheme.onSurfaceVariant,
-                                size: 28,
-                              ),
+                              ],
                             ],
                           ),
                         ),
-                      ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ],
                     ),
                   );
                 }).toList(),
