@@ -1257,6 +1257,22 @@ class AppLocalizationsBn extends AppLocalizations {
       'বাংলা বা ইংরেজিতে আপনার স্বাস্থ্য বা লক্ষণ সম্পর্কে প্রশ্ন করুন।';
 
   @override
+  String get chatExamplePromptsHeader => 'কিছু সাধারণ প্রশ্ন';
+
+  @override
+  String get chatExamplePrompt1 =>
+      'সকালে খালি পেটে রক্তে সুগার কত থাকা স্বাভাবিক?';
+
+  @override
+  String get chatExamplePrompt2 => 'রক্তচাপ একটু বেশি থাকলে কী খাওয়া উচিত?';
+
+  @override
+  String get chatExamplePrompt3 => 'আমার হালকা মাথা ঘুরছে, এখন কী করতে পারি?';
+
+  @override
+  String get chatExamplePrompt4 => 'ওষুধ খাওয়ার সময় ভুলে গেলে কী করব?';
+
+  @override
   String get chatLoadingMessages => 'কথোপকথন লোড হচ্ছে...';
 
   @override

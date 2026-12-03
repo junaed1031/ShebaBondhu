@@ -2432,6 +2432,36 @@ abstract class AppLocalizations {
   /// **'Ask a question about your health or symptoms in Bangla or English.'**
   String get chatEmptySubtitle;
 
+  /// No description provided for @chatExamplePromptsHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested questions'**
+  String get chatExamplePromptsHeader;
+
+  /// No description provided for @chatExamplePrompt1.
+  ///
+  /// In en, this message translates to:
+  /// **'What is a normal fasting blood sugar level?'**
+  String get chatExamplePrompt1;
+
+  /// No description provided for @chatExamplePrompt2.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I eat if my blood pressure is slightly high?'**
+  String get chatExamplePrompt2;
+
+  /// No description provided for @chatExamplePrompt3.
+  ///
+  /// In en, this message translates to:
+  /// **'I feel slightly dizzy, what should I do right now?'**
+  String get chatExamplePrompt3;
+
+  /// No description provided for @chatExamplePrompt4.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I do if I miss a dose of my medicine?'**
+  String get chatExamplePrompt4;
+
   /// No description provided for @chatLoadingMessages.
   ///
   /// In en, this message translates to:
