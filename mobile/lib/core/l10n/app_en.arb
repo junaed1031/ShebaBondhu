@@ -739,6 +739,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "familyGuardianVisibilityNote": "Guardians can view your medicine adherence, vitals, and emergency alerts.",
+  "familyPermissionVitals": "Vitals",
+  "familyPermissionMedicines": "Medicines",
+  "familyPermissionAlerts": "Emergency alerts",
+  "inviteStepsTitle": "How to connect",
+  "inviteStep1": "Share this 8-character code with your family member or guardian.",
+  "inviteStep2": "Ask them to open ShebaBondhu, go to Family, and enter the code.",
+  "inviteStep3": "Approve their connection request when it appears in your Family tab."
 }
 

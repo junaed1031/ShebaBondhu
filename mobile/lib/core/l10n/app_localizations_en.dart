@@ -1647,4 +1647,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatSessionMessageCount(String count) {
     return '$count messages';
   }
+
+  @override
+  String get familyGuardianVisibilityNote =>
+      'Guardians can view your medicine adherence, vitals, and emergency alerts.';
+
+  @override
+  String get familyPermissionVitals => 'Vitals';
+
+  @override
+  String get familyPermissionMedicines => 'Medicines';
+
+  @override
+  String get familyPermissionAlerts => 'Emergency alerts';
+
+  @override
+  String get inviteStepsTitle => 'How to connect';
+
+  @override
+  String get inviteStep1 =>
+      'Share this 8-character code with your family member or guardian.';
+
+  @override
+  String get inviteStep2 =>
+      'Ask them to open ShebaBondhu, go to Family, and enter the code.';
+
+  @override
+  String get inviteStep3 =>
+      'Approve their connection request when it appears in your Family tab.';
 }

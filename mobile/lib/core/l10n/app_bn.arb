@@ -525,6 +525,14 @@
   "relativeDateToday": "আজ",
   "relativeDateYesterday": "গতকাল",
   "relativeDateDaysAgo": "{count} দিন আগে",
-  "chatSessionMessageCount": "{count}টি বার্তা"
+  "chatSessionMessageCount": "{count}টি বার্তা",
+  "familyGuardianVisibilityNote": "অভিভাবকরা আপনার ওষুধের তথ্য, স্বাস্থ্য রিডিং ও জরুরি সতর্কতা দেখতে পারবেন।",
+  "familyPermissionVitals": "স্বাস্থ্য রিডিং",
+  "familyPermissionMedicines": "ওষুধ",
+  "familyPermissionAlerts": "জরুরি সতর্কতা",
+  "inviteStepsTitle": "কীভাবে যুক্ত করবেন",
+  "inviteStep1": "এই ৮ অক্ষরের কোডটি আপনার পরিবারের সদস্য বা অভিভাবককে পাঠান।",
+  "inviteStep2": "তাদের সেবা-বন্ধু অ্যাপে পরিবার ট্যাবে গিয়ে কোডটি লিখতে বলুন।",
+  "inviteStep3": "আপনার পরিবার ট্যাবে অনুরোধ এলে সেটি গ্রহণ করুন।"
 }
 
