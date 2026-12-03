@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/shared/widgets/coming_soon_screen.dart';
+import 'package:sheba_bondhu/shared/widgets/primary_button.dart';
 
 enum SeverityCardKind {
   none,
@@ -135,6 +137,114 @@ SeverityCardResolution mapSeverityToCard({
   }
 }
 
+enum SeverityBannerLevel {
+  info,
+  warning,
+  danger,
+}
+
+class SeverityBanner extends StatelessWidget {
+  final SeverityBannerLevel level;
+  final String title;
+  final String message;
+  final IconData? icon;
+  final Widget? action;
+
+  const SeverityBanner({
+    super.key,
+    required this.level,
+    required this.title,
+    required this.message,
+    this.icon,
+    this.action,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final appColors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    final Color containerColor;
+    final Color onContainerColor;
+    final Color accentColor;
+    final IconData defaultIcon;
+
+    switch (level) {
+      case SeverityBannerLevel.info:
+        containerColor = appColors.infoContainer;
+        onContainerColor = appColors.onInfoContainer;
+        accentColor = appColors.info;
+        defaultIcon = Icons.info_outline_rounded;
+        break;
+      case SeverityBannerLevel.warning:
+        containerColor = appColors.warningContainer;
+        onContainerColor = appColors.onWarningContainer;
+        accentColor = appColors.warning;
+        defaultIcon = Icons.warning_amber_rounded;
+        break;
+      case SeverityBannerLevel.danger:
+        containerColor = appColors.dangerContainer;
+        onContainerColor = appColors.onDangerContainer;
+        accentColor = appColors.danger;
+        defaultIcon = Icons.emergency_rounded;
+        break;
+    }
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: containerColor,
+        borderRadius: AppRadius.cardBorder,
+        border: Border.all(color: accentColor, width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                icon ?? defaultIcon,
+                color: accentColor,
+                size: 24,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: onContainerColor,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      message,
+                      style: textTheme.bodyLarge?.copyWith(
+                        color: onContainerColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (action != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            action!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class YellowDoctorCard extends StatelessWidget {
   final VoidCallback? onFindDoctor;
 
@@ -165,70 +275,20 @@ class YellowDoctorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final appColors = context.appColors;
 
-    final bgColor = isDark ? const Color(0xFF3E2E00) : Colors.amber.shade50;
-    final borderColor =
-        isDark ? Colors.amber.shade400 : Colors.amber.shade700;
-    final fgColor = isDark ? Colors.amber.shade100 : Colors.amber.shade900;
-
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 6, bottom: 8),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor, width: 1.4),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.medical_information_outlined,
-                color: fgColor,
-                size: 24,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  l10n?.triageYellowMessage ?? 'Please see a doctor soon',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    height: 1.35,
-                    color: fgColor,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 50,
-            child: FilledButton.tonalIcon(
-              key: const Key('find_doctor_button'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(double.infinity, 50),
-                backgroundColor: isDark
-                    ? Colors.amber.shade800
-                    : Colors.amber.shade200,
-                foregroundColor: fgColor,
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              onPressed: () => _openDoctorScreen(context),
-              icon: const Icon(Icons.medical_services_outlined, size: 22),
-              label: Text(l10n?.findADoctor ?? 'Find a doctor'),
-            ),
-          ),
-        ],
+    return SeverityBanner(
+      level: SeverityBannerLevel.warning,
+      icon: Icons.medical_information_outlined,
+      title: l10n?.triageYellowTitle ?? 'Doctor recommended',
+      message: l10n?.triageYellowMessage ?? 'Please see a doctor soon',
+      action: PrimaryButton(
+        buttonKey: const Key('find_doctor_button'),
+        label: l10n?.findADoctor ?? 'Find a doctor',
+        icon: Icons.medical_services_outlined,
+        backgroundColor: appColors.warning,
+        foregroundColor: appColors.onWarning,
+        onPressed: () => _openDoctorScreen(context),
       ),
     );
   }

@@ -3085,6 +3085,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Normal range'**
   String get normalRangeLegend;
+
+  /// No description provided for @triageYellowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor recommended'**
+  String get triageYellowTitle;
+
+  /// No description provided for @chatSessionSeverityUrgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Urgent'**
+  String get chatSessionSeverityUrgent;
+
+  /// No description provided for @chatSessionSeverityCaution.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor advised'**
+  String get chatSessionSeverityCaution;
+
+  /// No description provided for @relativeDateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get relativeDateToday;
+
+  /// No description provided for @relativeDateYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get relativeDateYesterday;
+
+  /// No description provided for @relativeDateDaysAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} days ago'**
+  String relativeDateDaysAgo(String count);
+
+  /// No description provided for @chatSessionMessageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} messages'**
+  String chatSessionMessageCount(String count);
 }
 
 class _AppLocalizationsDelegate
