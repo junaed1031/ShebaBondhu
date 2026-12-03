@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
 import 'package:sheba_bondhu/features/guardian_home/data/guardian_dashboard_models.dart';
 import 'package:sheba_bondhu/features/guardian_home/providers/guardian_dashboard_provider.dart';
@@ -9,7 +10,11 @@ import 'package:sheba_bondhu/features/guardian_home/widgets/alert_history.dart';
 import 'package:sheba_bondhu/features/guardian_home/widgets/patient_medicine_status.dart';
 import 'package:sheba_bondhu/features/guardian_home/widgets/patient_readings.dart';
 import 'package:sheba_bondhu/features/medicine/widgets/adherence_chart.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
+import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
 import 'package:sheba_bondhu/shared/widgets/coming_soon_screen.dart';
+import 'package:sheba_bondhu/shared/widgets/section_header.dart';
+import 'package:sheba_bondhu/shared/widgets/state_views.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 typedef ExternalUrlLauncher = Future<bool> Function(Uri uri);
@@ -171,10 +176,23 @@ class _GuardianDashboardScreenState
     }
   }
 
+  String _extractInitials(String name) {
+    final parts =
+        name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) {
+      return String.fromCharCode(parts[0].runes.first).toUpperCase();
+    }
+    final first = String.fromCharCode(parts.first.runes.first).toUpperCase();
+    final last = String.fromCharCode(parts.last.runes.first).toUpperCase();
+    return '$first$last';
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
 
     // Refresh when a foreground missed_dose / dose_taken_late push arrives.
     ref.listen<int>(guardianPushRefreshProvider, (previous, next) {
@@ -242,11 +260,9 @@ class _GuardianDashboardScreenState
         : (l10n?.patientDashboardDefaultTitle ?? 'Patient Dashboard');
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+      appBar: AppTopBar(
+        title: title,
+        showProfileButton: false,
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -254,71 +270,32 @@ class _GuardianDashboardScreenState
           onRefresh: _refreshAll,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              // 1. Top Medicine Status, Quick Actions, Today's Doses, Weekly Adherence
+              // 1. Header Card, Today's Medicine Status, Today's Doses, Weekly Adherence
               statusAsync.when(
-                loading: () => Container(
-                  key: const Key('guardian_status_loading'),
-                  padding: const EdgeInsets.symmetric(vertical: 40),
-                  alignment: Alignment.center,
-                  child: Column(
-                    children: [
-                      const CircularProgressIndicator(),
-                      const SizedBox(height: 12),
-                      Text(
-                        l10n?.loadingPatientDashboard ??
-                            'Loading patient dashboard...',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                loading: () => AppCard(
+                  child: LoadingView(
+                    key: const Key('guardian_status_loading'),
+                    message: l10n?.loadingPatientDashboard ??
+                        'Loading patient dashboard...',
                   ),
                 ),
                 error: (err, _) {
                   if (isForbiddenError(err)) {
                     return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 40),
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.xxl),
                       child: Center(child: CircularProgressIndicator()),
                     );
                   }
-                  return Container(
-                    key: const Key('guardian_status_error'),
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.errorContainer
-                          .withValues(alpha: 0.35),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Column(
-                      children: [
-                        Icon(
-                          Icons.error_outline_rounded,
-                          color: theme.colorScheme.error,
-                          size: 40,
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          l10n?.failedToLoadPatientDashboard ??
-                              'Could not load patient status',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: theme.colorScheme.error,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 14),
-                        FilledButton.icon(
-                          key: const Key('guardian_status_retry_button'),
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(120, 48),
-                          ),
-                          onPressed: _refreshAll,
-                          icon: const Icon(Icons.refresh_rounded),
-                          label: Text(l10n?.retry ?? 'Retry'),
-                        ),
-                      ],
+                  return AppCard(
+                    child: ErrorStateView(
+                      key: const Key('guardian_status_error'),
+                      message: l10n?.failedToLoadPatientDashboard ??
+                          'Could not load patient status',
+                      retryLabel: l10n?.retry ?? 'Retry',
+                      retryButtonKey: const Key('guardian_status_retry_button'),
+                      onRetry: _refreshAll,
                     ),
                   );
                 },
@@ -326,77 +303,121 @@ class _GuardianDashboardScreenState
                   final whatsappUrl = status.whatsappCallUrl?.trim();
                   final hasWhatsApp =
                       whatsappUrl != null && whatsappUrl.isNotEmpty;
+                  final displayName = resolvedName ??
+                      (l10n?.patientDashboardDefaultTitle ??
+                          'Patient Dashboard');
+                  final chipKind =
+                      mapAdherenceStatusToChip(status.today.adherenceStatus);
 
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      PatientMedicineStatusCard(today: status.today),
-                      const SizedBox(height: 14),
-
-                      // Action buttons: Call on WhatsApp & Doctor
-                      Row(
-                        children: [
-                          Expanded(
-                            flex: 3,
-                            child: SizedBox(
-                              height: 52,
+                      // Dashboard header card
+                      AppCard(
+                        key: const Key('guardian_header_card'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 26,
+                                  backgroundColor: colorScheme.primaryContainer,
+                                  foregroundColor:
+                                      colorScheme.onPrimaryContainer,
+                                  child: Text(
+                                    _extractInitials(displayName),
+                                    style:
+                                        theme.textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: colorScheme.onPrimaryContainer,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.md),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        displayName,
+                                        style: theme.textTheme.titleLarge
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: AppSpacing.xs),
+                                      GuardianAdherenceStatusChip(
+                                        kind: chipKind,
+                                        chipKey: const Key(
+                                          'guardian_dashboard_status_chip',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 56,
                               child: FilledButton.icon(
                                 key: const Key('guardian_whatsapp_call_button'),
                                 onPressed: hasWhatsApp
                                     ? () => _launchWhatsApp(whatsappUrl)
                                     : null,
-                                icon: const Icon(Icons.call_rounded, size: 22),
+                                icon: const Icon(Icons.call_rounded),
                                 label: Text(
                                   l10n?.callOnWhatsApp ?? 'Call on WhatsApp',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            flex: 2,
-                            child: SizedBox(
-                              height: 52,
+                            if (!hasWhatsApp) ...[
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                l10n?.whatsappUnavailableHint ??
+                                    'Patient has not added a phone number for WhatsApp.',
+                                key: const Key(
+                                  'guardian_whatsapp_disabled_hint',
+                                ),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: AppSpacing.sm),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 48,
                               child: OutlinedButton.icon(
                                 key: const Key('guardian_doctor_button'),
                                 onPressed: _openDoctorPlaceholder,
                                 icon: const Icon(
                                   Icons.medical_services_outlined,
-                                  size: 20,
                                 ),
                                 label: Text(
                                   l10n?.doctorButtonLabel ?? 'Doctor',
-                                  style: const TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      if (!hasWhatsApp) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          l10n?.whatsappUnavailableHint ??
-                              'Patient has not added a phone number for WhatsApp.',
-                          key: const Key('guardian_whatsapp_disabled_hint'),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 14,
-                          ),
+                          ],
                         ),
-                      ],
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
 
-                      const SizedBox(height: 16),
+                      // Medicine section
+                      SectionHeader(
+                        title: l10n?.todaysMedicineStatusTitle ??
+                            "Today's Medicine Status",
+                        icon: Icons.medication_rounded,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      PatientMedicineStatusCard(today: status.today),
+                      const SizedBox(height: AppSpacing.lg),
                       PatientTodayDosesCard(doses: status.today.doses),
-
-                      const SizedBox(height: 16),
+                      const SizedBox(height: AppSpacing.lg),
                       AdherenceChart(
                         adherenceOverride: AsyncValue.data(
                           status.toWeeklyAdherenceResponse(),
@@ -408,7 +429,7 @@ class _GuardianDashboardScreenState
                 },
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.xl),
 
               // 2. Latest Readings & Trend Charts (7 / 30 days)
               PatientReadingsSection(
@@ -416,7 +437,7 @@ class _GuardianDashboardScreenState
                 status: statusAsync.value,
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.xl),
 
               // 3. Alert History with Pagination
               AlertHistorySection(

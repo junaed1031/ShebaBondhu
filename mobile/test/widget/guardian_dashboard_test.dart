@@ -524,8 +524,34 @@ void main() {
         expect(find.byIcon(Icons.edit_outlined), findsNothing);
 
         // Neutral readings display (no normal/high/low labels)
-        expect(find.text('185 mg/dL'), findsOneWidget);
-        expect(find.text('145/92 mmHg'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('guardian_latest_sugar_tile')),
+            matching: find.text('185'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('guardian_latest_sugar_tile')),
+            matching: find.text('mg/dL'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('guardian_latest_bp_tile')),
+            matching: find.text('145/92'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('guardian_latest_bp_tile')),
+            matching: find.text('mmHg'),
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Normal'), findsNothing);
         expect(find.textContaining('High'), findsNothing);
         expect(find.textContaining('Low'), findsNothing);
@@ -553,6 +579,7 @@ void main() {
         await tester.ensureVisible(
           find.byKey(const Key('guardian_doctor_button')),
         );
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('guardian_doctor_button')));
         await tester.pumpAndSettle();
         expect(find.text('Coming Soon'), findsOneWidget);

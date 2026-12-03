@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/date_utils.dart';
 import 'package:sheba_bondhu/features/guardian_home/data/guardian_dashboard_models.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
+import 'package:sheba_bondhu/shared/widgets/section_header.dart';
+import 'package:sheba_bondhu/shared/widgets/state_views.dart';
+import 'package:sheba_bondhu/shared/widgets/status_chip.dart';
 
 /// Shared adherence status chip used on Guardian Home and Patient Dashboard.
 class GuardianAdherenceStatusChip extends StatelessWidget {
@@ -18,65 +23,39 @@ class GuardianAdherenceStatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
 
-    final Color bgColor;
-    final Color fgColor;
+    final StatusChipVariant variant;
     final IconData icon;
     final String label;
 
     switch (kind) {
       case AdherenceChipKind.green:
-        bgColor = Colors.green.shade50;
-        fgColor = Colors.green.shade800;
+        variant = StatusChipVariant.success;
         icon = Icons.check_circle_rounded;
         label = l10n?.guardianStatusGreen ?? 'All taken / nothing due';
         break;
       case AdherenceChipKind.yellow:
-        bgColor = Colors.amber.shade50;
-        fgColor = Colors.amber.shade900;
+        variant = StatusChipVariant.warning;
         icon = Icons.schedule_rounded;
         label = l10n?.guardianStatusYellow ?? 'A dose is late';
         break;
       case AdherenceChipKind.red:
-        bgColor = Colors.red.shade50;
-        fgColor = Colors.red.shade800;
+        variant = StatusChipVariant.danger;
         icon = Icons.error_rounded;
         label = l10n?.guardianStatusRed ?? 'Missed';
         break;
     }
 
-    return Container(
+    return StatusChip(
       key: chipKey,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: fgColor.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: fgColor),
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(
-              label,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: fgColor,
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        ],
-      ),
+      label: label,
+      variant: variant,
+      icon: icon,
     );
   }
 }
 
-/// Top summary card showing today's adherence color, percentage, and dose counts.
+/// Top summary card showing today's adherence percentage and dose counts.
 class PatientMedicineStatusCard extends StatelessWidget {
   final GuardianTodayStatusModel today;
 
@@ -89,23 +68,20 @@ class PatientMedicineStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final appColors = context.appColors;
     final locale = l10n?.localeName ?? 'bn';
     final chipKind = mapAdherenceStatusToChip(today.adherenceStatus);
 
-    final Color borderColor;
-    final Color tintColor;
+    final Color statusColor;
     switch (chipKind) {
       case AdherenceChipKind.green:
-        borderColor = Colors.green.shade300;
-        tintColor = Colors.green.shade50.withValues(alpha: 0.55);
+        statusColor = appColors.success;
         break;
       case AdherenceChipKind.yellow:
-        borderColor = Colors.amber.shade400;
-        tintColor = Colors.amber.shade50.withValues(alpha: 0.65);
+        statusColor = appColors.warning;
         break;
       case AdherenceChipKind.red:
-        borderColor = Colors.red.shade300;
-        tintColor = Colors.red.shade50.withValues(alpha: 0.55);
+        statusColor = appColors.danger;
         break;
     }
 
@@ -113,59 +89,23 @@ class PatientMedicineStatusCard extends StatelessWidget {
         ? localizeDigits(today.adherencePct.toString(), locale)
         : null;
 
-    return Container(
+    return AppCard(
       key: const Key('guardian_top_status_card'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: tintColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor, width: 1.5),
-      ),
+      borderColor: statusColor.withValues(alpha: 0.4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(
-                Icons.medication_rounded,
-                color: theme.colorScheme.onSurface,
-                size: 24,
+          if (pctStr != null) ...[
+            Text(
+              l10n?.adherencePctLabel(pctStr) ?? '$pctStr% adherence',
+              key: const Key('guardian_adherence_pct_text'),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: statusColor,
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  l10n?.todaysMedicineStatusTitle ?? "Today's Medicine Status",
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 19,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              GuardianAdherenceStatusChip(
-                kind: chipKind,
-                chipKey: const Key('guardian_dashboard_status_chip'),
-              ),
-              if (pctStr != null)
-                Text(
-                  l10n?.adherencePctLabel(pctStr) ?? '$pctStr% adherence',
-                  key: const Key('guardian_adherence_pct_text'),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
           Row(
             children: [
               Expanded(
@@ -173,25 +113,28 @@ class PatientMedicineStatusCard extends StatelessWidget {
                   boxKey: const Key('guardian_taken_count_box'),
                   label: l10n?.countTakenLabel ?? 'Taken',
                   count: localizeDigits(today.takenDoses.toString(), locale),
-                  accentColor: Colors.green.shade800,
+                  accentColor: appColors.success,
+                  containerColor: appColors.successContainer,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: _CountBox(
                   boxKey: const Key('guardian_missed_count_box'),
                   label: l10n?.countMissedLabel ?? 'Missed',
                   count: localizeDigits(today.missedDoses.toString(), locale),
-                  accentColor: Colors.red.shade700,
+                  accentColor: appColors.danger,
+                  containerColor: appColors.dangerContainer,
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: _CountBox(
                   boxKey: const Key('guardian_pending_count_box'),
                   label: l10n?.countPendingLabel ?? 'Pending',
                   count: localizeDigits(today.pendingDoses.toString(), locale),
-                  accentColor: Colors.orange.shade900,
+                  accentColor: appColors.warning,
+                  containerColor: appColors.warningContainer,
                 ),
               ),
             ],
@@ -207,12 +150,14 @@ class _CountBox extends StatelessWidget {
   final String label;
   final String count;
   final Color accentColor;
+  final Color containerColor;
 
   const _CountBox({
     required this.boxKey,
     required this.label,
     required this.count,
     required this.accentColor,
+    required this.containerColor,
   });
 
   @override
@@ -220,12 +165,15 @@ class _CountBox extends StatelessWidget {
     final theme = Theme.of(context);
     return Container(
       key: boxKey,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.md,
+      ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(14),
+        color: containerColor.withValues(alpha: 0.45),
+        borderRadius: AppRadius.buttonBorder,
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+          color: accentColor.withValues(alpha: 0.25),
         ),
       ),
       child: Column(
@@ -233,18 +181,15 @@ class _CountBox extends StatelessWidget {
           Text(
             count,
             style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
               color: accentColor,
-              fontSize: 22,
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: AppSpacing.xs),
           Text(
             label,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
+            style: theme.textTheme.labelMedium?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
-              fontSize: 13,
             ),
             textAlign: TextAlign.center,
             maxLines: 1,
@@ -268,76 +213,36 @@ class PatientTodayDosesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
 
-    return Container(
+    return Column(
       key: const Key('guardian_today_doses_card'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: l10n?.todaysMedicinesTitle ?? "Today's Medicines",
+          icon: Icons.schedule_rounded,
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(12),
+        const SizedBox(height: AppSpacing.sm),
+        AppCard(
+          child: doses.isEmpty
+              ? EmptyStateView(
+                  key: const Key('guardian_doses_empty_state'),
+                  icon: Icons.medication_outlined,
+                  title: l10n?.noDosesToday ?? 'No medicines scheduled for today',
+                )
+              : Column(
+                  children: [
+                    for (int i = 0; i < doses.length; i++) ...[
+                      if (i > 0) const SizedBox(height: AppSpacing.sm),
+                      _ReadOnlyDoseRow(
+                        dose: doses[i],
+                        index: i,
+                      ),
+                    ],
+                  ],
                 ),
-                child: Icon(
-                  Icons.schedule_rounded,
-                  color: theme.colorScheme.primary,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  l10n?.todaysMedicinesTitle ?? "Today's Medicines",
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 19,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (doses.isEmpty)
-            Container(
-              key: const Key('guardian_doses_empty_state'),
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              alignment: Alignment.center,
-              child: Text(
-                l10n?.noDosesToday ?? 'No medicines scheduled for today',
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontSize: 16,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            )
-          else
-            Column(
-              children: [
-                for (int i = 0; i < doses.length; i++)
-                  _ReadOnlyDoseRow(
-                    dose: doses[i],
-                    index: i,
-                  ),
-              ],
-            ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -355,6 +260,7 @@ class _ReadOnlyDoseRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final locale = l10n?.localeName ?? 'bn';
 
     final chipKind = mapDoseStatusToChip(
@@ -362,33 +268,28 @@ class _ReadOnlyDoseRow extends StatelessWidget {
       takenLate: dose.takenLate,
     );
 
-    final Color bgColor;
-    final Color textColor;
+    final StatusChipVariant variant;
     final String label;
     final IconData icon;
 
     switch (chipKind) {
       case DoseChipKind.takenLate:
-        bgColor = Colors.amber.withValues(alpha: 0.2);
-        textColor = Colors.amber.shade900;
+        variant = StatusChipVariant.warning;
         label = l10n?.doseStatusTakenLate ?? 'Taken late';
         icon = Icons.check_circle_outline_rounded;
         break;
       case DoseChipKind.taken:
-        bgColor = Colors.green.withValues(alpha: 0.15);
-        textColor = Colors.green.shade800;
+        variant = StatusChipVariant.success;
         label = l10n?.doseStatusTaken ?? 'Taken';
         icon = Icons.check_circle_rounded;
         break;
       case DoseChipKind.missed:
-        bgColor = theme.colorScheme.errorContainer.withValues(alpha: 0.45);
-        textColor = theme.colorScheme.error;
+        variant = StatusChipVariant.danger;
         label = l10n?.doseStatusMissed ?? 'Missed';
         icon = Icons.error_rounded;
         break;
       case DoseChipKind.pending:
-        bgColor = Colors.orange.withValues(alpha: 0.15);
-        textColor = Colors.orange.shade900;
+        variant = StatusChipVariant.neutral;
         label = l10n?.doseStatusPending ?? 'Pending';
         icon = Icons.schedule_rounded;
         break;
@@ -401,13 +302,12 @@ class _ReadOnlyDoseRow extends StatelessWidget {
 
     return Container(
       key: Key('guardian_dose_row_$index'),
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: AppRadius.buttonBorder,
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
+          color: colorScheme.outlineVariant.withValues(alpha: 0.55),
         ),
       ),
       child: Row(
@@ -420,37 +320,34 @@ class _ReadOnlyDoseRow extends StatelessWidget {
                 Text(
                   dose.medicineName,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (dose.dose.isNotEmpty) ...[
-                  const SizedBox(height: 2),
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     dose.dose,
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.primary,
+                      color: colorScheme.primary,
                       fontWeight: FontWeight.w600,
-                      fontSize: 15,
                     ),
                   ),
                 ],
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xs),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
                       Icons.access_time_rounded,
                       size: 16,
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpacing.xs),
                     Flexible(
                       child: Text(
                         displayTime,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontSize: 15,
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -459,29 +356,12 @@ class _ReadOnlyDoseRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          Container(
+          const SizedBox(width: AppSpacing.sm),
+          StatusChip(
             key: Key('guardian_dose_chip_$index'),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: bgColor,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 16, color: textColor),
-                const SizedBox(width: 5),
-                Text(
-                  label,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: textColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
-                ),
-              ],
-            ),
+            label: label,
+            variant: variant,
+            icon: icon,
           ),
         ],
       ),

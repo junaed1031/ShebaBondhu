@@ -747,6 +747,25 @@
   "inviteStepsTitle": "How to connect",
   "inviteStep1": "Share this 8-character code with your family member or guardian.",
   "inviteStep2": "Ask them to open ShebaBondhu, go to Family, and enter the code.",
-  "inviteStep3": "Approve their connection request when it appears in your Family tab."
+  "inviteStep3": "Approve their connection request when it appears in your Family tab.",
+  "connectWithCode": "Connect with code",
+  "relativeTimeJustNow": "Just now",
+  "relativeTimeMinutesAgo": "{count} min ago",
+  "@relativeTimeMinutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "relativeTimeHoursAgo": "{count} hr ago",
+  "@relativeTimeHoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "noAlertsSubtitle": "Missed dose alerts and urgent health updates will appear here."
 }
 
