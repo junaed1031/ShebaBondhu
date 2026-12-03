@@ -3127,6 +3127,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} messages'**
   String chatSessionMessageCount(String count);
+
+  /// No description provided for @familyGuardianVisibilityNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Guardians can view your medicine adherence, vitals, and emergency alerts.'**
+  String get familyGuardianVisibilityNote;
+
+  /// No description provided for @familyPermissionVitals.
+  ///
+  /// In en, this message translates to:
+  /// **'Vitals'**
+  String get familyPermissionVitals;
+
+  /// No description provided for @familyPermissionMedicines.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicines'**
+  String get familyPermissionMedicines;
+
+  /// No description provided for @familyPermissionAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency alerts'**
+  String get familyPermissionAlerts;
+
+  /// No description provided for @inviteStepsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How to connect'**
+  String get inviteStepsTitle;
+
+  /// No description provided for @inviteStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this 8-character code with your family member or guardian.'**
+  String get inviteStep1;
+
+  /// No description provided for @inviteStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask them to open ShebaBondhu, go to Family, and enter the code.'**
+  String get inviteStep2;
+
+  /// No description provided for @inviteStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve their connection request when it appears in your Family tab.'**
+  String get inviteStep3;
 }
 
 class _AppLocalizationsDelegate

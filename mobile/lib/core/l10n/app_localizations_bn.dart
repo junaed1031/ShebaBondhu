@@ -1650,4 +1650,31 @@ class AppLocalizationsBn extends AppLocalizations {
   String chatSessionMessageCount(String count) {
     return '$countটি বার্তা';
   }
+
+  @override
+  String get familyGuardianVisibilityNote =>
+      'অভিভাবকরা আপনার ওষুধের তথ্য, স্বাস্থ্য রিডিং ও জরুরি সতর্কতা দেখতে পারবেন।';
+
+  @override
+  String get familyPermissionVitals => 'স্বাস্থ্য রিডিং';
+
+  @override
+  String get familyPermissionMedicines => 'ওষুধ';
+
+  @override
+  String get familyPermissionAlerts => 'জরুরি সতর্কতা';
+
+  @override
+  String get inviteStepsTitle => 'কীভাবে যুক্ত করবেন';
+
+  @override
+  String get inviteStep1 =>
+      'এই ৮ অক্ষরের কোডটি আপনার পরিবারের সদস্য বা অভিভাবককে পাঠান।';
+
+  @override
+  String get inviteStep2 =>
+      'তাদের সেবা-বন্ধু অ্যাপে পরিবার ট্যাবে গিয়ে কোডটি লিখতে বলুন।';
+
+  @override
+  String get inviteStep3 => 'আপনার পরিবার ট্যাবে অনুরোধ এলে সেটি গ্রহণ করুন।';
 }
