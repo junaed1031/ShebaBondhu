@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_models.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/features/readings/providers/reading_provider.dart';
 import 'package:sheba_bondhu/features/readings/widgets/trend_chart.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
+import 'package:sheba_bondhu/shared/widgets/metric_tile.dart';
+import 'package:sheba_bondhu/shared/widgets/section_header.dart';
+import 'package:sheba_bondhu/shared/widgets/state_views.dart';
+import 'package:sheba_bondhu/shared/widgets/status_chip.dart';
 
 class ReadingHistoryScreen extends ConsumerWidget {
   const ReadingHistoryScreen({super.key});
@@ -23,6 +29,114 @@ class ReadingHistoryScreen extends ConsumerWidget {
     }
   }
 
+  ({
+    String label,
+    StatusChipVariant variant,
+    Color statusColor,
+    IconData icon,
+  }) _readingStatus(
+    BuildContext context,
+    ReadingModel reading,
+    AppLocalizations? l10n,
+  ) {
+    final appColors = context.appColors;
+    String label;
+    StatusChipVariant variant;
+    Color statusColor;
+    IconData icon;
+
+    if (reading.type == 'sugar') {
+      final mgDl = convertSugarValue(
+        reading.value ?? 0.0,
+        reading.unit,
+        'mg/dL',
+      );
+      final normalMax = reading.context == 'fasting' ? 100.0 : 140.0;
+      if (mgDl < 70.0) {
+        label = l10n?.readingStatusLow ?? 'Low';
+        variant = StatusChipVariant.warning;
+        statusColor = appColors.warning;
+        icon = Icons.arrow_downward_rounded;
+      } else if (mgDl <= normalMax) {
+        label = l10n?.readingStatusNormal ?? 'Normal';
+        variant = StatusChipVariant.success;
+        statusColor = appColors.success;
+        icon = Icons.check_circle_outline_rounded;
+      } else if (mgDl >= 200.0) {
+        label = l10n?.readingStatusHigh ?? 'High';
+        variant = StatusChipVariant.danger;
+        statusColor = appColors.danger;
+        icon = Icons.arrow_upward_rounded;
+      } else {
+        label = l10n?.readingStatusHigh ?? 'High';
+        variant = StatusChipVariant.warning;
+        statusColor = appColors.warning;
+        icon = Icons.arrow_upward_rounded;
+      }
+    } else {
+      final sys = reading.systolic ?? 0;
+      final dia = reading.diastolic ?? 0;
+      if (sys < 90 || dia < 60) {
+        label = l10n?.readingStatusLow ?? 'Low';
+        variant = StatusChipVariant.warning;
+        statusColor = appColors.warning;
+        icon = Icons.arrow_downward_rounded;
+      } else if (sys < 130 && dia < 85) {
+        label = l10n?.readingStatusNormal ?? 'Normal';
+        variant = StatusChipVariant.success;
+        statusColor = appColors.success;
+        icon = Icons.check_circle_outline_rounded;
+      } else if (sys >= 140 || dia >= 90) {
+        label = l10n?.readingStatusHigh ?? 'High';
+        variant = StatusChipVariant.danger;
+        statusColor = appColors.danger;
+        icon = Icons.arrow_upward_rounded;
+      } else {
+        label = l10n?.readingStatusHigh ?? 'High';
+        variant = StatusChipVariant.warning;
+        statusColor = appColors.warning;
+        icon = Icons.arrow_upward_rounded;
+      }
+    }
+
+    if (reading.severity == 'red') {
+      variant = StatusChipVariant.danger;
+      statusColor = appColors.danger;
+    } else if (reading.severity == 'yellow' &&
+        variant == StatusChipVariant.success) {
+      variant = StatusChipVariant.warning;
+      statusColor = appColors.warning;
+    }
+
+    return (
+      label: label,
+      variant: variant,
+      statusColor: statusColor,
+      icon: icon,
+    );
+  }
+
+  String _formattedRawValue(ReadingModel reading, String locale) {
+    if (reading.type == 'sugar') {
+      return formatSugarValue(
+        reading.value ?? 0.0,
+        reading.unit,
+        locale: locale,
+      );
+    }
+    return formatBpValue(
+      reading.systolic ?? 0,
+      reading.diastolic ?? 0,
+      locale: locale,
+    );
+  }
+
+  void _openAddReading(BuildContext context, String type) {
+    try {
+      context.push('/readings/add?type=$type');
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -33,29 +147,24 @@ class ReadingHistoryScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          l10n?.readingsHistoryTitle ?? 'Readings',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+        title: Text(l10n?.readingsHistoryTitle ?? 'Readings'),
       ),
       floatingActionButton: FloatingActionButton.extended(
         key: const Key('history_add_reading_fab'),
-        onPressed: () {
-          try {
-            context.push('/readings/add?type=${filter.type}');
-          } catch (_) {}
-        },
+        onPressed: () => _openAddReading(context, filter.type),
         icon: const Icon(Icons.add_rounded),
-        label: Text(
-          l10n?.addReading ?? 'Add reading',
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-        ),
+        label: Text(l10n?.addReading ?? 'Add reading'),
       ),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.sm,
+              ),
               child: Column(
                 children: [
                   SizedBox(
@@ -65,8 +174,7 @@ class ReadingHistoryScreen extends ConsumerWidget {
                       showSelectedIcon: false,
                       style: SegmentedButton.styleFrom(
                         minimumSize: const Size(0, 48),
-                        textStyle: const TextStyle(
-                          fontSize: 16,
+                        textStyle: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -92,16 +200,15 @@ class ReadingHistoryScreen extends ConsumerWidget {
                       },
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: AppSpacing.sm),
                   SizedBox(
                     width: double.infinity,
                     child: SegmentedButton<int>(
                       key: const Key('history_days_filter'),
                       showSelectedIcon: false,
                       style: SegmentedButton.styleFrom(
-                        minimumSize: const Size(0, 46),
-                        textStyle: const TextStyle(
-                          fontSize: 15,
+                        minimumSize: const Size(0, 48),
+                        textStyle: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -136,74 +243,72 @@ class ReadingHistoryScreen extends ConsumerWidget {
                   loading: () => ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
-                      Container(
+                      KeyedSubtree(
                         key: const Key('reading_history_loading'),
-                        padding: const EdgeInsets.symmetric(vertical: 80),
-                        alignment: Alignment.center,
-                        child: Column(
-                          children: [
-                            const CircularProgressIndicator(),
-                            const SizedBox(height: 16),
-                            Text(
-                              l10n?.loadingReadingsHistory ??
-                                  'Loading reading history...',
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                        child: LoadingView(
+                          message: l10n?.loadingReadingsHistory ??
+                              'Loading reading history...',
                         ),
                       ),
                     ],
                   ),
                   error: (err, stack) => ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(24),
                     children: [
-                      Container(
+                      KeyedSubtree(
                         key: const Key('reading_history_error'),
-                        padding: const EdgeInsets.symmetric(vertical: 48),
-                        alignment: Alignment.center,
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.error_outline_rounded,
-                              size: 48,
-                              color: theme.colorScheme.error,
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              l10n?.failedToLoadReadingsHistory ??
-                                  'Failed to load reading history',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: theme.colorScheme.error,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 16),
-                            FilledButton.tonalIcon(
-                              key: const Key('reading_history_retry_button'),
-                              onPressed: () => ref
-                                  .read(readingHistoryProvider.notifier)
-                                  .refresh(),
-                              icon: const Icon(Icons.refresh_rounded),
-                              label: Text(l10n?.retry ?? 'Retry'),
-                              style: FilledButton.styleFrom(
-                                minimumSize: const Size(120, 48),
-                              ),
-                            ),
-                          ],
+                        child: ErrorStateView(
+                          message: l10n?.failedToLoadReadingsHistory ??
+                              'Failed to load reading history',
+                          retryLabel: l10n?.retry,
+                          retryButtonKey: const Key(
+                            'reading_history_retry_button',
+                          ),
+                          onRetry: () => ref
+                              .read(readingHistoryProvider.notifier)
+                              .refresh(),
                         ),
                       ),
                     ],
                   ),
                   data: (response) {
                     final groups = groupReadingsByDay(response.readings);
+                    final latest =
+                        groups.isNotEmpty ? groups.first.readings.first : null;
+                    final latestStatus = latest != null
+                        ? _readingStatus(context, latest, l10n)
+                        : null;
+
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.sm,
+                        AppSpacing.lg,
+                        AppSpacing.xxl * 3,
+                      ),
                       children: [
+                        if (latest != null && latestStatus != null) ...[
+                          MetricTile(
+                            label: l10n?.readingLatestLabel ?? 'Latest reading',
+                            value: _formattedRawValue(latest, locale),
+                            unit: latest.unit,
+                            statusColor: latestStatus.statusColor,
+                            icon: latest.type == 'sugar'
+                                ? Icons.water_drop_outlined
+                                : Icons.favorite_outline_rounded,
+                            subtitle: formatReadingDateTime(
+                              latest.measuredAt,
+                              locale: locale,
+                            ),
+                            trailing: StatusChip(
+                              label: latestStatus.label,
+                              variant: latestStatus.variant,
+                              icon: latestStatus.icon,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
                         TrendChart(
                           readings: response.readings,
                           readingType: filter.type,
@@ -211,33 +316,18 @@ class ReadingHistoryScreen extends ConsumerWidget {
                           selectedDays: filter.days,
                           showDaysToggle: false,
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpacing.lg),
                         if (groups.isEmpty)
-                          Container(
+                          KeyedSubtree(
                             key: const Key('reading_history_empty'),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 36,
-                              horizontal: 16,
-                            ),
-                            alignment: Alignment.center,
-                            child: Column(
-                              children: [
-                                Icon(
-                                  Icons.monitor_heart_outlined,
-                                  size: 48,
-                                  color: theme.colorScheme.onSurfaceVariant
-                                      .withValues(alpha: 0.6),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  l10n?.noHistoryReadings ??
-                                      'No readings recorded in this period',
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
+                            child: EmptyStateView(
+                              icon: Icons.monitor_heart_outlined,
+                              title: l10n?.noHistoryReadings ??
+                                  'No readings recorded in this period',
+                              actionLabel: l10n?.addReading ?? 'Add reading',
+                              actionIcon: Icons.add_rounded,
+                              onAction: () =>
+                                  _openAddReading(context, filter.type),
                             ),
                           )
                         else
@@ -270,23 +360,20 @@ class ReadingHistoryScreen extends ConsumerWidget {
   }) {
     return Padding(
       key: Key('reading_day_group_${group.dateKey}'),
-      padding: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text(
-              formatReadingDate(group.date, locale: locale),
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                fontSize: 17,
-                color: theme.colorScheme.onSurface,
-              ),
+          SectionHeader(
+            title: formatReadingDate(group.date, locale: locale),
+            padding: const EdgeInsets.only(
+              left: AppSpacing.xs,
+              bottom: AppSpacing.sm,
             ),
           ),
           for (final reading in group.readings)
             _buildReadingTile(
+              context: context,
               theme: theme,
               l10n: l10n,
               locale: locale,
@@ -298,6 +385,7 @@ class ReadingHistoryScreen extends ConsumerWidget {
   }
 
   Widget _buildReadingTile({
+    required BuildContext context,
     required ThemeData theme,
     required AppLocalizations? l10n,
     required String locale,
@@ -307,44 +395,23 @@ class ReadingHistoryScreen extends ConsumerWidget {
     final timeLabel =
         dt != null ? formatReadingTime(dt, locale: locale) : '';
 
-    final String valueDisplay;
-    if (reading.type == 'sugar') {
-      final formattedVal = formatSugarValue(
-        reading.value ?? 0.0,
-        reading.unit,
-        locale: locale,
-      );
-      valueDisplay = '$formattedVal ${reading.unit}';
-    } else {
-      final formattedBp = formatBpValue(
-        reading.systolic ?? 0,
-        reading.diastolic ?? 0,
-        locale: locale,
-      );
-      valueDisplay = '$formattedBp ${reading.unit}';
-    }
-
+    final formattedValue = _formattedRawValue(reading, locale);
+    final valueDisplay = '$formattedValue ${reading.unit}';
     final contextText = _contextLabel(reading.context, l10n);
+    final status = _readingStatus(context, reading, l10n);
 
-    return Container(
+    return AppCard(
       key: Key('reading_item_${reading.id}'),
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.65),
-        ),
-      ),
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
               color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: AppRadius.buttonBorder,
             ),
             child: Icon(
               reading.type == 'sugar'
@@ -354,7 +421,7 @@ class ReadingHistoryScreen extends ConsumerWidget {
               size: 24,
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -363,32 +430,30 @@ class ReadingHistoryScreen extends ConsumerWidget {
                   valueDisplay,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    fontSize: 20,
                     color: theme.colorScheme.onSurface,
                   ),
                 ),
-                if (contextText.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
+                const SizedBox(height: AppSpacing.xs),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    StatusChip(
+                      label: status.label,
+                      variant: status.variant,
+                      icon: status.icon,
                     ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      contextText,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        fontWeight: FontWeight.w600,
+                    if (contextText.isNotEmpty)
+                      StatusChip(
+                        label: contextText,
+                        variant: StatusChipVariant.neutral,
                       ),
-                    ),
-                  ),
-                ],
-                if (reading.notes != null && reading.notes!.trim().isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  ],
+                ),
+                if (reading.notes != null &&
+                    reading.notes!.trim().isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xs),
                   Text(
                     reading.notes!.trim(),
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -399,7 +464,8 @@ class ReadingHistoryScreen extends ConsumerWidget {
               ],
             ),
           ),
-          if (timeLabel.isNotEmpty)
+          if (timeLabel.isNotEmpty) ...[
+            const SizedBox(width: AppSpacing.sm),
             Text(
               timeLabel,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -407,6 +473,7 @@ class ReadingHistoryScreen extends ConsumerWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
+          ],
         ],
       ),
     );

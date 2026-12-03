@@ -158,9 +158,9 @@ void main() {
       expect(find.text('Systolic'), findsOneWidget);
       expect(find.text('Diastolic'), findsOneWidget);
 
-      // No diagnostic labels
+      // StatusChip shows High for the 140/90 mmHg reading
       expect(find.text('Normal'), findsNothing);
-      expect(find.text('High'), findsNothing);
+      expect(find.text('High'), findsWidgets);
       expect(find.text('Low'), findsNothing);
     });
 

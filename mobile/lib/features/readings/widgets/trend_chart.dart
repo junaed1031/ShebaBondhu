@@ -2,8 +2,10 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_models.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 
 class TrendChart extends StatelessWidget {
   final List<ReadingModel> readings;
@@ -27,6 +29,7 @@ class TrendChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final appColors = context.appColors;
     final locale = l10n?.localeName ?? 'bn';
 
     // Sort newest first to identify latest unit, then reverse to chronological.
@@ -71,140 +74,133 @@ class TrendChart extends StatelessWidget {
       }
     }
 
-    return Container(
+    return KeyedSubtree(
       key: const Key('reading_trend_chart_card'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n?.trendChartTitle ?? 'Trend',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                      ),
-                    ),
-                    if (avgText != null) ...[
-                      const SizedBox(height: 2),
+      child: AppCard(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        avgText,
-                        key: const Key('trend_chart_avg_text'),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+                        l10n?.trendChartTitle ?? 'Trend',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
+                      if (avgText != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          avgText,
+                          key: const Key('trend_chart_avg_text'),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              if (showDaysToggle)
-                SegmentedButton<int>(
-                  key: const Key('trend_days_toggle'),
-                  showSelectedIcon: false,
-                  style: SegmentedButton.styleFrom(
-                    minimumSize: const Size(0, 40),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  segments: [
-                    ButtonSegment<int>(
-                      value: 7,
-                      label: Text(l10n?.days7Filter ?? '7 days'),
+                if (showDaysToggle)
+                  SegmentedButton<int>(
+                    key: const Key('trend_days_toggle'),
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      visualDensity: VisualDensity.compact,
                     ),
-                    ButtonSegment<int>(
-                      value: 30,
-                      label: Text(l10n?.days30Filter ?? '30 days'),
-                    ),
-                  ],
-                  selected: {selectedDays},
-                  onSelectionChanged: (selection) {
-                    if (selection.isNotEmpty) {
-                      onDaysChanged?.call(selection.first);
-                    }
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          if (chronological.isEmpty)
-            Container(
-              key: const Key('trend_chart_empty_state'),
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 28),
-              alignment: Alignment.center,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.show_chart_rounded,
-                    size: 42,
-                    color: theme.colorScheme.onSurfaceVariant.withValues(
-                      alpha: 0.55,
-                    ),
+                    segments: [
+                      ButtonSegment<int>(
+                        value: 7,
+                        label: Text(l10n?.days7Filter ?? '7 days'),
+                      ),
+                      ButtonSegment<int>(
+                        value: 30,
+                        label: Text(l10n?.days30Filter ?? '30 days'),
+                      ),
+                    ],
+                    selected: {selectedDays},
+                    onSelectionChanged: (selection) {
+                      if (selection.isNotEmpty) {
+                        onDaysChanged?.call(selection.first);
+                      }
+                    },
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n?.noTrendData ?? 'No readings in this period',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            )
-          else ...[
-            if (readingType == 'bp') ...[
-              Row(
-                children: [
-                  _LegendDot(
-                    color: theme.colorScheme.primary,
-                    label: l10n?.systolicLegend ?? 'Systolic',
-                  ),
-                  const SizedBox(width: 16),
-                  _LegendDot(
-                    color: theme.colorScheme.secondary,
-                    label: l10n?.diastolicLegend ?? 'Diastolic',
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-            ],
-            SizedBox(
-              key: const Key('trend_line_chart'),
-              height: 220,
-              child: _buildLineChart(
-                context: context,
-                theme: theme,
-                locale: locale,
-                chronological: chronological,
-                latestUnit: latestUnit,
-                axisLabel: axisLabel,
-              ),
+              ],
             ),
+            const SizedBox(height: AppSpacing.md),
+            if (chronological.isEmpty)
+              Container(
+                key: const Key('trend_chart_empty_state'),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
+                alignment: Alignment.center,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.show_chart_rounded,
+                      size: 42,
+                      color: theme.colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.55,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      l10n?.noTrendData ?? 'No readings in this period',
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              Wrap(
+                spacing: AppSpacing.lg,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  if (readingType == 'bp') ...[
+                    _LegendDot(
+                      color: theme.colorScheme.primary,
+                      label: l10n?.systolicLegend ?? 'Systolic',
+                    ),
+                    _LegendDot(
+                      color: theme.colorScheme.tertiary,
+                      label: l10n?.diastolicLegend ?? 'Diastolic',
+                    ),
+                  ],
+                  _LegendDot(
+                    color: appColors.success.withValues(alpha: 0.35),
+                    label: l10n?.normalRangeLegend ?? 'Normal range',
+                    isBand: true,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              SizedBox(
+                key: const Key('trend_line_chart'),
+                height: 220,
+                child: _buildLineChart(
+                  context: context,
+                  theme: theme,
+                  appColors: appColors,
+                  locale: locale,
+                  chronological: chronological,
+                  latestUnit: latestUnit,
+                  axisLabel: axisLabel,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -212,13 +208,14 @@ class TrendChart extends StatelessWidget {
   Widget _buildLineChart({
     required BuildContext context,
     required ThemeData theme,
+    required AppColors appColors,
     required String locale,
     required List<ReadingModel> chronological,
     required String latestUnit,
     required String axisLabel,
   }) {
     final primaryLineColor = theme.colorScheme.primary;
-    final secondaryLineColor = theme.colorScheme.secondary;
+    final secondaryLineColor = theme.colorScheme.tertiary;
 
     final List<FlSpot> primarySpots = [];
     final List<FlSpot> secondarySpots = [];
@@ -258,12 +255,43 @@ class TrendChart extends StatelessWidget {
     final labelDecimals =
         (readingType == 'sugar' && latestUnit == 'mmol/L') ? 1 : 0;
 
+    final bandColor = appColors.success.withValues(
+      alpha: theme.brightness == Brightness.dark ? 0.16 : 0.12,
+    );
+    final horizontalBands = <HorizontalRangeAnnotation>[];
+    void addBand(double rawLow, double rawHigh) {
+      final y1 = math.max(minY, rawLow);
+      final y2 = math.min(maxY, rawHigh);
+      if (y2 > y1) {
+        horizontalBands.add(
+          HorizontalRangeAnnotation(
+            y1: y1,
+            y2: y2,
+            color: bandColor,
+          ),
+        );
+      }
+    }
+
+    if (readingType == 'sugar') {
+      addBand(
+        convertSugarValue(70.0, 'mg/dL', latestUnit),
+        convertSugarValue(140.0, 'mg/dL', latestUnit),
+      );
+    } else {
+      addBand(60.0, 80.0);
+      addBand(90.0, 120.0);
+    }
+
     return LineChart(
       LineChartData(
         minX: minX,
         maxX: maxX,
         minY: minY,
         maxY: maxY,
+        rangeAnnotations: RangeAnnotations(
+          horizontalRangeAnnotations: horizontalBands,
+        ),
         gridData: FlGridData(
           show: true,
           drawVerticalLine: false,
@@ -288,6 +316,7 @@ class TrendChart extends StatelessWidget {
         lineTouchData: LineTouchData(
           enabled: true,
           touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) => theme.colorScheme.inverseSurface,
             getTooltipItems: (touchedSpots) {
               return touchedSpots.map((spot) {
                 final valText = formatReadingNumber(
@@ -297,11 +326,14 @@ class TrendChart extends StatelessWidget {
                 );
                 return LineTooltipItem(
                   '$valText $latestUnit',
-                  TextStyle(
-                    color: theme.colorScheme.onInverseSurface,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                  ),
+                  theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onInverseSurface,
+                        fontWeight: FontWeight.bold,
+                      ) ??
+                      TextStyle(
+                        color: theme.colorScheme.onInverseSurface,
+                        fontWeight: FontWeight.bold,
+                      ),
                 );
               }).toList();
             },
@@ -323,10 +355,10 @@ class TrendChart extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            axisNameSize: 22,
+            axisNameSize: 24,
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 44,
+              reservedSize: 48,
               interval: yInterval,
               getTitlesWidget: (value, meta) {
                 return SideTitleWidget(
@@ -337,9 +369,10 @@ class TrendChart extends StatelessWidget {
                       locale: locale,
                       maxDecimals: labelDecimals,
                     ),
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    maxLines: 1,
+                    softWrap: false,
+                    style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
-                      fontSize: 11,
                     ),
                   ),
                 );
@@ -349,7 +382,7 @@ class TrendChart extends StatelessWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 30,
+              reservedSize: 32,
               interval: 1,
               getTitlesWidget: (value, meta) {
                 final rounded = value.round();
@@ -370,9 +403,10 @@ class TrendChart extends StatelessWidget {
                   meta: meta,
                   child: Text(
                     formatReadingShortDate(dt, locale: locale),
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    maxLines: 1,
+                    softWrap: false,
+                    style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
-                      fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -387,7 +421,15 @@ class TrendChart extends StatelessWidget {
             isCurved: false,
             color: primaryLineColor,
             barWidth: 3,
-            dotData: const FlDotData(show: true),
+            dotData: FlDotData(
+              show: true,
+              getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
+                radius: 4,
+                color: bar.color ?? primaryLineColor,
+                strokeWidth: 2,
+                strokeColor: theme.colorScheme.surface,
+              ),
+            ),
             belowBarData: BarAreaData(show: false),
           ),
           if (readingType == 'bp')
@@ -396,7 +438,16 @@ class TrendChart extends StatelessWidget {
               isCurved: false,
               color: secondaryLineColor,
               barWidth: 3,
-              dotData: const FlDotData(show: true),
+              dotData: FlDotData(
+                show: true,
+                getDotPainter: (spot, percent, bar, index) =>
+                    FlDotCirclePainter(
+                  radius: 4,
+                  color: bar.color ?? secondaryLineColor,
+                  strokeWidth: 2,
+                  strokeColor: theme.colorScheme.surface,
+                ),
+              ),
               belowBarData: BarAreaData(show: false),
             ),
         ],
@@ -415,10 +466,12 @@ class TrendChart extends StatelessWidget {
 class _LegendDot extends StatelessWidget {
   final Color color;
   final String label;
+  final bool isBand;
 
   const _LegendDot({
     required this.color,
     required this.label,
+    this.isBand = false,
   });
 
   @override
@@ -427,14 +480,15 @@ class _LegendDot extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 12,
-          height: 12,
+          width: isBand ? 14 : 12,
+          height: isBand ? 10 : 12,
           decoration: BoxDecoration(
             color: color,
-            shape: BoxShape.circle,
+            shape: isBand ? BoxShape.rectangle : BoxShape.circle,
+            borderRadius: isBand ? BorderRadius.circular(AppRadius.chip / 2) : null,
           ),
         ),
-        const SizedBox(width: 6),
+        const SizedBox(width: AppSpacing.xs),
         Text(
           label,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(

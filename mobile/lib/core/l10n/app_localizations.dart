@@ -3025,6 +3025,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sun'**
   String get weekdaySunShort;
+
+  /// No description provided for @readingStatusNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get readingStatusNormal;
+
+  /// No description provided for @readingStatusHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get readingStatusHigh;
+
+  /// No description provided for @readingStatusLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get readingStatusLow;
+
+  /// No description provided for @readingLatestLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest reading'**
+  String get readingLatestLabel;
+
+  /// No description provided for @normalRangeLegend.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal range'**
+  String get normalRangeLegend;
 }
 
 class _AppLocalizationsDelegate

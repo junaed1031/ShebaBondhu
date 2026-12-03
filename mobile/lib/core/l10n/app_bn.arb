@@ -508,6 +508,11 @@
   "weekdayThuShort": "বৃহঃ",
   "weekdayFriShort": "শুক্র",
   "weekdaySatShort": "শনি",
-  "weekdaySunShort": "রবি"
+  "weekdaySunShort": "রবি",
+  "readingStatusNormal": "স্বাভাবিক",
+  "readingStatusHigh": "বেশি",
+  "readingStatusLow": "কম",
+  "readingLatestLabel": "সর্বশেষ রিডিং",
+  "normalRangeLegend": "স্বাভাবিক পরিসীমা"
 }
 
