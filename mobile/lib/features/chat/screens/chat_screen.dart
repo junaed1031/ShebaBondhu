@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/location_service.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 import 'package:sheba_bondhu/features/chat/providers/chat_provider.dart';
@@ -16,6 +17,7 @@ import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
 import 'package:sheba_bondhu/features/chat/widgets/voice_input_button.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
+import 'package:sheba_bondhu/shared/widgets/state_views.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   final EmergencyUrlLauncher? urlLauncher;
@@ -35,11 +37,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final FocusNode _inputFocusNode = FocusNode();
   String _voiceBaseText = '';
   bool _applyingVoiceText = false;
+  double _lastViewInsetsBottom = 0;
 
   @override
   void initState() {
     super.initState();
     _inputController.addListener(_onInputChanged);
+    _scrollToBottom(animated: false);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    if (bottomInset > _lastViewInsetsBottom && _scrollController.hasClients) {
+      _scrollToBottom(animated: true);
+    }
+    _lastViewInsetsBottom = bottomInset;
   }
 
   @override
@@ -73,6 +87,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _scrollController.jumpTo(maxExtent);
       }
     });
+  }
+
+  void _fillExamplePrompt(String prompt) {
+    final clamped = prompt.characters.length > kMaxChatMessageLength
+        ? prompt.characters.take(kMaxChatMessageLength).toString()
+        : prompt;
+    _inputController.value = TextEditingValue(
+      text: clamped,
+      selection: TextSelection.collapsed(offset: clamped.length),
+    );
+    _inputFocusNode.requestFocus();
   }
 
   void _applyRecognizedWords(String recognizedWords) {
@@ -166,7 +191,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final locale = l10n?.localeName ?? 'bn';
+    final resolvedL10n =
+        l10n ?? lookupAppLocalizations(const Locale('bn'));
+    final locale = resolvedL10n.localeName;
     final chatAsync = ref.watch(chatProvider);
     final voiceState = ref.watch(voiceInputProvider);
     final now = ref.watch(chatClockProvider)();
@@ -208,10 +235,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         _inputController.text.trim().isNotEmpty &&
         charCount <= kMaxChatMessageLength;
 
-    final resolvedL10n =
-        l10n ?? lookupAppLocalizations(const Locale('bn'));
-
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       appBar: AppTopBar(
         title: resolvedL10n.navShebaAi,
         actions: [
@@ -228,10 +253,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         top: false,
         child: Column(
           children: [
-            _DisclaimerBanner(
-              text: l10n?.chatDisclaimer ??
-                  'This is guidance, not a diagnosis. In an emergency call 999.',
-            ),
+            _DisclaimerBanner(text: resolvedL10n.chatDisclaimer),
             if (chatState?.activeEmergency != null)
               EmergencyCard(
                 resolution: chatState!.activeEmergency!,
@@ -243,22 +265,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
             Expanded(
               child: chatAsync.when(
-                loading: () => _ChatLoadingView(
-                  label: l10n?.chatLoadingMessages ?? 'Loading conversation...',
+                loading: () => KeyedSubtree(
+                  key: const Key('chat_loading_state'),
+                  child: LoadingView(message: resolvedL10n.chatLoadingMessages),
                 ),
-                error: (err, _) => _ChatErrorView(
-                  message: l10n?.chatLoadError ??
-                      'Could not load conversation. Please try again.',
-                  retryLabel: l10n?.retry ?? 'Retry',
-                  onRetry: () =>
-                      ref.read(chatProvider.notifier).retryInitialLoad(),
+                error: (err, _) => KeyedSubtree(
+                  key: const Key('chat_load_error_state'),
+                  child: ErrorStateView(
+                    message: resolvedL10n.chatLoadError,
+                    retryLabel: resolvedL10n.retry,
+                    onRetry: () =>
+                        ref.read(chatProvider.notifier).retryInitialLoad(),
+                    retryButtonKey: const Key('chat_load_retry_button'),
+                  ),
                 ),
                 data: (data) {
                   if (data.messages.isEmpty && !data.isSending) {
                     return _ChatEmptyView(
-                      title: l10n?.chatEmptyTitle ?? 'Ask Sheba AI',
-                      subtitle: l10n?.chatEmptySubtitle ??
-                          'Ask a question about your health or symptoms in Bangla or English.',
+                      title: resolvedL10n.chatEmptyTitle,
+                      subtitle: resolvedL10n.chatEmptySubtitle,
+                      promptsHeader: resolvedL10n.chatExamplePromptsHeader,
+                      examplePrompts: [
+                        resolvedL10n.chatExamplePrompt1,
+                        resolvedL10n.chatExamplePrompt2,
+                        resolvedL10n.chatExamplePrompt3,
+                        resolvedL10n.chatExamplePrompt4,
+                      ],
+                      enabled: canType,
+                      onSelectPrompt: _fillExamplePrompt,
                     );
                   }
 
@@ -271,15 +305,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     keyboardDismissBehavior:
                         ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
                     ),
                     itemCount: itemCount,
                     itemBuilder: (context, index) {
                       if (index >= data.messages.length) {
                         return TypingIndicatorBubble(
-                          label: l10n?.chatTypingIndicator ??
-                              'Sheba AI is typing...',
+                          label: resolvedL10n.chatTypingIndicator,
                         );
                       }
                       final msg = data.messages[index];
@@ -296,10 +329,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           MessageBubble(
                             message: msg,
                             locale: locale,
-                            copiedNotice:
-                                l10n?.chatMessageCopied ?? 'Message copied',
-                            copyTooltip: l10n?.chatCopyTooltip ??
-                                'Long press to copy message',
+                            copiedNotice: resolvedL10n.chatMessageCopied,
+                            copyTooltip: resolvedL10n.chatCopyTooltip,
                           ),
                           if (yellowResolution.kind == SeverityCardKind.yellow)
                             YellowDoctorCard(
@@ -313,14 +344,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
             ),
             if (chatState != null && isRateLimited)
-              _RateLimitBanner(
-                message: l10n?.chatRateLimitReached ??
-                    "You have reached today's chat limit. Please try again tomorrow.",
-              )
+              _RateLimitBanner(message: resolvedL10n.chatRateLimitReached)
             else if (chatState != null && chatState.sendError != null)
               _SendErrorBanner(
                 errorKind: chatState.sendError!,
-                l10n: l10n,
+                l10n: resolvedL10n,
                 canRetry: chatState.canRetrySend,
                 isRetrying: isSending,
                 onRetry: _handleSend,
@@ -328,7 +356,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             if (voiceState.feedback != null)
               _VoiceFeedbackBanner(
                 feedbackKind: voiceState.feedback!,
-                l10n: l10n,
+                l10n: resolvedL10n,
                 onOpenSettings: () =>
                     ref.read(voiceInputProvider.notifier).openSettings(),
                 onDismiss: () =>
@@ -343,23 +371,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               isVoiceListening: voiceState.isListening,
               isVoiceInitializing: voiceState.isInitializing,
               charCount: charCount,
-              locale: locale,
               hintText: isRateLimited
-                  ? (l10n?.chatInputDisabledTomorrowHint ??
-                      'Daily limit reached — available again tomorrow')
-                  : (l10n?.chatInputHint ?? 'Type your health question...'),
-              counterText: l10n?.chatCharCounter(
-                    localizeDigits('$charCount', locale),
-                    localizeDigits('$kMaxChatMessageLength', locale),
-                  ) ??
-                  '${localizeDigits('$charCount', locale)}/${localizeDigits('$kMaxChatMessageLength', locale)}',
-              listeningLabel: l10n?.voiceListeningIndicator ??
-                  'Listening... Tap mic to stop',
-              voiceStartTooltip:
-                  l10n?.voiceMicStartTooltip ?? 'Start voice input',
-              voiceStopTooltip:
-                  l10n?.voiceMicStopTooltip ?? 'Stop voice input',
-              sendTooltip: l10n?.chatSendTooltip ?? 'Send message',
+                  ? resolvedL10n.chatInputDisabledTomorrowHint
+                  : resolvedL10n.chatInputHint,
+              counterText: resolvedL10n.chatCharCounter(
+                localizeDigits('$charCount', locale),
+                localizeDigits('$kMaxChatMessageLength', locale),
+              ),
+              listeningLabel: resolvedL10n.voiceListeningIndicator,
+              voiceStartTooltip: resolvedL10n.voiceMicStartTooltip,
+              voiceStopTooltip: resolvedL10n.voiceMicStopTooltip,
+              sendTooltip: resolvedL10n.chatSendTooltip,
               onToggleVoice: () => _handleVoiceToggle(locale),
               onSend: _handleSend,
             ),
@@ -381,9 +403,12 @@ class _DisclaimerBanner extends StatelessWidget {
     return Container(
       key: const Key('chat_disclaimer_banner'),
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.75),
+        color: theme.colorScheme.surfaceContainerLow,
         border: Border(
           bottom: BorderSide(
             color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
@@ -395,18 +420,16 @@ class _DisclaimerBanner extends StatelessWidget {
         children: [
           Icon(
             Icons.info_outline_rounded,
-            size: 20,
-            color: theme.colorScheme.onSecondaryContainer,
+            size: 16,
+            color: theme.colorScheme.onSurfaceVariant,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               text,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w600,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
                 height: 1.35,
-                color: theme.colorScheme.onSecondaryContainer,
               ),
             ),
           ),
@@ -416,102 +439,21 @@ class _DisclaimerBanner extends StatelessWidget {
   }
 }
 
-class _ChatLoadingView extends StatelessWidget {
-  final String label;
-
-  const _ChatLoadingView({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      key: const Key('chat_loading_state'),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(strokeWidth: 3),
-            const SizedBox(height: 16),
-            Text(
-              label,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontSize: 17,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ChatErrorView extends StatelessWidget {
-  final String message;
-  final String retryLabel;
-  final VoidCallback onRetry;
-
-  const _ChatErrorView({
-    required this.message,
-    required this.retryLabel,
-    required this.onRetry,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      key: const Key('chat_load_error_state'),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.error_outline_rounded,
-              size: 48,
-              color: theme.colorScheme.error,
-            ),
-            const SizedBox(height: 14),
-            Text(
-              message,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurface,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 18),
-            OutlinedButton.icon(
-              key: const Key('chat_load_retry_button'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(140, 48),
-                textStyle: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: Text(retryLabel),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _ChatEmptyView extends StatelessWidget {
   final String title;
   final String subtitle;
+  final String promptsHeader;
+  final List<String> examplePrompts;
+  final bool enabled;
+  final ValueChanged<String> onSelectPrompt;
 
   const _ChatEmptyView({
     required this.title,
     required this.subtitle,
+    required this.promptsHeader,
+    required this.examplePrompts,
+    required this.enabled,
+    required this.onSelectPrompt,
   });
 
   @override
@@ -520,43 +462,104 @@ class _ChatEmptyView extends StatelessWidget {
     return Center(
       key: const Key('chat_empty_state'),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 84,
-              height: 84,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-                shape: BoxShape.circle,
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    size: 32,
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
               ),
-              child: Icon(
-                Icons.chat_bubble_outline_rounded,
-                size: 42,
-                color: theme.colorScheme.primary,
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                title,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                textAlign: TextAlign.center,
               ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              title,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                subtitle,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  height: 1.5,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 10),
-            Text(
-              subtitle,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontSize: 16.5,
-                height: 1.45,
-                color: theme.colorScheme.onSurfaceVariant,
+              const SizedBox(height: AppSpacing.xl),
+              Text(
+                promptsHeader,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-              textAlign: TextAlign.center,
-            ),
-          ],
+              const SizedBox(height: AppSpacing.sm),
+              for (int i = 0; i < examplePrompts.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.sm),
+                Material(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: AppRadius.buttonBorder,
+                    side: BorderSide(
+                      color: theme.colorScheme.outlineVariant,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: Key('chat_example_prompt_$i'),
+                    onTap: enabled
+                        ? () => onSelectPrompt(examplePrompts[i])
+                        : null,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.lg,
+                          vertical: AppSpacing.md,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                examplePrompts[i],
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  height: 1.45,
+                                  color: enabled
+                                      ? theme.colorScheme.onSurface
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Icon(
+                              Icons.north_west_rounded,
+                              size: 18,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -571,12 +574,16 @@ class _RateLimitBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.appColors;
     return Container(
       key: const Key('chat_rate_limit_banner'),
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       decoration: BoxDecoration(
-        color: theme.colorScheme.tertiaryContainer,
+        color: colors.warningContainer,
         border: Border(
           top: BorderSide(
             color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
@@ -588,16 +595,15 @@ class _RateLimitBanner extends StatelessWidget {
           Icon(
             Icons.schedule_rounded,
             size: 22,
-            color: theme.colorScheme.onTertiaryContainer,
+            color: colors.onWarningContainer,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
               message,
               style: theme.textTheme.bodyMedium?.copyWith(
-                fontSize: 15.5,
                 fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onTertiaryContainer,
+                color: colors.onWarningContainer,
               ),
             ),
           ),
@@ -609,7 +615,7 @@ class _RateLimitBanner extends StatelessWidget {
 
 class _SendErrorBanner extends StatelessWidget {
   final ChatSendErrorKind errorKind;
-  final AppLocalizations? l10n;
+  final AppLocalizations l10n;
   final bool canRetry;
   final bool isRetrying;
   final VoidCallback onRetry;
@@ -625,17 +631,13 @@ class _SendErrorBanner extends StatelessWidget {
   String _message() {
     switch (errorKind) {
       case ChatSendErrorKind.rateLimited:
-        return l10n?.chatRateLimitReached ??
-            "You have reached today's chat limit. Please try again tomorrow.";
+        return l10n.chatRateLimitReached;
       case ChatSendErrorKind.llmUnavailable:
-        return l10n?.chatErrorLlmUnavailable ??
-            'AI assistant is temporarily unavailable. Please try again later.';
+        return l10n.chatErrorLlmUnavailable;
       case ChatSendErrorKind.network:
-        return l10n?.chatErrorNetwork ??
-            'No internet connection. Please try again.';
+        return l10n.chatErrorNetwork;
       case ChatSendErrorKind.serviceNotConfigured:
-        return l10n?.chatErrorServiceNotAvailable ??
-            'Service is currently not available.';
+        return l10n.chatErrorServiceNotAvailable;
     }
   }
 
@@ -645,7 +647,10 @@ class _SendErrorBanner extends StatelessWidget {
     return Container(
       key: const Key('chat_error_banner'),
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       decoration: BoxDecoration(
         color: theme.colorScheme.errorContainer,
         border: Border(
@@ -661,32 +666,27 @@ class _SendErrorBanner extends StatelessWidget {
             size: 22,
             color: theme.colorScheme.onErrorContainer,
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
               _message(),
               style: theme.textTheme.bodyMedium?.copyWith(
-                fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: theme.colorScheme.onErrorContainer,
               ),
             ),
           ),
           if (canRetry) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             FilledButton.tonalIcon(
               key: const Key('chat_retry_button'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size(96, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                textStyle: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               ),
               onPressed: isRetrying ? null : onRetry,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: Text(l10n?.retry ?? 'Retry'),
+              label: Text(l10n.retry),
             ),
           ],
         ],
@@ -697,7 +697,7 @@ class _SendErrorBanner extends StatelessWidget {
 
 class _VoiceFeedbackBanner extends StatelessWidget {
   final VoiceFeedbackKind feedbackKind;
-  final AppLocalizations? l10n;
+  final AppLocalizations l10n;
   final VoidCallback onOpenSettings;
   final VoidCallback onDismiss;
 
@@ -711,36 +711,31 @@ class _VoiceFeedbackBanner extends StatelessWidget {
   String _message() {
     switch (feedbackKind) {
       case VoiceFeedbackKind.banglaUnavailable:
-        return l10n?.voiceBanglaUnavailable ??
-            'Bangla voice input is not available on this phone, please type';
+        return l10n.voiceBanglaUnavailable;
       case VoiceFeedbackKind.permissionDenied:
-        return l10n?.voicePermissionDenied ??
-            'Microphone permission was denied. Please allow microphone access or type your message.';
+        return l10n.voicePermissionDenied;
       case VoiceFeedbackKind.permissionPermanentlyDenied:
-        return l10n?.voicePermissionPermanentlyDenied ??
-            'Microphone permission is turned off. Open Settings to allow microphone access, or type your message.';
+        return l10n.voicePermissionPermanentlyDenied;
       case VoiceFeedbackKind.noSpeechDetected:
-        return l10n?.voiceNoSpeechDetected ??
-            'No speech detected. Tap the microphone to try again, or type your message.';
+        return l10n.voiceNoSpeechDetected;
       case VoiceFeedbackKind.unavailableOnDevice:
-        return l10n?.voiceUnavailableOnDevice ??
-            'Voice input is not available on this phone, please type.';
+        return l10n.voiceUnavailableOnDevice;
       case VoiceFeedbackKind.genericError:
-        return l10n?.voiceErrorGeneric ??
-            'Voice input could not complete. Please try again or type your message.';
+        return l10n.voiceErrorGeneric;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = context.appColors;
     final isWarningOnly = feedbackKind == VoiceFeedbackKind.banglaUnavailable ||
         feedbackKind == VoiceFeedbackKind.noSpeechDetected;
     final bgColor = isWarningOnly
-        ? theme.colorScheme.secondaryContainer
+        ? colors.warningContainer
         : theme.colorScheme.errorContainer;
     final fgColor = isWarningOnly
-        ? theme.colorScheme.onSecondaryContainer
+        ? colors.onWarningContainer
         : theme.colorScheme.onErrorContainer;
     final icon = isWarningOnly
         ? Icons.info_outline_rounded
@@ -749,7 +744,10 @@ class _VoiceFeedbackBanner extends StatelessWidget {
     return Container(
       key: const Key('voice_feedback_banner'),
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
         color: bgColor,
         border: Border(
@@ -761,12 +759,11 @@ class _VoiceFeedbackBanner extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, size: 22, color: fgColor),
-          const SizedBox(width: 10),
+          const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(
               _message(),
               style: theme.textTheme.bodyMedium?.copyWith(
-                fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: fgColor,
               ),
@@ -774,27 +771,23 @@ class _VoiceFeedbackBanner extends StatelessWidget {
           ),
           if (feedbackKind ==
               VoiceFeedbackKind.permissionPermanentlyDenied) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: AppSpacing.sm),
             FilledButton.tonal(
               key: const Key('voice_open_settings_button'),
               style: FilledButton.styleFrom(
-                minimumSize: const Size(88, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                textStyle: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                minimumSize: const Size(88, 48),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               ),
               onPressed: onOpenSettings,
-              child: Text(l10n?.voiceOpenSettings ?? 'Open Settings'),
+              child: Text(l10n.voiceOpenSettings),
             ),
           ],
           IconButton(
             key: const Key('voice_feedback_dismiss_button'),
             onPressed: onDismiss,
             icon: Icon(Icons.close_rounded, color: fgColor, size: 20),
-            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-            tooltip: l10n?.dismiss ?? 'Dismiss',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            tooltip: l10n.dismiss,
           ),
         ],
       ),
@@ -811,7 +804,6 @@ class _ChatInputBar extends StatelessWidget {
   final bool isVoiceListening;
   final bool isVoiceInitializing;
   final int charCount;
-  final String locale;
   final String hintText;
   final String counterText;
   final String listeningLabel;
@@ -830,7 +822,6 @@ class _ChatInputBar extends StatelessWidget {
     required this.isVoiceListening,
     required this.isVoiceInitializing,
     required this.charCount,
-    required this.locale,
     required this.hintText,
     required this.counterText,
     required this.listeningLabel,
@@ -845,9 +836,21 @@ class _ChatInputBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final atLimit = charCount >= kMaxChatMessageLength;
+    final inputBorderRadius = BorderRadius.circular(AppSpacing.xl);
+    final idleBorderColor = isVoiceListening
+        ? theme.colorScheme.error
+        : theme.colorScheme.outlineVariant;
+    final focusedBorderColor = isVoiceListening
+        ? theme.colorScheme.error
+        : theme.colorScheme.primary;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.md,
+        AppSpacing.sm,
+      ),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         border: Border(
@@ -871,7 +874,7 @@ class _ChatInputBar extends StatelessWidget {
                   focusNode: focusNode,
                   enabled: enabled,
                   minLines: 1,
-                  maxLines: 5,
+                  maxLines: 4,
                   keyboardType: TextInputType.multiline,
                   textInputAction: TextInputAction.newline,
                   maxLength: kMaxChatMessageLength,
@@ -883,14 +886,12 @@ class _ChatInputBar extends StatelessWidget {
                     maxLength,
                   }) =>
                       null,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    height: 1.4,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    height: 1.45,
                   ),
                   decoration: InputDecoration(
                     hintText: hintText,
-                    hintStyle: TextStyle(
-                      fontSize: 16,
+                    hintStyle: theme.textTheme.bodyLarge?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                     filled: true,
@@ -899,32 +900,31 @@ class _ChatInputBar extends StatelessWidget {
                         : theme.colorScheme.surfaceContainerHighest
                             .withValues(alpha: 0.6),
                     contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
                     ),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      borderSide: BorderSide(
-                        color: theme.colorScheme.outlineVariant,
-                      ),
+                      borderRadius: inputBorderRadius,
+                      borderSide: BorderSide(color: idleBorderColor),
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: inputBorderRadius,
                       borderSide: BorderSide(
-                        color: theme.colorScheme.outlineVariant,
+                        color: idleBorderColor,
+                        width: isVoiceListening ? 1.5 : 1.0,
                       ),
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: inputBorderRadius,
                       borderSide: BorderSide(
-                        color: theme.colorScheme.primary,
+                        color: focusedBorderColor,
                         width: 1.8,
                       ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               VoiceInputButton(
                 isListening: isVoiceListening,
                 isInitializing: isVoiceInitializing,
@@ -933,22 +933,22 @@ class _ChatInputBar extends StatelessWidget {
                 stopTooltip: voiceStopTooltip,
                 onPressed: onToggleVoice,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               SizedBox(
-                width: 52,
-                height: 52,
+                width: 48,
+                height: 48,
                 child: IconButton.filled(
                   key: const Key('chat_send_button'),
                   onPressed: canSend ? onSend : null,
                   tooltip: sendTooltip,
-                  iconSize: 24,
+                  iconSize: 22,
                   icon: isSending
                       ? SizedBox(
-                          width: 22,
-                          height: 22,
+                          width: 20,
+                          height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.2,
-                            color: theme.colorScheme.onPrimary,
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
                         )
                       : const Icon(Icons.send_rounded),
@@ -956,17 +956,16 @@ class _ChatInputBar extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.xs),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
             child: Align(
               alignment: Alignment.centerRight,
               child: Text(
                 counterText,
                 key: const Key('chat_char_counter'),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: atLimit ? FontWeight.bold : FontWeight.w500,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: atLimit ? FontWeight.w700 : FontWeight.w500,
                   color: atLimit
                       ? theme.colorScheme.error
                       : theme.colorScheme.onSurfaceVariant,

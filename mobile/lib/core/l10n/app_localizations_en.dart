@@ -1256,6 +1256,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Ask a question about your health or symptoms in Bangla or English.';
 
   @override
+  String get chatExamplePromptsHeader => 'Suggested questions';
+
+  @override
+  String get chatExamplePrompt1 =>
+      'What is a normal fasting blood sugar level?';
+
+  @override
+  String get chatExamplePrompt2 =>
+      'What should I eat if my blood pressure is slightly high?';
+
+  @override
+  String get chatExamplePrompt3 =>
+      'I feel slightly dizzy, what should I do right now?';
+
+  @override
+  String get chatExamplePrompt4 =>
+      'What should I do if I miss a dose of my medicine?';
+
+  @override
   String get chatLoadingMessages => 'Loading conversation...';
 
   @override

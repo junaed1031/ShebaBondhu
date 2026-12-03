@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 
@@ -24,10 +27,7 @@ class MessageBubble extends StatelessWidget {
     messenger?.hideCurrentSnackBar();
     messenger?.showSnackBar(
       SnackBar(
-        content: Text(
-          copiedNotice,
-          style: const TextStyle(fontSize: 15),
-        ),
+        content: Text(copiedNotice),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -49,18 +49,18 @@ class MessageBubble extends StatelessWidget {
     final textColor =
         isUser ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface;
     final timeColor = isUser
-        ? theme.colorScheme.onPrimary.withValues(alpha: 0.82)
+        ? theme.colorScheme.onPrimary.withValues(alpha: 0.78)
         : theme.colorScheme.onSurfaceVariant;
 
     final borderRadius = BorderRadius.only(
-      topLeft: const Radius.circular(18),
-      topRight: const Radius.circular(18),
-      bottomLeft: Radius.circular(isUser ? 18 : 4),
-      bottomRight: Radius.circular(isUser ? 4 : 18),
+      topLeft: const Radius.circular(AppRadius.card),
+      topRight: const Radius.circular(AppRadius.card),
+      bottomLeft: Radius.circular(isUser ? AppRadius.card : AppSpacing.xs),
+      bottomRight: Radius.circular(isUser ? AppSpacing.xs : AppRadius.card),
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Align(
         key: Key('message_bubble_align_${message.id}'),
         alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -71,51 +71,53 @@ class MessageBubble extends StatelessWidget {
           ),
           child: Semantics(
             hint: copyTooltip,
-            child: Material(
-              color: bubbleColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: borderRadius,
-                side: isUser
-                    ? BorderSide.none
-                    : BorderSide(
-                        color: theme.colorScheme.outlineVariant
-                            .withValues(alpha: 0.6),
-                      ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: Key('message_bubble_${message.id}'),
-                onLongPress: () => _copyMessage(context),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: isUser
-                        ? CrossAxisAlignment.end
-                        : CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        message.content,
-                        style: TextStyle(
-                          fontSize: 17,
-                          height: 1.45,
-                          color: textColor,
+            child: SelectionArea(
+              child: Material(
+                color: bubbleColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: borderRadius,
+                  side: isUser
+                      ? BorderSide.none
+                      : BorderSide(
+                          color: theme.colorScheme.outlineVariant
+                              .withValues(alpha: 0.6),
                         ),
-                      ),
-                      if (timeLabel.isNotEmpty) ...[
-                        const SizedBox(height: 6),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: Key('message_bubble_${message.id}'),
+                  onLongPress: () => _copyMessage(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: isUser
+                          ? CrossAxisAlignment.end
+                          : CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
                         Text(
-                          timeLabel,
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            color: timeColor,
+                          message.content,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            height: 1.55,
+                            color: textColor,
                           ),
                         ),
+                        if (timeLabel.isNotEmpty) ...[
+                          const SizedBox(height: AppSpacing.xs),
+                          SelectionContainer.disabled(
+                            child: Text(
+                              timeLabel,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: timeColor,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -127,7 +129,7 @@ class MessageBubble extends StatelessWidget {
   }
 }
 
-class TypingIndicatorBubble extends StatelessWidget {
+class TypingIndicatorBubble extends StatefulWidget {
   final String label;
 
   const TypingIndicatorBubble({
@@ -136,23 +138,56 @@ class TypingIndicatorBubble extends StatelessWidget {
   });
 
   @override
+  State<TypingIndicatorBubble> createState() => _TypingIndicatorBubbleState();
+}
+
+class _TypingIndicatorBubbleState extends State<TypingIndicatorBubble>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double _dotPhase(int index) {
+    final shifted = (_controller.value - (index * 0.18)) % 1.0;
+    return 0.5 - 0.5 * math.cos(shifted * 2 * math.pi);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    const borderRadius = BorderRadius.only(
+      topLeft: Radius.circular(AppRadius.card),
+      topRight: Radius.circular(AppRadius.card),
+      bottomLeft: Radius.circular(AppSpacing.xs),
+      bottomRight: Radius.circular(AppRadius.card),
+    );
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Align(
         key: const Key('chat_typing_indicator'),
         alignment: Alignment.centerLeft,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceContainerHigh,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(18),
-              topRight: Radius.circular(18),
-              bottomLeft: Radius.circular(4),
-              bottomRight: Radius.circular(18),
-            ),
+            borderRadius: borderRadius,
             border: Border.all(
               color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
             ),
@@ -160,22 +195,43 @@ class TypingIndicatorBubble extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.2,
-                  color: theme.colorScheme.primary,
-                ),
+              AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) {
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(3, (index) {
+                      final t = _dotPhase(index);
+                      final scale = 0.72 + (t * 0.28);
+                      final alpha = 0.35 + (t * 0.65);
+                      return Padding(
+                        padding: EdgeInsets.only(
+                          right: index < 2 ? AppSpacing.xs : 0,
+                        ),
+                        child: Transform.scale(
+                          scale: scale,
+                          child: Container(
+                            width: AppSpacing.sm,
+                            height: AppSpacing.sm,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: theme.colorScheme.primary
+                                  .withValues(alpha: alpha),
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  );
+                },
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.md),
               Flexible(
                 child: Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 16,
+                  widget.label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w500,
+                    height: 1.4,
                   ),
                 ),
               ),

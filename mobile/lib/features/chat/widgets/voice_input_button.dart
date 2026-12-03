@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 
 class VoiceInputButton extends StatefulWidget {
   final bool isListening;
@@ -24,6 +25,8 @@ class VoiceInputButton extends StatefulWidget {
 
 class _VoiceInputButtonState extends State<VoiceInputButton>
     with SingleTickerProviderStateMixin {
+  static const double _buttonSize = 48;
+
   late final AnimationController _pulseController;
 
   @override
@@ -65,15 +68,15 @@ class _VoiceInputButtonState extends State<VoiceInputButton>
 
     if (widget.isInitializing) {
       return SizedBox(
-        width: 52,
-        height: 52,
+        width: _buttonSize,
+        height: _buttonSize,
         child: IconButton.filledTonal(
           key: const Key('chat_voice_button'),
           onPressed: null,
           tooltip: widget.startTooltip,
           icon: SizedBox(
-            width: 22,
-            height: 22,
+            width: 20,
+            height: 20,
             child: CircularProgressIndicator(
               strokeWidth: 2.2,
               color: theme.colorScheme.onSecondaryContainer,
@@ -84,55 +87,59 @@ class _VoiceInputButtonState extends State<VoiceInputButton>
     }
 
     if (widget.isListening) {
-      return SizedBox(
-        width: 52,
-        height: 52,
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            AnimatedBuilder(
-              animation: _pulseController,
-              builder: (context, _) {
-                final scale = 1.0 + (_pulseController.value * 0.24);
-                final alpha = 0.34 - (_pulseController.value * 0.2);
-                return Transform.scale(
-                  scale: scale,
-                  child: Container(
-                    key: const Key('voice_pulse_ring'),
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: theme.colorScheme.error.withValues(alpha: alpha),
+      return Semantics(
+        liveRegion: true,
+        label: widget.stopTooltip,
+        child: SizedBox(
+          width: _buttonSize,
+          height: _buttonSize,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              AnimatedBuilder(
+                animation: _pulseController,
+                builder: (context, _) {
+                  final scale = 1.0 + (_pulseController.value * 0.24);
+                  final alpha = 0.34 - (_pulseController.value * 0.2);
+                  return Transform.scale(
+                    scale: scale,
+                    child: Container(
+                      key: const Key('voice_pulse_ring'),
+                      width: _buttonSize,
+                      height: _buttonSize,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: theme.colorScheme.error.withValues(alpha: alpha),
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
-            SizedBox(
-              width: 52,
-              height: 52,
-              child: IconButton.filled(
-                key: const Key('chat_voice_button'),
-                style: IconButton.styleFrom(
-                  backgroundColor: theme.colorScheme.error,
-                  foregroundColor: theme.colorScheme.onError,
-                ),
-                onPressed: widget.enabled ? widget.onPressed : null,
-                tooltip: widget.stopTooltip,
-                iconSize: 26,
-                icon: const Icon(Icons.stop_rounded),
+                  );
+                },
               ),
-            ),
-          ],
+              SizedBox(
+                width: _buttonSize,
+                height: _buttonSize,
+                child: IconButton.filled(
+                  key: const Key('chat_voice_button'),
+                  style: IconButton.styleFrom(
+                    backgroundColor: theme.colorScheme.error,
+                    foregroundColor: theme.colorScheme.onError,
+                  ),
+                  onPressed: widget.enabled ? widget.onPressed : null,
+                  tooltip: widget.stopTooltip,
+                  iconSize: 24,
+                  icon: const Icon(Icons.stop_rounded),
+                ),
+              ),
+            ],
+          ),
         ),
       );
     }
 
     return SizedBox(
-      width: 52,
-      height: 52,
+      width: _buttonSize,
+      height: _buttonSize,
       child: IconButton.filledTonal(
         key: const Key('chat_voice_button'),
         onPressed: widget.enabled ? widget.onPressed : null,
@@ -178,45 +185,56 @@ class _VoiceListeningBannerState extends State<VoiceListeningBanner>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      key: const Key('voice_listening_indicator'),
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer.withValues(alpha: 0.7),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: theme.colorScheme.error.withValues(alpha: 0.45),
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const Key('voice_listening_indicator'),
+        margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
         ),
-      ),
-      child: Row(
-        children: [
-          AnimatedBuilder(
-            animation: _dotController,
-            builder: (context, _) {
-              final opacity = 0.45 + (_dotController.value * 0.55);
-              return Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: theme.colorScheme.error.withValues(alpha: opacity),
-                ),
-              );
-            },
+        decoration: BoxDecoration(
+          color: theme.colorScheme.errorContainer,
+          borderRadius: AppRadius.buttonBorder,
+          border: Border.all(
+            color: theme.colorScheme.error.withValues(alpha: 0.5),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              widget.label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onErrorContainer,
+        ),
+        child: Row(
+          children: [
+            AnimatedBuilder(
+              animation: _dotController,
+              builder: (context, _) {
+                final opacity = 0.45 + (_dotController.value * 0.55);
+                return Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: theme.colorScheme.error.withValues(alpha: opacity),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Icon(
+              Icons.graphic_eq_rounded,
+              size: 18,
+              color: theme.colorScheme.onErrorContainer,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                widget.label,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onErrorContainer,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
