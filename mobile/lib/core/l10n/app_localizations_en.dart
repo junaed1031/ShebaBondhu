@@ -1588,4 +1588,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weekdaySunShort => 'Sun';
+
+  @override
+  String get readingStatusNormal => 'Normal';
+
+  @override
+  String get readingStatusHigh => 'High';
+
+  @override
+  String get readingStatusLow => 'Low';
+
+  @override
+  String get readingLatestLabel => 'Latest reading';
+
+  @override
+  String get normalRangeLegend => 'Normal range';
 }

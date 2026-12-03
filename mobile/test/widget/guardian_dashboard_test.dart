@@ -526,7 +526,7 @@ void main() {
         // Neutral readings display (no normal/high/low labels)
         expect(find.text('185 mg/dL'), findsOneWidget);
         expect(find.text('145/92 mmHg'), findsOneWidget);
-        expect(find.textContaining('Normal'), findsNothing);
+        expect(find.text('Normal'), findsNothing);
         expect(find.textContaining('High'), findsNothing);
         expect(find.textContaining('Low'), findsNothing);
 

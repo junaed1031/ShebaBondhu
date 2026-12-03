@@ -1594,4 +1594,19 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get weekdaySunShort => 'রবি';
+
+  @override
+  String get readingStatusNormal => 'স্বাভাবিক';
+
+  @override
+  String get readingStatusHigh => 'বেশি';
+
+  @override
+  String get readingStatusLow => 'কম';
+
+  @override
+  String get readingLatestLabel => 'সর্বশেষ রিডিং';
+
+  @override
+  String get normalRangeLegend => 'স্বাভাবিক পরিসীমা';
 }

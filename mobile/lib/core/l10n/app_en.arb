@@ -708,6 +708,11 @@
   "weekdayThuShort": "Thu",
   "weekdayFriShort": "Fri",
   "weekdaySatShort": "Sat",
-  "weekdaySunShort": "Sun"
+  "weekdaySunShort": "Sun",
+  "readingStatusNormal": "Normal",
+  "readingStatusHigh": "High",
+  "readingStatusLow": "Low",
+  "readingLatestLabel": "Latest reading",
+  "normalRangeLegend": "Normal range"
 }
 
