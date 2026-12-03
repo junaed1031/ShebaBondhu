@@ -1622,4 +1622,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get normalRangeLegend => 'Normal range';
+
+  @override
+  String get triageYellowTitle => 'Doctor recommended';
+
+  @override
+  String get chatSessionSeverityUrgent => 'Urgent';
+
+  @override
+  String get chatSessionSeverityCaution => 'Doctor advised';
+
+  @override
+  String get relativeDateToday => 'Today';
+
+  @override
+  String get relativeDateYesterday => 'Yesterday';
+
+  @override
+  String relativeDateDaysAgo(String count) {
+    return '$count days ago';
+  }
+
+  @override
+  String chatSessionMessageCount(String count) {
+    return '$count messages';
+  }
 }

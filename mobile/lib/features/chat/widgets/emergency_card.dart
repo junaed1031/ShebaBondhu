@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/location_service.dart';
 import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
 import 'package:sheba_bondhu/features/family/screens/family_screen.dart';
+import 'package:sheba_bondhu/shared/widgets/primary_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 typedef EmergencyUrlLauncher = Future<bool> Function(Uri uri);
@@ -48,7 +50,7 @@ class EmergencyCard extends StatelessWidget {
   Future<void> _launchCall999(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final errorColor = Theme.of(context).colorScheme.error;
+    final dangerColor = context.appColors.danger;
     final uri = buildCall999Uri();
     final launcher = urlLauncher ?? ((Uri target) => launchUrl(target));
 
@@ -66,9 +68,8 @@ class EmergencyCard extends StatelessWidget {
           content: Text(
             l10n?.dialerLaunchFailed ??
                 'Could not open the phone dialer. Please call 999.',
-            style: const TextStyle(fontSize: 15),
           ),
-          backgroundColor: errorColor,
+          backgroundColor: dangerColor,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -78,7 +79,7 @@ class EmergencyCard extends StatelessWidget {
   Future<void> _launchNearestHospitals(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
-    final errorColor = Theme.of(context).colorScheme.error;
+    final dangerColor = context.appColors.danger;
 
     LocationCoordinates? coords = location;
     if (coords == null && resolveLocation != null) {
@@ -109,9 +110,8 @@ class EmergencyCard extends StatelessWidget {
         SnackBar(
           content: Text(
             l10n?.mapsLaunchFailed ?? 'Could not open Maps on this device.',
-            style: const TextStyle(fontSize: 15),
           ),
-          backgroundColor: errorColor,
+          backgroundColor: dangerColor,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -144,62 +144,61 @@ class EmergencyCard extends StatelessWidget {
 
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final textTheme = theme.textTheme;
+    final appColors = context.appColors;
 
-    final bgColor = isDark ? const Color(0xFF450A0A) : Colors.red.shade50;
-    final borderColor =
-        isDark ? Colors.red.shade400 : const Color(0xFFB71C1C);
-    final titleColor = isDark ? Colors.red.shade100 : const Color(0xFFB71C1C);
-    final bodyColor = isDark ? Colors.red.shade50 : const Color(0xFF7F1D1D);
-    final callBgColor =
-        isDark ? Colors.red.shade700 : const Color(0xFFB71C1C);
+    final cardDecoration = BoxDecoration(
+      color: appColors.dangerContainer,
+      borderRadius: AppRadius.cardBorder,
+      border: Border.all(color: appColors.danger, width: 2),
+    );
+    const cardMargin = EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      AppSpacing.sm,
+      AppSpacing.md,
+      AppSpacing.sm,
+    );
 
     if (resolution.kind == SeverityCardKind.selfHarm) {
       return Container(
         key: const Key('emergency_self_harm_card'),
         width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: bgColor,
-          border: Border(
-            bottom: BorderSide(color: borderColor, width: 2),
-          ),
-        ),
+        margin: cardMargin,
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: cardDecoration,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              l10n?.selfHarmSupportiveMessage ??
-                  'You are not alone. Please reach out to someone you trust or call for help right now.',
-              style: TextStyle(
-                fontSize: 17.5,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
-                color: bodyColor,
-              ),
-            ),
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: FilledButton.icon(
-                key: const Key('emergency_call_999_button'),
-                style: FilledButton.styleFrom(
-                  backgroundColor: callBgColor,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.bold,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.favorite_outline_rounded,
+                  color: appColors.danger,
+                  size: 28,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Text(
+                    l10n?.selfHarmSupportiveMessage ??
+                        'You are not alone. Please reach out to someone you trust or call for help right now.',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: appColors.onDangerContainer,
+                    ),
                   ),
                 ),
-                onPressed: () => _launchCall999(context),
-                icon: const Icon(Icons.call_rounded, size: 24),
-                label: Text(l10n?.call999 ?? 'Call 999'),
-              ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            PrimaryButton(
+              buttonKey: const Key('emergency_call_999_button'),
+              label: l10n?.call999 ?? 'Call 999',
+              icon: Icons.call_rounded,
+              backgroundColor: appColors.danger,
+              foregroundColor: appColors.onDanger,
+              onPressed: () => _launchCall999(context),
             ),
           ],
         ),
@@ -230,13 +229,9 @@ class EmergencyCard extends StatelessWidget {
     return Container(
       key: const Key('emergency_red_card'),
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: bgColor,
-        border: Border(
-          bottom: BorderSide(color: borderColor, width: 2),
-        ),
-      ),
+      margin: cardMargin,
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: cardDecoration,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
@@ -246,83 +241,62 @@ class EmergencyCard extends StatelessWidget {
             children: [
               Icon(
                 Icons.emergency_rounded,
-                color: titleColor,
+                color: appColors.danger,
                 size: 28,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text(
                   l10n?.emergencySeriousTitle ?? 'This may be serious',
-                  style: TextStyle(
-                    fontSize: 22,
+                  style: textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: titleColor,
+                    color: appColors.onDangerContainer,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: FilledButton.icon(
-              key: const Key('emergency_call_999_button'),
-              style: FilledButton.styleFrom(
-                backgroundColor: callBgColor,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              onPressed: () => _launchCall999(context),
-              icon: const Icon(Icons.call_rounded, size: 24),
-              label: Text(l10n?.call999 ?? 'Call 999'),
-            ),
+          const SizedBox(height: AppSpacing.lg),
+          PrimaryButton(
+            buttonKey: const Key('emergency_call_999_button'),
+            label: l10n?.call999 ?? 'Call 999',
+            icon: Icons.call_rounded,
+            backgroundColor: appColors.danger,
+            foregroundColor: appColors.onDanger,
+            onPressed: () => _launchCall999(context),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.md),
           SizedBox(
             width: double.infinity,
             height: 52,
             child: OutlinedButton.icon(
               key: const Key('emergency_nearest_hospitals_button'),
               style: OutlinedButton.styleFrom(
-                foregroundColor: titleColor,
-                side: BorderSide(color: borderColor, width: 1.5),
-                backgroundColor: isDark
-                    ? Colors.black.withValues(alpha: 0.25)
-                    : Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                textStyle: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
+                foregroundColor: appColors.onDangerContainer,
+                side: BorderSide(color: appColors.danger, width: 1.5),
+                backgroundColor: theme.colorScheme.surface,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: AppRadius.buttonBorder,
                 ),
               ),
               onPressed: () => _launchNearestHospitals(context),
-              icon: const Icon(Icons.local_hospital_outlined, size: 22),
+              icon: const Icon(Icons.local_hospital_outlined),
               label: Text(l10n?.nearestHospitals ?? 'Nearest hospitals'),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Icon(statusIcon, color: bodyColor, size: 20),
-              const SizedBox(width: 8),
+              Icon(statusIcon, color: appColors.onDangerContainer, size: 20),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   statusText,
                   key: const Key('emergency_guardian_status'),
-                  style: TextStyle(
-                    fontSize: 16,
+                  style: textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: bodyColor,
+                    color: appColors.onDangerContainer,
                   ),
                 ),
               ),
@@ -330,27 +304,21 @@ class EmergencyCard extends StatelessWidget {
           ),
           if (resolution.guardianStatus ==
               GuardianAlertStatusKind.noGuardian) ...[
-            const SizedBox(height: 10),
+            const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
               height: 48,
               child: FilledButton.tonalIcon(
                 key: const Key('emergency_connect_guardian_button'),
                 style: FilledButton.styleFrom(
-                  backgroundColor: isDark
-                      ? Colors.red.shade900
-                      : Colors.red.shade100,
-                  foregroundColor: bodyColor,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  textStyle: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
+                  backgroundColor: theme.colorScheme.surface,
+                  foregroundColor: appColors.onDangerContainer,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.buttonBorder,
                   ),
                 ),
                 onPressed: () => _openFamilyTab(context),
-                icon: const Icon(Icons.group_add_outlined, size: 20),
+                icon: const Icon(Icons.group_add_outlined),
                 label: Text(l10n?.connectAGuardian ?? 'Connect a guardian'),
               ),
             ),

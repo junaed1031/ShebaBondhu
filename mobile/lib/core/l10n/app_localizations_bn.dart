@@ -1625,4 +1625,29 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get normalRangeLegend => 'স্বাভাবিক পরিসীমা';
+
+  @override
+  String get triageYellowTitle => 'ডাক্তার দেখানো উচিত';
+
+  @override
+  String get chatSessionSeverityUrgent => 'জরুরি';
+
+  @override
+  String get chatSessionSeverityCaution => 'সতর্কতা';
+
+  @override
+  String get relativeDateToday => 'আজ';
+
+  @override
+  String get relativeDateYesterday => 'গতকাল';
+
+  @override
+  String relativeDateDaysAgo(String count) {
+    return '$count দিন আগে';
+  }
+
+  @override
+  String chatSessionMessageCount(String count) {
+    return '$countটি বার্তা';
+  }
 }

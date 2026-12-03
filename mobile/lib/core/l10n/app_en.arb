@@ -718,6 +718,27 @@
   "readingStatusHigh": "High",
   "readingStatusLow": "Low",
   "readingLatestLabel": "Latest reading",
-  "normalRangeLegend": "Normal range"
+  "normalRangeLegend": "Normal range",
+  "triageYellowTitle": "Doctor recommended",
+  "chatSessionSeverityUrgent": "Urgent",
+  "chatSessionSeverityCaution": "Doctor advised",
+  "relativeDateToday": "Today",
+  "relativeDateYesterday": "Yesterday",
+  "relativeDateDaysAgo": "{count} days ago",
+  "@relativeDateDaysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSessionMessageCount": "{count} messages",
+  "@chatSessionMessageCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  }
 }
 
