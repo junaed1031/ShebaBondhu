@@ -2,9 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/profile/providers/profile_provider.dart';
+import 'package:sheba_bondhu/shared/widgets/app_card.dart';
+import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
+import 'package:sheba_bondhu/shared/widgets/primary_button.dart';
+import 'package:sheba_bondhu/shared/widgets/section_header.dart';
+import 'package:sheba_bondhu/shared/widgets/state_views.dart';
+import 'package:sheba_bondhu/shared/widgets/status_chip.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -121,6 +128,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     super.dispose();
   }
 
+  String _initialsFor(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'U';
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
+  }
+
   Future<void> _saveProfile(String role) async {
     if (!_formKey.currentState!.validate()) {
       return;
@@ -223,421 +241,427 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  Widget _buildRoleBadge(String role, ThemeData theme, AppLocalizations? l10n) {
-    String roleLabel;
-    IconData roleIcon;
-    Color color;
+  Future<void> _confirmAndSignOut(
+    BuildContext context,
+    AppLocalizations? l10n,
+  ) async {
+    final appColors = context.appColors;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(l10n?.signOutConfirmTitle ?? 'Sign out?'),
+          content: Text(
+            l10n?.signOutConfirmMessage ??
+                'You will need to sign in again to access your health records.',
+          ),
+          actions: [
+            TextButton(
+              key: const Key('profile_logout_cancel_button'),
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n?.cancel ?? 'Cancel'),
+            ),
+            FilledButton(
+              key: const Key('profile_logout_confirm_button'),
+              style: FilledButton.styleFrom(
+                backgroundColor: appColors.danger,
+                foregroundColor: appColors.onDanger,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n?.signOut ?? 'Sign out'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true) {
+      await ref.read(sessionProvider.notifier).signOut();
+    }
+  }
+
+  Widget _buildRoleBadge(String role, AppLocalizations? l10n) {
+    final String roleLabel;
+    final IconData roleIcon;
+    final StatusChipVariant variant;
 
     switch (role) {
       case 'doctor':
         roleLabel = l10n?.roleDoctor ?? 'Doctor';
         roleIcon = Icons.medical_services_outlined;
-        color = Colors.teal;
+        variant = StatusChipVariant.success;
         break;
       case 'guardian':
         roleLabel = l10n?.roleGuardian ?? 'Guardian';
         roleIcon = Icons.family_restroom_outlined;
-        color = Colors.indigo;
+        variant = StatusChipVariant.neutral;
         break;
       default:
         roleLabel = l10n?.rolePatient ?? 'Patient';
         roleIcon = Icons.person_outline_rounded;
-        color = theme.colorScheme.primary;
+        variant = StatusChipVariant.info;
     }
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(roleIcon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Text(
-            roleLabel,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
+    return StatusChip(
+      label: roleLabel,
+      icon: roleIcon,
+      variant: variant,
     );
   }
 
-  Widget _buildVerificationBadge(
-      String status, ThemeData theme, AppLocalizations? l10n) {
-    Color color;
-    String label;
-    IconData icon;
+  Widget _buildVerificationBadge(String status, AppLocalizations? l10n) {
+    final StatusChipVariant variant;
+    final String label;
+    final IconData icon;
 
     switch (status) {
       case 'approved':
-        color = Colors.green;
+        variant = StatusChipVariant.success;
         label = l10n?.statusApproved ?? 'Approved';
         icon = Icons.verified_rounded;
         break;
       case 'rejected':
-        color = Colors.red;
+        variant = StatusChipVariant.danger;
         label = l10n?.statusRejected ?? 'Rejected';
         icon = Icons.cancel_outlined;
         break;
       default:
-        color = Colors.orange;
+        variant = StatusChipVariant.warning;
         label = l10n?.statusPending ?? 'Verification Pending';
         icon = Icons.hourglass_top_rounded;
     }
 
-    return Container(
+    return KeyedSubtree(
       key: const Key('profile_verification_badge'),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
+      child: StatusChip(
+        label: label,
+        icon: icon,
+        variant: variant,
       ),
     );
   }
 
-  Widget _buildInfoRow(
-      String label, String? value, IconData icon, ThemeData theme,
-      {AppLocalizations? l10n}) {
-    final displayValue = (value != null && value.trim().isNotEmpty)
-        ? value
-        : (l10n?.noInfoProvided ?? 'Not provided');
+  Widget _buildSettingsRow(
+    String label,
+    String? value,
+    IconData icon,
+    ThemeData theme, {
+    AppLocalizations? l10n,
+  }) {
     final isProvided = value != null && value.trim().isNotEmpty;
+    final displayValue =
+        isProvided ? value : (l10n?.noInfoProvided ?? 'Not provided');
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20, color: theme.colorScheme.primary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  displayValue,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: isProvided ? FontWeight.w600 : FontWeight.normal,
-                    color: isProvided
-                        ? theme.colorScheme.onSurface
-                        : theme.colorScheme.outline,
-                  ),
-                ),
-              ],
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Icon(icon, size: 20, color: theme.colorScheme.primary),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildChipRow(String label, List<String>? items, IconData icon,
-      ThemeData theme, AppLocalizations? l10n) {
-    final hasItems = items != null && items.isNotEmpty;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20, color: theme.colorScheme.primary),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                if (hasItems)
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: items.map((item) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          item,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  )
-                else
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    l10n?.noInfoProvided ?? 'Not provided',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.outline,
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-              ],
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    displayValue,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight:
+                          isProvided ? FontWeight.w600 : FontWeight.normal,
+                      color: isProvided
+                          ? theme.colorScheme.onSurface
+                          : theme.colorScheme.outline,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildChipRow(
+    String label,
+    List<String>? items,
+    IconData icon,
+    ThemeData theme,
+    AppLocalizations? l10n, {
+    StatusChipVariant variant = StatusChipVariant.neutral,
+  }) {
+    final hasItems = items != null && items.isNotEmpty;
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: AppSpacing.xs),
+              child: Icon(icon, size: 20, color: theme.colorScheme.primary),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  if (hasItems)
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: items
+                          .map(
+                            (item) => StatusChip(
+                              label: item,
+                              variant: variant,
+                            ),
+                          )
+                          .toList(),
+                    )
+                  else
+                    Text(
+                      l10n?.noInfoProvided ?? 'Not provided',
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: theme.colorScheme.outline,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGroupedRows(List<Widget> rows) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          rows[i],
+          if (i < rows.length - 1) const Divider(height: 1),
+        ],
+      ],
     );
   }
 
   Widget _buildViewMode(
-      UserModel profile, ThemeData theme, AppLocalizations? l10n) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Personal Information Card
-        Card(
-          elevation: 0,
-          color: theme.colorScheme.surfaceContainerLow,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l10n?.personalInfo ?? 'Personal Information',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const Divider(height: 20),
-                _buildInfoRow(
-                  l10n?.fullNameLabel ?? 'Full Name',
-                  profile.name,
-                  Icons.person_outline,
-                  theme,
-                  l10n: l10n,
-                ),
-                _buildInfoRow(
-                  l10n?.emailLabel ?? 'Email',
-                  profile.email,
-                  Icons.email_outlined,
-                  theme,
-                  l10n: l10n,
-                ),
-                _buildInfoRow(
-                  l10n?.phoneLabel ?? 'Phone Number',
-                  profile.phone,
-                  Icons.phone_outlined,
-                  theme,
-                  l10n: l10n,
-                ),
-                _buildInfoRow(
-                  l10n?.languageLabel ?? 'Language',
-                  profile.language == 'bn' ? 'বাংলা (Bangla)' : 'English',
-                  Icons.language_outlined,
-                  theme,
-                  l10n: l10n,
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
+    BuildContext context,
+    UserModel profile,
+    ThemeData theme,
+    AppLocalizations? l10n,
+  ) {
+    final appColors = context.appColors;
 
-        // Role-Specific Card
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Role-specific / Health Profile Section
         if (profile.role == 'patient') ...[
-          Card(
-            elevation: 0,
-            color: theme.colorScheme.surfaceContainerLow,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n?.healthInfo ?? 'Health Information',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Divider(height: 20),
-                  _buildChipRow(
-                    l10n?.conditionsLabel ?? 'Existing Health Conditions',
-                    profile.conditions,
-                    Icons.healing_outlined,
-                    theme,
-                    l10n,
-                  ),
-                  _buildChipRow(
-                    l10n?.allergiesLabel ?? 'Known Allergies',
-                    profile.allergies,
-                    Icons.warning_amber_rounded,
-                    theme,
-                    l10n,
-                  ),
-                  _buildInfoRow(
-                    l10n?.bloodGroupLabel ?? 'Blood Group',
-                    profile.bloodGroup,
-                    Icons.bloodtype_outlined,
-                    theme,
-                    l10n: l10n,
-                  ),
-                  _buildInfoRow(
-                    l10n?.heightCmLabel ?? 'Height',
-                    profile.heightCm != null
-                        ? '${profile.heightCm} cm'
-                        : null,
-                    Icons.height_outlined,
-                    theme,
-                    l10n: l10n,
-                  ),
-                  _buildInfoRow(
-                    l10n?.weightKgLabel ?? 'Weight',
-                    profile.weightKg != null
-                        ? '${profile.weightKg} kg'
-                        : null,
-                    Icons.monitor_weight_outlined,
-                    theme,
-                    l10n: l10n,
-                  ),
-                  _buildInfoRow(
-                    l10n?.emergencyContactLabel ?? 'Emergency Contact',
-                    profile.emergencyContact,
-                    Icons.contact_phone_outlined,
-                    theme,
-                    l10n: l10n,
-                  ),
-                ],
+          SectionHeader(
+            title: l10n?.healthInfo ?? 'Health Information',
+            icon: Icons.favorite_outline_rounded,
+          ),
+          AppCard(
+            child: _buildGroupedRows([
+              _buildChipRow(
+                l10n?.conditionsLabel ?? 'Existing Health Conditions',
+                profile.conditions,
+                Icons.healing_outlined,
+                theme,
+                l10n,
               ),
-            ),
+              _buildChipRow(
+                l10n?.allergiesLabel ?? 'Known Allergies',
+                profile.allergies,
+                Icons.warning_amber_rounded,
+                theme,
+                l10n,
+                variant: StatusChipVariant.warning,
+              ),
+              _buildSettingsRow(
+                l10n?.bloodGroupLabel ?? 'Blood Group',
+                profile.bloodGroup,
+                Icons.bloodtype_outlined,
+                theme,
+                l10n: l10n,
+              ),
+              _buildSettingsRow(
+                l10n?.heightCmLabel ?? 'Height',
+                profile.heightCm != null ? '${profile.heightCm} cm' : null,
+                Icons.height_outlined,
+                theme,
+                l10n: l10n,
+              ),
+              _buildSettingsRow(
+                l10n?.weightKgLabel ?? 'Weight',
+                profile.weightKg != null ? '${profile.weightKg} kg' : null,
+                Icons.monitor_weight_outlined,
+                theme,
+                l10n: l10n,
+              ),
+              _buildSettingsRow(
+                l10n?.emergencyContactLabel ?? 'Emergency Contact',
+                profile.emergencyContact,
+                Icons.contact_phone_outlined,
+                theme,
+                l10n: l10n,
+              ),
+            ]),
           ),
         ] else if (profile.role == 'guardian') ...[
-          Card(
-            elevation: 0,
-            color: theme.colorScheme.surfaceContainerLow,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n?.contactInfo ?? 'Contact Information',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Divider(height: 20),
-                  _buildInfoRow(
-                    l10n?.whatsappNumberLabel ?? 'WhatsApp Number',
-                    profile.whatsappNumber,
-                    Icons.chat_bubble_outline_rounded,
-                    theme,
-                    l10n: l10n,
-                  ),
-                ],
-              ),
+          SectionHeader(
+            title: l10n?.contactInfo ?? 'Contact Information',
+            icon: Icons.contact_phone_outlined,
+          ),
+          AppCard(
+            child: _buildSettingsRow(
+              l10n?.whatsappNumberLabel ?? 'WhatsApp Number',
+              profile.whatsappNumber,
+              Icons.chat_bubble_outline_rounded,
+              theme,
+              l10n: l10n,
             ),
           ),
         ] else if (profile.role == 'doctor') ...[
-          Card(
-            elevation: 0,
-            color: theme.colorScheme.surfaceContainerLow,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    l10n?.professionalInfo ?? 'Professional Information',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const Divider(height: 20),
-                  _buildInfoRow(
-                    l10n?.bmdcNumberLabel ?? 'BMDC Registration Number',
-                    profile.bmdcNumber,
-                    Icons.badge_outlined,
-                    theme,
-                    l10n: l10n,
-                  ),
-                  _buildInfoRow(
-                    l10n?.specialtyLabel ?? 'Medical Specialty',
-                    profile.specialty,
-                    Icons.medical_services_outlined,
-                    theme,
-                    l10n: l10n,
-                  ),
-                  _buildInfoRow(
-                    l10n?.cityLabel ?? 'City',
-                    profile.city,
-                    Icons.location_city_outlined,
-                    theme,
-                    l10n: l10n,
-                  ),
-                  _buildInfoRow(
-                    l10n?.areaLabel ?? 'Area',
-                    profile.area,
-                    Icons.place_outlined,
-                    theme,
-                    l10n: l10n,
-                  ),
-                  _buildInfoRow(
-                    l10n?.chamberAddressLabel ?? 'Chamber / Hospital Address',
-                    profile.chamberAddress,
-                    Icons.local_hospital_outlined,
-                    theme,
-                    l10n: l10n,
-                  ),
-                  _buildInfoRow(
-                    l10n?.consultationFeeLabel ?? 'Consultation Fee',
-                    profile.consultationFee,
-                    Icons.payments_outlined,
-                    theme,
-                    l10n: l10n,
-                  ),
-                ],
+          SectionHeader(
+            title: l10n?.professionalInfo ?? 'Professional Information',
+            icon: Icons.medical_services_outlined,
+          ),
+          AppCard(
+            child: _buildGroupedRows([
+              _buildSettingsRow(
+                l10n?.bmdcNumberLabel ?? 'BMDC Registration Number',
+                profile.bmdcNumber,
+                Icons.badge_outlined,
+                theme,
+                l10n: l10n,
+              ),
+              _buildSettingsRow(
+                l10n?.specialtyLabel ?? 'Medical Specialty',
+                profile.specialty,
+                Icons.medical_services_outlined,
+                theme,
+                l10n: l10n,
+              ),
+              _buildSettingsRow(
+                l10n?.cityLabel ?? 'City',
+                profile.city,
+                Icons.location_city_outlined,
+                theme,
+                l10n: l10n,
+              ),
+              _buildSettingsRow(
+                l10n?.areaLabel ?? 'Area',
+                profile.area,
+                Icons.place_outlined,
+                theme,
+                l10n: l10n,
+              ),
+              _buildSettingsRow(
+                l10n?.chamberAddressLabel ?? 'Chamber / Hospital Address',
+                profile.chamberAddress,
+                Icons.local_hospital_outlined,
+                theme,
+                l10n: l10n,
+              ),
+              _buildSettingsRow(
+                l10n?.consultationFeeLabel ?? 'Consultation Fee',
+                profile.consultationFee,
+                Icons.payments_outlined,
+                theme,
+                l10n: l10n,
+              ),
+            ]),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.lg),
+
+        // Language Section
+        SectionHeader(
+          title: l10n?.languageSection ?? 'Language',
+          icon: Icons.language_outlined,
+        ),
+        AppCard(
+          child: _buildSettingsRow(
+            l10n?.languageLabel ?? 'Preferred Language',
+            profile.language == 'bn'
+                ? (l10n?.languageBn ?? 'বাংলা (Bangla)')
+                : (l10n?.languageEn ?? 'English'),
+            Icons.language_outlined,
+            theme,
+            l10n: l10n,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+
+        // Account Section
+        SectionHeader(
+          title: l10n?.accountSection ?? 'Account',
+          icon: Icons.person_outline_rounded,
+        ),
+        AppCard(
+          child: _buildGroupedRows([
+            _buildSettingsRow(
+              l10n?.fullNameLabel ?? 'Full Name',
+              profile.name,
+              Icons.person_outline,
+              theme,
+              l10n: l10n,
+            ),
+            _buildSettingsRow(
+              l10n?.phoneLabel ?? 'Phone Number',
+              profile.phone,
+              Icons.phone_outlined,
+              theme,
+              l10n: l10n,
+            ),
+          ]),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+
+        // Danger-styled Logout Button
+        SizedBox(
+          height: 56,
+          child: OutlinedButton.icon(
+            key: const Key('profile_logout_button'),
+            onPressed: () => _confirmAndSignOut(context, l10n),
+            icon: const Icon(Icons.logout_rounded),
+            label: Text(l10n?.signOut ?? 'Sign out'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: appColors.danger,
+              side: BorderSide(color: appColors.danger.withValues(alpha: 0.5)),
+              backgroundColor:
+                  appColors.dangerContainer.withValues(alpha: 0.2),
+              shape: RoundedRectangleBorder(
+                borderRadius: AppRadius.buttonBorder,
               ),
             ),
           ),
-        ],
+        ),
       ],
     );
   }
@@ -646,373 +670,377 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return Form(
       key: _formKey,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Basic fields editable by all roles
-          Text(
-            l10n?.personalInfo ?? 'Personal Information',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
+          // Account Section
+          SectionHeader(
+            title: l10n?.accountSection ?? 'Account',
+            icon: Icons.person_outline_rounded,
+          ),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  key: const Key('profile_edit_name_field'),
+                  controller: _nameController,
+                  decoration: InputDecoration(
+                    labelText: l10n?.fullNameLabel ?? 'Full Name',
+                    prefixIcon: const Icon(Icons.person_outline),
+                  ),
+                  validator: (val) {
+                    if (val == null || val.trim().isEmpty) {
+                      return l10n?.nameRequired ?? 'Name is required';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                TextFormField(
+                  key: const Key('profile_edit_phone_field'),
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: l10n?.phoneLabel ?? 'Phone Number',
+                    prefixIcon: const Icon(Icons.phone_outlined),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 12),
-          TextFormField(
-            key: const Key('profile_edit_name_field'),
-            controller: _nameController,
-            decoration: InputDecoration(
-              labelText: l10n?.fullNameLabel ?? 'Full Name',
-              prefixIcon: const Icon(Icons.person_outline),
-              border: const OutlineInputBorder(),
-            ),
-            validator: (val) {
-              if (val == null || val.trim().isEmpty) {
-                return l10n?.nameRequired ?? 'Name is required';
-              }
-              return null;
-            },
+          const SizedBox(height: AppSpacing.lg),
+
+          // Language Section
+          SectionHeader(
+            title: l10n?.languageSection ?? 'Language',
+            icon: Icons.language_outlined,
           ),
-          const SizedBox(height: 16),
-          TextFormField(
-            key: const Key('profile_edit_phone_field'),
-            controller: _phoneController,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(
-              labelText: l10n?.phoneLabel ?? 'Phone Number',
-              prefixIcon: const Icon(Icons.phone_outlined),
-              border: const OutlineInputBorder(),
+          AppCard(
+            child: DropdownButtonFormField<String>(
+              key: const Key('profile_edit_language_dropdown'),
+              initialValue: _selectedLanguage,
+              decoration: InputDecoration(
+                labelText: l10n?.languageLabel ?? 'Preferred Language',
+                prefixIcon: const Icon(Icons.language_outlined),
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: 'bn',
+                  child: Text(l10n?.languageBn ?? 'বাংলা (Bangla)'),
+                ),
+                DropdownMenuItem(
+                  value: 'en',
+                  child: Text(l10n?.languageEn ?? 'English'),
+                ),
+              ],
+              onChanged: (val) {
+                if (val != null) {
+                  setState(() {
+                    _selectedLanguage = val;
+                  });
+                }
+              },
             ),
           ),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<String>(
-            key: const Key('profile_edit_language_dropdown'),
-            initialValue: _selectedLanguage,
-            decoration: InputDecoration(
-              labelText: l10n?.languageLabel ?? 'Preferred Language',
-              prefixIcon: const Icon(Icons.language_outlined),
-              border: const OutlineInputBorder(),
-            ),
-            items: const [
-              DropdownMenuItem(value: 'bn', child: Text('বাংলা (Bangla)')),
-              DropdownMenuItem(value: 'en', child: Text('English')),
-            ],
-            onChanged: (val) {
-              if (val != null) {
-                setState(() {
-                  _selectedLanguage = val;
-                });
-              }
-            },
-          ),
-          const Divider(height: 32),
+          const SizedBox(height: AppSpacing.lg),
 
           // Role-specific fields
           if (role == 'patient') ...[
-            Text(
-              l10n?.healthInfo ?? 'Health Information',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+            SectionHeader(
+              title: l10n?.healthInfo ?? 'Health Information',
+              icon: Icons.favorite_outline_rounded,
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _conditionInputController,
-                    decoration: InputDecoration(
-                      labelText: l10n?.addCondition ?? 'Add condition',
-                      isDense: true,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onSubmitted: (val) {
-                      if (val.trim().isNotEmpty) {
-                        setState(() {
-                          _conditions.add(val.trim());
-                          _conditionInputController.clear();
-                        });
-                      }
-                    },
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _conditionInputController,
+                          decoration: InputDecoration(
+                            labelText: l10n?.addCondition ?? 'Add condition',
+                            isDense: true,
+                          ),
+                          onSubmitted: (val) {
+                            if (val.trim().isNotEmpty) {
+                              setState(() {
+                                _conditions.add(val.trim());
+                                _conditionInputController.clear();
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      IconButton.filledTonal(
+                        tooltip: l10n?.addCondition ?? 'Add condition',
+                        icon: const Icon(Icons.add),
+                        onPressed: () {
+                          if (_conditionInputController.text
+                              .trim()
+                              .isNotEmpty) {
+                            setState(() {
+                              _conditions
+                                  .add(_conditionInputController.text.trim());
+                              _conditionInputController.clear();
+                            });
+                          }
+                        },
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  icon: const Icon(Icons.add),
-                  onPressed: () {
-                    if (_conditionInputController.text.trim().isNotEmpty) {
-                      setState(() {
-                        _conditions.add(_conditionInputController.text.trim());
-                        _conditionInputController.clear();
-                      });
-                    }
-                  },
-                ),
-              ],
-            ),
-            if (_conditions.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: _conditions.map((c) {
-                  return Chip(
-                    label: Text(c),
-                    deleteIcon: const Icon(Icons.close, size: 16),
-                    onDeleted: () => setState(() => _conditions.remove(c)),
-                  );
-                }).toList(),
-              ),
-            ],
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _allergyInputController,
-                    decoration: InputDecoration(
-                      labelText: l10n?.addAllergy ?? 'Add allergy',
-                      isDense: true,
-                      border: const OutlineInputBorder(),
+                  if (_conditions.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: _conditions.map((c) {
+                        return Chip(
+                          label: Text(c),
+                          deleteIcon: const Icon(Icons.close, size: 16),
+                          onDeleted: () =>
+                              setState(() => _conditions.remove(c)),
+                        );
+                      }).toList(),
                     ),
-                    onSubmitted: (val) {
-                      if (val.trim().isNotEmpty) {
-                        setState(() {
-                          _allergies.add(val.trim());
-                          _allergyInputController.clear();
-                        });
-                      }
-                    },
+                  ],
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _allergyInputController,
+                          decoration: InputDecoration(
+                            labelText: l10n?.addAllergy ?? 'Add allergy',
+                            isDense: true,
+                          ),
+                          onSubmitted: (val) {
+                            if (val.trim().isNotEmpty) {
+                              setState(() {
+                                _allergies.add(val.trim());
+                                _allergyInputController.clear();
+                              });
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      IconButton.filledTonal(
+                        tooltip: l10n?.addAllergy ?? 'Add allergy',
+                        icon: const Icon(Icons.add),
+                        onPressed: () {
+                          if (_allergyInputController.text.trim().isNotEmpty) {
+                            setState(() {
+                              _allergies
+                                  .add(_allergyInputController.text.trim());
+                              _allergyInputController.clear();
+                            });
+                          }
+                        },
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  icon: const Icon(Icons.add),
-                  onPressed: () {
-                    if (_allergyInputController.text.trim().isNotEmpty) {
-                      setState(() {
-                        _allergies.add(_allergyInputController.text.trim());
-                        _allergyInputController.clear();
-                      });
-                    }
-                  },
-                ),
-              ],
-            ),
-            if (_allergies.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: _allergies.map((a) {
-                  return Chip(
-                    label: Text(a),
-                    deleteIcon: const Icon(Icons.close, size: 16),
-                    onDeleted: () => setState(() => _allergies.remove(a)),
-                  );
-                }).toList(),
-              ),
-            ],
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              key: const Key('profile_edit_blood_group_dropdown'),
-              initialValue: _bloodGroup,
-              decoration: InputDecoration(
-                labelText: l10n?.bloodGroupLabel ?? 'Blood Group',
-                prefixIcon: const Icon(Icons.bloodtype_outlined),
-                border: const OutlineInputBorder(),
-              ),
-              items: _bloodGroups.map((bg) {
-                return DropdownMenuItem(value: bg, child: Text(bg));
-              }).toList(),
-              onChanged: (val) => setState(() => _bloodGroup = val),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('profile_edit_height_field'),
-                    controller: _heightController,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                  if (_allergies.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: _allergies.map((a) {
+                        return Chip(
+                          label: Text(a),
+                          deleteIcon: const Icon(Icons.close, size: 16),
+                          onDeleted: () =>
+                              setState(() => _allergies.remove(a)),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.lg),
+                  DropdownButtonFormField<String>(
+                    key: const Key('profile_edit_blood_group_dropdown'),
+                    initialValue: _bloodGroup,
                     decoration: InputDecoration(
-                      labelText: l10n?.heightCmLabel ?? 'Height (cm)',
-                      border: const OutlineInputBorder(),
+                      labelText: l10n?.bloodGroupLabel ?? 'Blood Group',
+                      prefixIcon: const Icon(Icons.bloodtype_outlined),
+                    ),
+                    items: _bloodGroups.map((bg) {
+                      return DropdownMenuItem(value: bg, child: Text(bg));
+                    }).toList(),
+                    onChanged: (val) => setState(() => _bloodGroup = val),
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('profile_edit_height_field'),
+                          controller: _heightController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          decoration: InputDecoration(
+                            labelText: l10n?.heightCmLabel ?? 'Height (cm)',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('profile_edit_weight_field'),
+                          controller: _weightController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true),
+                          decoration: InputDecoration(
+                            labelText: l10n?.weightKgLabel ?? 'Weight (kg)',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  TextFormField(
+                    key: const Key('profile_edit_emergency_field'),
+                    controller: _emergencyContactController,
+                    keyboardType: TextInputType.phone,
+                    decoration: InputDecoration(
+                      labelText: l10n?.emergencyContactLabel ??
+                          'Emergency Contact Phone',
+                      prefixIcon: const Icon(Icons.contact_phone_outlined),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('profile_edit_weight_field'),
-                    controller: _weightController,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      labelText: l10n?.weightKgLabel ?? 'Weight (kg)',
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              key: const Key('profile_edit_emergency_field'),
-              controller: _emergencyContactController,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                labelText:
-                    l10n?.emergencyContactLabel ?? 'Emergency Contact Phone',
-                prefixIcon: const Icon(Icons.contact_phone_outlined),
-                border: const OutlineInputBorder(),
+                ],
               ),
             ),
           ] else if (role == 'guardian') ...[
-            Text(
-              l10n?.contactInfo ?? 'Contact Information',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+            SectionHeader(
+              title: l10n?.contactInfo ?? 'Contact Information',
+              icon: Icons.contact_phone_outlined,
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const Key('profile_edit_whatsapp_field'),
-              controller: _whatsappController,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                labelText: l10n?.whatsappNumberLabel ?? 'WhatsApp Number',
-                prefixIcon: const Icon(Icons.chat_bubble_outline_rounded),
-                border: const OutlineInputBorder(),
+            AppCard(
+              child: TextFormField(
+                key: const Key('profile_edit_whatsapp_field'),
+                controller: _whatsappController,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  labelText: l10n?.whatsappNumberLabel ?? 'WhatsApp Number',
+                  prefixIcon: const Icon(Icons.chat_bubble_outline_rounded),
+                ),
               ),
             ),
           ] else if (role == 'doctor') ...[
-            Text(
-              l10n?.professionalInfo ?? 'Professional Information',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+            SectionHeader(
+              title: l10n?.professionalInfo ?? 'Professional Information',
+              icon: Icons.medical_services_outlined,
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const Key('profile_edit_bmdc_field'),
-              controller: _bmdcController,
-              decoration: InputDecoration(
-                labelText: l10n?.bmdcNumberLabel ?? 'BMDC Registration Number',
-                prefixIcon: const Icon(Icons.badge_outlined),
-                border: const OutlineInputBorder(),
-              ),
-              validator: (val) {
-                if (val == null || val.trim().isEmpty) {
-                  return l10n?.bmdcRequired ?? 'BMDC number is required';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              key: const Key('profile_edit_specialty_field'),
-              controller: _specialtyController,
-              decoration: InputDecoration(
-                labelText: l10n?.specialtyLabel ?? 'Medical Specialty',
-                prefixIcon: const Icon(Icons.medical_services_outlined),
-                border: const OutlineInputBorder(),
-              ),
-              validator: (val) {
-                if (val == null || val.trim().isEmpty) {
-                  return l10n?.specialtyRequired ?? 'Specialty is required';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('profile_edit_city_field'),
-                    controller: _cityController,
+            AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    key: const Key('profile_edit_bmdc_field'),
+                    controller: _bmdcController,
                     decoration: InputDecoration(
-                      labelText: l10n?.cityLabel ?? 'City',
-                      border: const OutlineInputBorder(),
+                      labelText:
+                          l10n?.bmdcNumberLabel ?? 'BMDC Registration Number',
+                      prefixIcon: const Icon(Icons.badge_outlined),
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return l10n?.bmdcRequired ?? 'BMDC number is required';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  TextFormField(
+                    key: const Key('profile_edit_specialty_field'),
+                    controller: _specialtyController,
+                    decoration: InputDecoration(
+                      labelText: l10n?.specialtyLabel ?? 'Medical Specialty',
+                      prefixIcon: const Icon(Icons.medical_services_outlined),
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return l10n?.specialtyRequired ??
+                            'Specialty is required';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('profile_edit_city_field'),
+                          controller: _cityController,
+                          decoration: InputDecoration(
+                            labelText: l10n?.cityLabel ?? 'City',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: TextFormField(
+                          key: const Key('profile_edit_area_field'),
+                          controller: _areaController,
+                          decoration: InputDecoration(
+                            labelText: l10n?.areaLabel ?? 'Area',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  TextFormField(
+                    key: const Key('profile_edit_chamber_field'),
+                    controller: _chamberController,
+                    decoration: InputDecoration(
+                      labelText: l10n?.chamberAddressLabel ??
+                          'Chamber / Hospital Address',
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    key: const Key('profile_edit_area_field'),
-                    controller: _areaController,
+                  const SizedBox(height: AppSpacing.lg),
+                  TextFormField(
+                    key: const Key('profile_edit_fee_field'),
+                    controller: _feeController,
                     decoration: InputDecoration(
-                      labelText: l10n?.areaLabel ?? 'Area',
-                      border: const OutlineInputBorder(),
+                      labelText: l10n?.consultationFeeLabel ??
+                          'Consultation Fee',
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              key: const Key('profile_edit_chamber_field'),
-              controller: _chamberController,
-              decoration: InputDecoration(
-                labelText:
-                    l10n?.chamberAddressLabel ?? 'Chamber / Hospital Address',
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              key: const Key('profile_edit_fee_field'),
-              controller: _feeController,
-              decoration: InputDecoration(
-                labelText: l10n?.consultationFeeLabel ?? 'Consultation Fee',
-                border: const OutlineInputBorder(),
+                ],
               ),
             ),
           ],
 
-          const SizedBox(height: 32),
+          const SizedBox(height: AppSpacing.xl),
 
           // Save / Cancel buttons
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton(
-                  key: const Key('profile_save_button'),
-                  onPressed: _isLoading ? null : () => _saveProfile(role),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(l10n?.saveChanges ?? 'Save Changes'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              OutlinedButton(
-                key: const Key('profile_cancel_button'),
-                onPressed: _isLoading
-                    ? null
-                    : () {
-                        setState(() {
-                          _isEditing = false;
-                          _initControllers(
-                              ref.read(sessionProvider).userProfile);
-                        });
-                      },
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                ),
-                child: Text(l10n?.cancel ?? 'Cancel'),
-              ),
-            ],
+          PrimaryButton(
+            buttonKey: const Key('profile_save_button'),
+            label: l10n?.saveChanges ?? 'Save Changes',
+            isLoading: _isLoading,
+            onPressed: () => _saveProfile(role),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: OutlinedButton(
+              key: const Key('profile_cancel_button'),
+              onPressed: _isLoading
+                  ? null
+                  : () {
+                      setState(() {
+                        _isEditing = false;
+                        _initControllers(
+                            ref.read(sessionProvider).userProfile);
+                      });
+                    },
+              child: Text(l10n?.cancel ?? 'Cancel'),
+            ),
           ),
         ],
       ),
@@ -1023,13 +1051,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final appColors = context.appColors;
     final session = ref.watch(sessionProvider);
     final profile = session.userProfile;
     final role = profile?.role ?? 'patient';
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n?.profileTitle ?? 'My Profile'),
+      appBar: AppTopBar(
+        title: l10n?.profileTitle ?? 'My Profile',
+        showProfileButton: false,
         actions: [
           if (!_isEditing)
             IconButton(
@@ -1046,10 +1076,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
       body: SafeArea(
         child: profile == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const LoadingView()
             : SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 20.0, vertical: 16.0),
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.lg,
+                ),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 580),
@@ -1057,57 +1089,57 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         // Profile Header Card
-                        Container(
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.primaryContainer
-                                .withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: theme.colorScheme.primary
-                                  .withValues(alpha: 0.15),
-                            ),
-                          ),
+                        AppCard(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
                           child: Row(
                             children: [
                               CircleAvatar(
-                                radius: 32,
-                                backgroundColor: theme.colorScheme.primary,
+                                radius: 36,
+                                backgroundColor:
+                                    theme.colorScheme.primaryContainer,
                                 child: Text(
-                                  profile.name.isNotEmpty
-                                      ? profile.name[0].toUpperCase()
-                                      : 'U',
-                                  style: theme.textTheme.headlineMedium
-                                      ?.copyWith(
-                                    color: theme.colorScheme.onPrimary,
+                                  _initialsFor(profile.name),
+                                  style:
+                                      theme.textTheme.headlineMedium?.copyWith(
+                                    color: theme.colorScheme.onPrimaryContainer,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 16),
+                              const SizedBox(width: AppSpacing.lg),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       profile.name,
-                                      style: theme.textTheme.titleLarge
-                                          ?.copyWith(
+                                      style:
+                                          theme.textTheme.titleLarge?.copyWith(
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
-                                    const SizedBox(height: 4),
+                                    if (profile.email != null &&
+                                        profile.email!.trim().isNotEmpty) ...[
+                                      const SizedBox(height: AppSpacing.xs),
+                                      Text(
+                                        profile.email!,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                          color: theme
+                                              .colorScheme.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
+                                    const SizedBox(height: AppSpacing.sm),
                                     Wrap(
-                                      spacing: 8,
-                                      runSpacing: 4,
+                                      spacing: AppSpacing.sm,
+                                      runSpacing: AppSpacing.xs,
                                       children: [
-                                        _buildRoleBadge(role, theme, l10n),
+                                        _buildRoleBadge(role, l10n),
                                         if (role == 'doctor' &&
                                             profile.verificationStatus != null)
                                           _buildVerificationBadge(
                                             profile.verificationStatus!,
-                                            theme,
                                             l10n,
                                           ),
                                       ],
@@ -1118,29 +1150,29 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 20),
+                        const SizedBox(height: AppSpacing.xl),
 
                         if (_errorMessage != null) ...[
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(AppSpacing.md),
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.errorContainer
-                                  .withValues(alpha: 0.6),
-                              borderRadius: BorderRadius.circular(8),
+                              color: appColors.dangerContainer,
+                              borderRadius: AppRadius.chipBorder,
                             ),
                             child: Text(
                               _errorMessage!,
-                              style: TextStyle(
-                                  color: theme.colorScheme.onErrorContainer),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: appColors.onDangerContainer,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.lg),
                         ],
 
                         if (_isEditing)
                           _buildEditMode(role, theme, l10n)
                         else
-                          _buildViewMode(profile, theme, l10n),
+                          _buildViewMode(context, profile, theme, l10n),
                       ],
                     ),
                   ),

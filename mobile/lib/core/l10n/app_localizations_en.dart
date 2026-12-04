@@ -1695,4 +1695,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noAlertsSubtitle =>
       'Missed dose alerts and urgent health updates will appear here.';
+
+  @override
+  String get accountSection => 'Account';
+
+  @override
+  String get languageSection => 'Language';
+
+  @override
+  String get signOutConfirmTitle => 'Sign out?';
+
+  @override
+  String get signOutConfirmMessage =>
+      'You will need to sign in again to access your health records.';
 }

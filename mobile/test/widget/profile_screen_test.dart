@@ -193,6 +193,37 @@ void main() {
       expect(fakeRepo.updatedData, isNotNull);
       expect(fakeRepo.updatedData!['name'], 'Rahela Updated');
     });
+
+    testWidgets('logout button opens confirmation dialog and cancel dismisses it',
+        (WidgetTester tester) async {
+      setPhoneViewport(tester);
+
+      const profile = UserModel(
+        uid: 'uid-patient-1',
+        name: 'Rahela Begum',
+        email: 'rahela@example.com',
+        role: 'patient',
+      );
+
+      await tester.pumpWidget(buildProfileScreenWidget(profile: profile));
+      await tester.pumpAndSettle();
+
+      final logoutButton = find.byKey(const Key('profile_logout_button'));
+      await tester.ensureVisible(logoutButton);
+      await tester.tap(logoutButton);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sign out?'), findsOneWidget);
+      expect(find.byKey(const Key('profile_logout_confirm_button')),
+          findsOneWidget);
+      expect(find.byKey(const Key('profile_logout_cancel_button')),
+          findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('profile_logout_cancel_button')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sign out?'), findsNothing);
+    });
   });
 
   group('HomeScreen Complete Profile Prompt Tests', () {

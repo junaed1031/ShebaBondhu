@@ -3205,6 +3205,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Missed dose alerts and urgent health updates will appear here.'**
   String get noAlertsSubtitle;
+
+  /// No description provided for @accountSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountSection;
+
+  /// No description provided for @languageSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get languageSection;
+
+  /// No description provided for @signOutConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out?'**
+  String get signOutConfirmTitle;
+
+  /// No description provided for @signOutConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You will need to sign in again to access your health records.'**
+  String get signOutConfirmMessage;
 }
 
 class _AppLocalizationsDelegate
