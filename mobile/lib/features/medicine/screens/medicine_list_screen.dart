@@ -98,7 +98,8 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
     MedicineModel medicine,
   ) async {
     final l10n =
-        AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('bn'));
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('bn'));
     final theme = Theme.of(context);
     final appColors = AppColors.of(context);
 
@@ -151,11 +152,8 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
             .read(medicineListProvider.notifier)
             .deactivateMedicine(medicine.id);
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(l10n.medicineDeactivated),
-            ),
-          );
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(l10n.medicineDeactivated)));
         }
       } catch (e) {
         if (context.mounted) {
@@ -194,9 +192,7 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
       decoration: BoxDecoration(
         color: appColors.warningContainer,
         borderRadius: AppRadius.cardBorder,
-        border: Border.all(
-          color: appColors.warning.withValues(alpha: 0.45),
-        ),
+        border: Border.all(color: appColors.warning.withValues(alpha: 0.45)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -227,9 +223,7 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                 const SizedBox(height: AppSpacing.sm),
                 FilledButton.tonalIcon(
                   key: const Key('open_exact_alarm_settings_button'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                  ),
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
                   onPressed: () async {
                     await ref
                         .read(reminderSchedulerProvider)
@@ -357,12 +351,7 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                 child: Icon(icon, size: 18, color: color),
               ),
               const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  title,
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
+              Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.sm,
@@ -508,6 +497,7 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
   ) {
     final colorScheme = theme.colorScheme;
     final appColors = AppColors.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final locale = l10n.localeName;
 
     final String frequencyDisplay;
@@ -530,7 +520,11 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
     return AppCard(
       key: Key('medicine_card_${med.id}'),
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
-      backgroundColor: med.isActive ? null : colorScheme.surfaceContainerLow,
+      backgroundColor: med.isActive
+          ? null
+          : (isDark
+                ? colorScheme.surfaceContainerLow
+                : colorScheme.surfaceContainer),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -540,10 +534,11 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               Container(
                 padding: const EdgeInsets.all(AppSpacing.sm),
                 decoration: BoxDecoration(
-                  color: (med.isActive
-                          ? colorScheme.primaryContainer
-                          : colorScheme.surfaceContainerHighest)
-                      .withValues(alpha: 0.65),
+                  color:
+                      (med.isActive
+                              ? colorScheme.primaryContainer
+                              : colorScheme.surfaceContainerHighest)
+                          .withValues(alpha: 0.65),
                   borderRadius: AppRadius.buttonBorder,
                 ),
                 child: Icon(
@@ -559,10 +554,7 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      med.name,
-                      style: theme.textTheme.titleMedium,
-                    ),
+                    Text(med.name, style: theme.textTheme.titleMedium),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       med.dose,
@@ -649,7 +641,9 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                     vertical: AppSpacing.xs,
                   ),
                   decoration: BoxDecoration(
-                    color: colorScheme.secondaryContainer.withValues(alpha: 0.55),
+                    color: colorScheme.secondaryContainer.withValues(
+                      alpha: 0.55,
+                    ),
                     borderRadius: AppRadius.chipBorder,
                     border: Border.all(color: colorScheme.outlineVariant),
                   ),
@@ -743,7 +737,8 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
   @override
   Widget build(BuildContext context) {
     final l10n =
-        AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('bn'));
+        AppLocalizations.of(context) ??
+        lookupAppLocalizations(const Locale('bn'));
     final theme = Theme.of(context);
     final medicinesAsync = ref.watch(medicineListProvider);
     final todayDosesAsync = ref.watch(todayDosesProvider);
@@ -771,9 +766,7 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                 await scheduler.scheduleTestReminder();
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(l10n.testReminderScheduled),
-                    ),
+                    SnackBar(content: Text(l10n.testReminderScheduled)),
                   );
                 }
               },
@@ -811,15 +804,18 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                     return Center(
                       key: const Key('medicine_list_empty'),
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.xxl * 2),
+                        padding: const EdgeInsets.only(
+                          bottom: AppSpacing.xxl * 2,
+                        ),
                         child: EmptyStateView(
                           icon: Icons.medication_liquid_outlined,
                           title: l10n.noMedicinesTitle,
                           message: l10n.noMedicinesDesc,
                           actionLabel: l10n.addMedicine,
                           actionIcon: Icons.add_rounded,
-                          actionButtonKey:
-                              const Key('empty_add_medicine_button'),
+                          actionButtonKey: const Key(
+                            'empty_add_medicine_button',
+                          ),
                           onAction: () => _openAddMedicine(context),
                         ),
                       ),
@@ -855,7 +851,8 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                         ),
                         const SizedBox(height: AppSpacing.md),
                         ...medicines.map(
-                          (med) => _buildMedicineCard(context, med, l10n, theme),
+                          (med) =>
+                              _buildMedicineCard(context, med, l10n, theme),
                         ),
                       ],
                     ),

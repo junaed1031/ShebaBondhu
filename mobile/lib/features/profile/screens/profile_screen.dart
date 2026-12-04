@@ -528,6 +528,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     AppLocalizations? l10n,
   ) {
     final appColors = context.appColors;
+    final isDark = theme.brightness == Brightness.dark;
     final themeMode = ref.watch(themeModeProvider);
     final activeLanguage =
         _pendingLanguage ?? (profile.language == 'en' ? 'en' : 'bn');
@@ -816,8 +817,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             style: OutlinedButton.styleFrom(
               foregroundColor: appColors.danger,
               side: BorderSide(color: appColors.danger.withValues(alpha: 0.5)),
-              backgroundColor:
-                  appColors.dangerContainer.withValues(alpha: 0.2),
+              backgroundColor: appColors.dangerContainer.withValues(
+                alpha: isDark ? 0.2 : 0.45,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: AppRadius.buttonBorder,
               ),

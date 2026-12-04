@@ -129,7 +129,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
       shape: Border(
         bottom: BorderSide(
           color: colorScheme.outlineVariant.withValues(
-            alpha: isDark ? 0.45 : 0.6,
+            alpha: isDark ? 0.45 : 0.85,
           ),
         ),
       ),
@@ -162,6 +162,7 @@ class _ProfileAvatarBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
       width: AppSpacing.xxl + AppSpacing.xs,
@@ -172,7 +173,7 @@ class _ProfileAvatarBadge extends StatelessWidget {
         color: colorScheme.primaryContainer,
         shape: BoxShape.circle,
         border: Border.all(
-          color: colorScheme.primary.withValues(alpha: 0.25),
+          color: colorScheme.primary.withValues(alpha: isDark ? 0.25 : 0.4),
         ),
       ),
       child: initials != null

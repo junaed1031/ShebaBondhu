@@ -240,8 +240,9 @@ class TrendChart extends StatelessWidget {
     final labelDecimals =
         (readingType == 'sugar' && latestUnit == 'mmol/L') ? 1 : 0;
 
+    final isDark = theme.brightness == Brightness.dark;
     final bandColor = appColors.success.withValues(
-      alpha: theme.brightness == Brightness.dark ? 0.16 : 0.12,
+      alpha: isDark ? 0.16 : 0.12,
     );
     final horizontalBands = <HorizontalRangeAnnotation>[];
     void addBand(double rawLow, double rawHigh) {
@@ -282,7 +283,9 @@ class TrendChart extends StatelessWidget {
           drawVerticalLine: false,
           horizontalInterval: yInterval,
           getDrawingHorizontalLine: (value) => FlLine(
-            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+            color: theme.colorScheme.outlineVariant.withValues(
+              alpha: isDark ? 0.45 : 1.0,
+            ),
             strokeWidth: 1,
             dashArray: const [4, 4],
           ),
@@ -412,7 +415,7 @@ class TrendChart extends StatelessWidget {
                 radius: 4,
                 color: bar.color ?? primaryLineColor,
                 strokeWidth: 2,
-                strokeColor: theme.colorScheme.surface,
+                strokeColor: theme.cardTheme.color ?? theme.colorScheme.surface,
               ),
             ),
             belowBarData: BarAreaData(show: false),
@@ -430,7 +433,8 @@ class TrendChart extends StatelessWidget {
                   radius: 4,
                   color: bar.color ?? secondaryLineColor,
                   strokeWidth: 2,
-                  strokeColor: theme.colorScheme.surface,
+                  strokeColor:
+                      theme.cardTheme.color ?? theme.colorScheme.surface,
                 ),
               ),
               belowBarData: BarAreaData(show: false),

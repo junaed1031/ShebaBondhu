@@ -512,7 +512,8 @@ class _ChatEmptyView extends StatelessWidget {
               for (int i = 0; i < examplePrompts.length; i++) ...[
                 if (i > 0) const SizedBox(height: AppSpacing.sm),
                 Material(
-                  color: theme.colorScheme.surfaceContainerLow,
+                  color: theme.cardTheme.color ??
+                      theme.colorScheme.surfaceContainerLow,
                   shape: RoundedRectangleBorder(
                     borderRadius: AppRadius.buttonBorder,
                     side: BorderSide(
@@ -896,7 +897,9 @@ class _ChatInputBar extends StatelessWidget {
                     ),
                     filled: true,
                     fillColor: enabled
-                        ? theme.colorScheme.surfaceContainerLow
+                        ? (theme.brightness == Brightness.dark
+                            ? theme.colorScheme.surfaceContainerLow
+                            : theme.colorScheme.surfaceContainerLowest)
                         : theme.colorScheme.surfaceContainerHighest
                             .withValues(alpha: 0.6),
                     contentPadding: const EdgeInsets.symmetric(

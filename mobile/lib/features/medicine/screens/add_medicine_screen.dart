@@ -320,7 +320,7 @@ class _AddMedicineScreenState extends ConsumerState<AddMedicineScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final fillColor = theme.inputDecorationTheme.fillColor ??
         colorScheme.surfaceContainerHighest.withValues(
-          alpha: isDark ? 0.45 : 0.35,
+          alpha: isDark ? 0.45 : 0.5,
         );
     final borderColor = _dateValidationError != null
         ? appColors.danger

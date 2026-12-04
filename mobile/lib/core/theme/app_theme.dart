@@ -405,9 +405,13 @@ class AppTheme {
       colorScheme: colorScheme,
       textTheme: textTheme,
       extensions: <ThemeExtension<dynamic>>[appColors],
-      scaffoldBackgroundColor: colorScheme.surface,
+      scaffoldBackgroundColor: isDark
+          ? colorScheme.surface
+          : colorScheme.surfaceContainerLow,
       appBarTheme: AppBarThemeData(
-        backgroundColor: colorScheme.surface,
+        backgroundColor: isDark
+            ? colorScheme.surface
+            : colorScheme.surfaceContainerLowest,
         foregroundColor: colorScheme.onSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -427,7 +431,7 @@ class AppTheme {
           borderRadius: AppRadius.cardBorder,
           side: BorderSide(
             color: colorScheme.outlineVariant.withValues(
-              alpha: isDark ? 0.5 : 0.7,
+              alpha: isDark ? 0.5 : 0.85,
             ),
           ),
         ),
@@ -497,7 +501,7 @@ class AppTheme {
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: colorScheme.surfaceContainerHighest.withValues(
-          alpha: isDark ? 0.45 : 0.35,
+          alpha: isDark ? 0.45 : 0.5,
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
