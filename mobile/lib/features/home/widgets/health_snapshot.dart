@@ -62,7 +62,12 @@ class HealthSnapshotCard extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(l10n.readingsSectionLink),
+                Flexible(
+                  child: Text(
+                    l10n.readingsSectionLink,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 const SizedBox(width: AppSpacing.xs),
                 const Icon(Icons.chevron_right_rounded, size: 20),
               ],
@@ -250,7 +255,7 @@ class _TrendBadge extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Container(
-        padding: const EdgeInsets.all(AppSpacing.xs + 2),
+        padding: const EdgeInsets.all(AppSpacing.sm),
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerHighest,
           borderRadius: AppRadius.chipBorder,

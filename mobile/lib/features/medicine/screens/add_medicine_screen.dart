@@ -759,33 +759,28 @@ class _AddMedicineScreenState extends ConsumerState<AddMedicineScreen> {
                                       isPlaceholder: _endDate == null,
                                       onTap: _pickEndDate,
                                       trailing: _endDate != null
-                                          ? Semantics(
-                                              button: true,
-                                              label: l10n.clearDate,
-                                              child: InkWell(
-                                                key: const Key(
-                                                  'clear_end_date_button',
-                                                ),
-                                                borderRadius:
-                                                    AppRadius.chipBorder,
-                                                onTap: () {
-                                                  setState(() {
-                                                    _endDate = null;
-                                                    _dateValidationError = null;
-                                                  });
-                                                },
-                                                child: Padding(
-                                                  padding: const EdgeInsets.all(
-                                                    AppSpacing.xs,
-                                                  ),
-                                                  child: Icon(
-                                                    Icons.clear_rounded,
-                                                    size: 18,
-                                                    color: colorScheme
-                                                        .onSurfaceVariant,
-                                                  ),
-                                                ),
+                                          ? IconButton(
+                                              key: const Key(
+                                                'clear_end_date_button',
                                               ),
+                                              tooltip: l10n.clearDate,
+                                              constraints: const BoxConstraints(
+                                                minWidth: 48,
+                                                minHeight: 48,
+                                              ),
+                                              padding: EdgeInsets.zero,
+                                              icon: Icon(
+                                                Icons.clear_rounded,
+                                                size: 20,
+                                                color: colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                              onPressed: () {
+                                                setState(() {
+                                                  _endDate = null;
+                                                  _dateValidationError = null;
+                                                });
+                                              },
                                             )
                                           : null,
                                     );

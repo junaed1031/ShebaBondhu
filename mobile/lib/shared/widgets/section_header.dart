@@ -34,7 +34,12 @@ class SectionHeader extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(actionLabel ?? l10n.seeAll),
+                    Flexible(
+                      child: Text(
+                        actionLabel ?? l10n.seeAll,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                     const SizedBox(width: AppSpacing.xs),
                     const Icon(Icons.chevron_right_rounded, size: 20),
                   ],

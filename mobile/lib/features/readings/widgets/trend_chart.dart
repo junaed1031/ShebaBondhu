@@ -6,6 +6,7 @@ import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_models.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/shared/widgets/app_card.dart';
+import 'package:sheba_bondhu/shared/widgets/state_views.dart';
 
 class TrendChart extends StatelessWidget {
   final List<ReadingModel> readings;
@@ -81,10 +82,15 @@ class TrendChart extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -106,61 +112,40 @@ class TrendChart extends StatelessWidget {
                       ],
                     ],
                   ),
-                ),
-                if (showDaysToggle)
-                  SegmentedButton<int>(
-                    key: const Key('trend_days_toggle'),
-                    showSelectedIcon: false,
-                    style: SegmentedButton.styleFrom(
-                      minimumSize: const Size(0, 40),
-                      visualDensity: VisualDensity.compact,
+                  if (showDaysToggle)
+                    SegmentedButton<int>(
+                      key: const Key('trend_days_toggle'),
+                      showSelectedIcon: false,
+                      style: SegmentedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                      ),
+                      segments: [
+                        ButtonSegment<int>(
+                          value: 7,
+                          label: Text(l10n?.days7Filter ?? '7 days'),
+                        ),
+                        ButtonSegment<int>(
+                          value: 30,
+                          label: Text(l10n?.days30Filter ?? '30 days'),
+                        ),
+                      ],
+                      selected: {selectedDays},
+                      onSelectionChanged: (selection) {
+                        if (selection.isNotEmpty) {
+                          onDaysChanged?.call(selection.first);
+                        }
+                      },
                     ),
-                    segments: [
-                      ButtonSegment<int>(
-                        value: 7,
-                        label: Text(l10n?.days7Filter ?? '7 days'),
-                      ),
-                      ButtonSegment<int>(
-                        value: 30,
-                        label: Text(l10n?.days30Filter ?? '30 days'),
-                      ),
-                    ],
-                    selected: {selectedDays},
-                    onSelectionChanged: (selection) {
-                      if (selection.isNotEmpty) {
-                        onDaysChanged?.call(selection.first);
-                      }
-                    },
-                  ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.md),
             if (chronological.isEmpty)
-              Container(
+              EmptyStateView(
                 key: const Key('trend_chart_empty_state'),
-                width: double.infinity,
+                icon: Icons.show_chart_rounded,
+                title: l10n?.noTrendData ?? 'No readings in this period',
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                alignment: Alignment.center,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.show_chart_rounded,
-                      size: 42,
-                      color: theme.colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.55,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      l10n?.noTrendData ?? 'No readings in this period',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
               )
             else ...[
               Wrap(
@@ -489,11 +474,13 @@ class _LegendDot extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.xs),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
+        Flexible(
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
         ),
       ],
     );

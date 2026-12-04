@@ -64,7 +64,12 @@ class FamilyStatusCard extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(l10n.seeAll),
+                Flexible(
+                  child: Text(
+                    l10n.seeAll,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 const SizedBox(width: AppSpacing.xs),
                 const Icon(Icons.chevron_right_rounded, size: 20),
               ],

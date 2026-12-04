@@ -208,9 +208,8 @@ class PatientReadingsSection extends ConsumerWidget {
           ),
           error: (err, _) {
             if (isForbiddenError(err)) {
-              return const Padding(
+              return const LoadingView(
                 padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                child: Center(child: CircularProgressIndicator()),
               );
             }
             return AppCard(
@@ -241,10 +240,12 @@ class PatientReadingsSection extends ConsumerWidget {
                         color: colorScheme.primary,
                       ),
                       const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        l10n?.sugarTrendTitle ?? 'Blood Sugar Trend',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          l10n?.sugarTrendTitle ?? 'Blood Sugar Trend',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],
@@ -272,10 +273,12 @@ class PatientReadingsSection extends ConsumerWidget {
                         color: colorScheme.primary,
                       ),
                       const SizedBox(width: AppSpacing.sm),
-                      Text(
-                        l10n?.bpTrendTitle ?? 'Blood Pressure Trend',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          l10n?.bpTrendTitle ?? 'Blood Pressure Trend',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ],

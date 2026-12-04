@@ -837,11 +837,13 @@ class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
         children: [
           Icon(icon, size: 18, color: fgColor),
           const SizedBox(width: AppSpacing.xs),
-          Text(
-            label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: fgColor,
-              fontWeight: FontWeight.w700,
+          Flexible(
+            child: Text(
+              label,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: fgColor,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
