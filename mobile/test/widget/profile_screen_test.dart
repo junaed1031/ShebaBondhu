@@ -3,8 +3,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_client.dart';
+import 'package:sheba_bondhu/core/theme/theme_mode_provider.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/home/home_screen.dart';
@@ -223,6 +225,50 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Sign out?'), findsNothing);
+    });
+
+    testWidgets('tapping profile_theme_dark updates themeModeProvider to dark',
+        (WidgetTester tester) async {
+      setPhoneViewport(tester);
+      SharedPreferences.setMockInitialValues({});
+
+      const profile = UserModel(
+        uid: 'uid-patient-1',
+        name: 'Rahela Begum',
+        email: 'rahela@example.com',
+        role: 'patient',
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          profileRepositoryProvider.overrideWithValue(fakeRepo),
+          sessionProvider
+              .overrideWith(() => FakeProfileSessionNotifier(profile)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: Locale('en'),
+            home: ProfileScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(container.read(themeModeProvider), ThemeMode.system);
+
+      final darkSegment = find.byKey(const Key('profile_theme_dark'));
+      await tester.ensureVisible(darkSegment);
+      await tester.tap(darkSegment);
+      await tester.pumpAndSettle();
+
+      expect(container.read(themeModeProvider), ThemeMode.dark);
     });
   });
 

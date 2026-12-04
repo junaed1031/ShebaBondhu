@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
+import 'package:sheba_bondhu/core/theme/theme_mode_provider.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/profile/providers/profile_provider.dart';
@@ -25,6 +26,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   bool _isEditing = false;
   bool _isLoading = false;
+  bool _isSavingLanguage = false;
+  String? _pendingLanguage;
   String? _errorMessage;
 
   // Common editable controllers
@@ -137,6 +140,56 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (parts.isEmpty) return 'U';
     if (parts.length == 1) return parts.first[0].toUpperCase();
     return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
+  }
+
+  Future<void> _onQuickLanguageChanged(
+    String newLanguage,
+    String currentLanguage,
+  ) async {
+    if (_isSavingLanguage || newLanguage == currentLanguage) {
+      return;
+    }
+
+    setState(() {
+      _isSavingLanguage = true;
+      _pendingLanguage = newLanguage;
+    });
+
+    try {
+      await ref
+          .read(profileNotifierProvider.notifier)
+          .updateProfile({'language': newLanguage});
+      _selectedLanguage = newLanguage;
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n?.languageUpdateError ??
+                  'Could not update language. Please try again.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSavingLanguage = false;
+          _pendingLanguage = null;
+        });
+      }
+    }
   }
 
   Future<void> _saveProfile(String role) async {
@@ -475,6 +528,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     AppLocalizations? l10n,
   ) {
     final appColors = context.appColors;
+    final themeMode = ref.watch(themeModeProvider);
+    final activeLanguage =
+        _pendingLanguage ?? (profile.language == 'en' ? 'en' : 'bn');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -606,14 +662,120 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           icon: Icons.language_outlined,
         ),
         AppCard(
-          child: _buildSettingsRow(
-            l10n?.languageLabel ?? 'Preferred Language',
-            profile.language == 'bn'
-                ? (l10n?.languageBn ?? 'বাংলা (Bangla)')
-                : (l10n?.languageEn ?? 'English'),
-            Icons.language_outlined,
-            theme,
-            l10n: l10n,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n?.languageLabel ?? 'Preferred Language',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  if (_isSavingLanguage)
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SegmentedButton<String>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                ),
+                selected: {activeLanguage},
+                segments: [
+                  ButtonSegment<String>(
+                    value: 'bn',
+                    label: Text(
+                      l10n?.languageBnShort ?? 'বাংলা',
+                      key: const Key('profile_lang_bn'),
+                    ),
+                  ),
+                  ButtonSegment<String>(
+                    value: 'en',
+                    label: Text(
+                      l10n?.languageEn ?? 'English',
+                      key: const Key('profile_lang_en'),
+                    ),
+                  ),
+                ],
+                onSelectionChanged: _isSavingLanguage
+                    ? null
+                    : (selection) {
+                        if (selection.isNotEmpty) {
+                          _onQuickLanguageChanged(
+                            selection.first,
+                            activeLanguage,
+                          );
+                        }
+                      },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+
+        // Appearance Section
+        SectionHeader(
+          title: l10n?.appearanceSection ?? 'Appearance',
+          icon: Icons.palette_outlined,
+        ),
+        AppCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n?.themeModeLabel ?? 'Theme',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                ),
+                selected: {themeMode},
+                segments: [
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.system,
+                    label: Text(
+                      l10n?.themeModeSystem ?? 'System',
+                      key: const Key('profile_theme_system'),
+                    ),
+                  ),
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.light,
+                    label: Text(
+                      l10n?.themeModeLight ?? 'Light',
+                      key: const Key('profile_theme_light'),
+                    ),
+                  ),
+                  ButtonSegment<ThemeMode>(
+                    value: ThemeMode.dark,
+                    label: Text(
+                      l10n?.themeModeDark ?? 'Dark',
+                      key: const Key('profile_theme_dark'),
+                    ),
+                  ),
+                ],
+                onSelectionChanged: (selection) {
+                  if (selection.isNotEmpty) {
+                    ref
+                        .read(themeModeProvider.notifier)
+                        .setThemeMode(selection.first);
+                  }
+                },
+              ),
+            ],
           ),
         ),
         const SizedBox(height: AppSpacing.lg),

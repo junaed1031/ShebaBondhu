@@ -3229,6 +3229,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You will need to sign in again to access your health records.'**
   String get signOutConfirmMessage;
+
+  /// No description provided for @appearanceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearanceSection;
+
+  /// No description provided for @themeModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get themeModeLabel;
+
+  /// No description provided for @themeModeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeModeSystem;
+
+  /// No description provided for @themeModeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeModeLight;
+
+  /// No description provided for @themeModeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeModeDark;
+
+  /// No description provided for @languageBnShort.
+  ///
+  /// In en, this message translates to:
+  /// **'বাংলা'**
+  String get languageBnShort;
+
+  /// No description provided for @languageUpdateError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update language. Please try again.'**
+  String get languageUpdateError;
 }
 
 class _AppLocalizationsDelegate

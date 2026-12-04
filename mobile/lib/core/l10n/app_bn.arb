@@ -542,6 +542,13 @@
   "accountSection": "অ্যাকাউন্ট",
   "languageSection": "ভাষা",
   "signOutConfirmTitle": "সাইন আউট করবেন?",
-  "signOutConfirmMessage": "আপনার স্বাস্থ্য তথ্য দেখতে আবার সাইন ইন করতে হবে।"
+  "signOutConfirmMessage": "আপনার স্বাস্থ্য তথ্য দেখতে আবার সাইন ইন করতে হবে।",
+  "appearanceSection": "থিম",
+  "themeModeLabel": "থিম মোড",
+  "themeModeSystem": "সিস্টেম",
+  "themeModeLight": "হালকা",
+  "themeModeDark": "গাঢ়",
+  "languageBnShort": "বাংলা",
+  "languageUpdateError": "ভাষা পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।"
 }
 
