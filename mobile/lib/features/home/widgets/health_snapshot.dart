@@ -62,7 +62,12 @@ class HealthSnapshotCard extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(l10n.readingsSectionLink),
+                Flexible(
+                  child: Text(
+                    l10n.readingsSectionLink,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
                 const SizedBox(width: AppSpacing.xs),
                 const Icon(Icons.chevron_right_rounded, size: 20),
               ],

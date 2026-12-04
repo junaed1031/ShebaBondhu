@@ -49,9 +49,8 @@ class AlertHistorySection extends ConsumerWidget {
           ),
           error: (err, _) {
             if (isForbiddenError(err)) {
-              return const Padding(
+              return const LoadingView(
                 padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                child: Center(child: CircularProgressIndicator()),
               );
             }
             return AppCard(

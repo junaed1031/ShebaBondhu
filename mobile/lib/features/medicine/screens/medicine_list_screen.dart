@@ -662,11 +662,13 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
                         color: colorScheme.onSecondaryContainer,
                       ),
                       const SizedBox(width: AppSpacing.xs),
-                      Text(
-                        formatted,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: colorScheme.onSecondaryContainer,
-                          fontFeatures: const [FontFeature.tabularFigures()],
+                      Flexible(
+                        child: Text(
+                          formatted,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colorScheme.onSecondaryContainer,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ),
                     ],
