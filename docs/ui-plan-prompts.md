@@ -55,6 +55,8 @@ git push -u origin ui-X-name
 | UI-9 | `ui-9-profile-misc` | | Low |
 | UI-10a | `ui-10-polish` | | Low |
 | UI-10b | `ui-10-polish` (same branch, notun chat) | | Medium |
+| UI-11a | `ui-11-settings` | Theme + language switch, top bar logout remove | Medium |
+| UI-11b | `ui-11-settings` (same branch, notun chat) | Light mode visual fix | Medium |
 
 > UI-0 theke UI-4 er purono lomba prompt gulo git history te ache (commit `36d13c1`).
 
@@ -243,6 +245,68 @@ Verify: flutter analyze lib, then full flutter test once (pipe through Select-Ob
 ```
 
 **Manual check:** phone font size boro kore + dark mode e shob screen, Bangla + English full flow.
+
+---
+
+### UI-11a: Theme + Language settings, logout remove (Medium)
+
+> Keno light mode dekhay na: `main.dart` e `themeMode: ThemeMode.system`, tai phone dark mode e thakle app o dark. Light theme already ache, sudhu user er choice deyar option nai.
+> Language ekhon profile er `language` field theke ase (backend e save hoy), kintu change korte hole pura edit form khulte hoy.
+> Theme choice save korte `shared_preferences` package lagbe (ei prompt e allow kora ache).
+
+```
+ShebaBondhu Flutter app, part UI-11a (Settings: theme mode + quick language switch + remove top-bar logout).
+First read docs/ui-context.md and follow it, with these EXCEPTIONS for this part only:
+- You MAY add the package `shared_preferences` and create a small theme-mode provider.
+- You MAY remove the logout IconButton (Key 'home_appbar_sign_out_button') from the home top bar.
+Open only these files:
+- mobile/lib/main.dart
+- mobile/lib/features/home/home_screen.dart (only the AppTopBar actions around the signOut IconButton)
+- mobile/lib/features/profile/screens/profile_screen.dart
+- mobile/lib/features/profile/providers/profile_provider.dart (read only)
+
+Task:
+1. Theme mode:
+   - Create mobile/lib/core/theme/theme_mode_provider.dart: a Riverpod Notifier holding ThemeMode (system/light/dark), loaded from shared_preferences key 'theme_mode' at startup (default system), with setThemeMode() that saves it.
+   - main.dart: use themeMode from this provider instead of ThemeMode.system. Load the saved value before runApp (or handle async init so there is no dark/light flash).
+2. Profile screen: add an "Appearance" section (view mode, not inside the edit form) with a SegmentedButton: System / Light / Dark. Changes apply instantly. Keys: 'profile_theme_system', 'profile_theme_light', 'profile_theme_dark'.
+3. Quick language switch: in the Language section of the profile view mode, replace the read-only text with a SegmentedButton বাংলা / English (Keys 'profile_lang_bn', 'profile_lang_en'). On change, call the SAME update path the edit form already uses (profileProvider updateProfile with {'language': code}) and refresh the session exactly like the edit form does, so main.dart locale updates instantly and the choice is saved to the backend. Show a small loading state while saving and a snackbar on error (revert selection on error). Keep the edit form's language dropdown working.
+4. Home top bar: remove the logout IconButton (both patient and guardian views if both have it). Logout stays only in the Profile screen (existing danger button with confirm). Do not touch logout buttons on login/verify/consent/register screens.
+5. New strings (Appearance, System, Light, Dark, etc.) in both .arb files.
+
+Related tests: test/widget/profile_screen_test.dart test/widget/app_shell_test.dart test/widget/bottom_navigation_test.dart
+Add one small widget test in test/widget/profile_screen_test.dart that tapping 'profile_theme_dark' changes the provider value.
+```
+
+**Manual check:**
+- Profile → Appearance → Light: shob screen light hoy; app bondho kore abar khulle Light e thake.
+- Profile → Language → English/বাংলা: shathe shathe pura app er language bodlay, app restart er poro thake.
+- Home top bar e logout icon nai; Profile e logout kaj kore.
+
+---
+
+### UI-11b: Light mode visual fix (Medium)
+
+> Shob screen ekhon porjonto sudhu dark mode e test kora hoyeche, tai light mode e kichu jaygay text/color bhalo nao dekhate pare. Ei part e segulo thik kora hobe.
+
+```
+ShebaBondhu Flutter app, part UI-11b (light mode audit). UI-11a (theme switch) is done on this branch. Until now the UI was only checked in dark mode.
+First read docs/ui-context.md and follow it strictly. Do NOT read whole folders. Search first, open only flagged files:
+In mobile/lib run (PowerShell):
+  Select-String -Path (Get-ChildItem -Recurse -Filter *.dart).FullName -Pattern "Colors\.(white|black|grey)|Color\(0x|withOpacity|withValues\(alpha|Brightness\.dark|isDark" | Select-Object Path, LineNumber, Line
+Also open mobile/lib/core/theme/app_theme.dart ONLY the AppColors.light values and the light branch of _buildTheme.
+
+Task:
+1. Fix colors that only work on dark backgrounds (white text/icons on surface, dark-only overlays, low-contrast greys) by using colorScheme / appColors tokens so they work in both modes.
+2. Check AppColors.light: success/warning/danger/info and their containers must have good contrast (text on container readable, amber warning not washed out).
+3. Light theme polish: scaffold/surface vs card should be distinguishable (use surfaceContainerLow/Lowest or a subtle border), NavigationBar and AppTopBar readable, charts (adherence_chart, trend_chart) grid/labels visible on light background.
+4. Do not change dark mode appearance except where a shared token fix is needed.
+5. End with a list of fixed spots (file:line, one line each), max 15 lines.
+
+Verify: flutter analyze lib, then full flutter test once (pipe through Select-Object -Last 15).
+```
+
+**Manual check:** Light mode e Home, Medicine, Readings (chart), Chat (emergency card), Family, Guardian dashboard, Profile ekbar kore dekho; kothao shada-te-shada ba ojhapsha lekha nai.
 
 ---
 
