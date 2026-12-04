@@ -766,6 +766,10 @@
       }
     }
   },
-  "noAlertsSubtitle": "Missed dose alerts and urgent health updates will appear here."
+  "noAlertsSubtitle": "Missed dose alerts and urgent health updates will appear here.",
+  "accountSection": "Account",
+  "languageSection": "Language",
+  "signOutConfirmTitle": "Sign out?",
+  "signOutConfirmMessage": "You will need to sign in again to access your health records."
 }
 

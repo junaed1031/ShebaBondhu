@@ -538,6 +538,10 @@
   "relativeTimeJustNow": "এইমাত্র",
   "relativeTimeMinutesAgo": "{count} মিনিট আগে",
   "relativeTimeHoursAgo": "{count} ঘণ্টা আগে",
-  "noAlertsSubtitle": "ওষুধ বাদ পড়লে বা জরুরি স্বাস্থ্য সতর্কতা এখানে দেখা যাবে।"
+  "noAlertsSubtitle": "ওষুধ বাদ পড়লে বা জরুরি স্বাস্থ্য সতর্কতা এখানে দেখা যাবে।",
+  "accountSection": "অ্যাকাউন্ট",
+  "languageSection": "ভাষা",
+  "signOutConfirmTitle": "সাইন আউট করবেন?",
+  "signOutConfirmMessage": "আপনার স্বাস্থ্য তথ্য দেখতে আবার সাইন ইন করতে হবে।"
 }
 

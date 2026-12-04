@@ -1697,4 +1697,17 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get noAlertsSubtitle =>
       'ওষুধ বাদ পড়লে বা জরুরি স্বাস্থ্য সতর্কতা এখানে দেখা যাবে।';
+
+  @override
+  String get accountSection => 'অ্যাকাউন্ট';
+
+  @override
+  String get languageSection => 'ভাষা';
+
+  @override
+  String get signOutConfirmTitle => 'সাইন আউট করবেন?';
+
+  @override
+  String get signOutConfirmMessage =>
+      'আপনার স্বাস্থ্য তথ্য দেখতে আবার সাইন ইন করতে হবে।';
 }
