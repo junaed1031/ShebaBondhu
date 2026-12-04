@@ -250,7 +250,7 @@ class _TrendBadge extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Container(
-        padding: const EdgeInsets.all(AppSpacing.xs + 2),
+        padding: const EdgeInsets.all(AppSpacing.sm),
         decoration: BoxDecoration(
           color: colorScheme.surfaceContainerHighest,
           borderRadius: AppRadius.chipBorder,
