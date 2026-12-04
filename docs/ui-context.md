@@ -31,7 +31,7 @@ Read THIS file instead of app_theme.dart, shared/widgets/*, repo-structure.md or
 | `MetricTile` (metric_tile) | `label`, `value`, `unit`, `statusColor`, `icon`, `subtitle`, `trailing`, `onTap` |
 
 ## Design direction
-Bangla-first, often elderly users. Calm teal (#006A60), clean, no flashy gradients. Body >= 16sp, touch targets >= 48dp, primary action 56dp. Every data screen: loading / empty (with action) / error (with retry). Dark mode must work. Icon-only buttons need `tooltip`.
+Bangla-first, often elderly users. Calm teal (#006A60), clean, no flashy gradients. Body >= 16sp, touch targets >= 48dp, primary action 56dp. Every data screen: loading / empty (with action) / error (with retry). Both light AND dark mode must work (user picks System/Light/Dark in Profile; never hard-code colors that only suit one mode). Icon-only buttons need `tooltip`. Logout lives only in the Profile screen, not in top bars.
 
 ## Verify (keep output short)
 Run in `mobile/`:
