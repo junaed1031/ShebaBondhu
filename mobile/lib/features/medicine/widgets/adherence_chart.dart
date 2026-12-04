@@ -120,7 +120,7 @@ class AdherenceChart extends ConsumerWidget {
                     ),
                     child: Icon(
                       Icons.insights_rounded,
-                      color: colorScheme.primary,
+                      color: colorScheme.onPrimaryContainer,
                       size: 24,
                     ),
                   ),
@@ -246,7 +246,7 @@ class AdherenceChart extends ConsumerWidget {
                       horizontalInterval: 50,
                       getDrawingHorizontalLine: (value) => FlLine(
                         color: colorScheme.outlineVariant.withValues(
-                          alpha: isDark ? 0.45 : 0.6,
+                          alpha: isDark ? 0.45 : 1.0,
                         ),
                         strokeWidth: 1,
                         dashArray: [4, 4],
@@ -272,7 +272,7 @@ class AdherenceChart extends ConsumerWidget {
                               show: true,
                               toY: 100,
                               color: colorScheme.surfaceContainerHighest
-                                  .withValues(alpha: isDark ? 0.45 : 0.55),
+                                  .withValues(alpha: isDark ? 0.45 : 0.85),
                             ),
                           ),
                         ],

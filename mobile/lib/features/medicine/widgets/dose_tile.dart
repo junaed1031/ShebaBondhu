@@ -64,6 +64,7 @@ class DoseTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final appColors = AppColors.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final isProcessing =
         ref.watch(processingDosesProvider).contains(dose.id);
 
@@ -121,10 +122,12 @@ class DoseTile extends ConsumerWidget {
       margin: margin ?? const EdgeInsets.only(bottom: AppSpacing.md),
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
+        color: theme.cardTheme.color ?? colorScheme.surfaceContainerLow,
         borderRadius: AppRadius.buttonBorder,
         border: Border.all(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+          color: colorScheme.outlineVariant.withValues(
+            alpha: isDark ? 0.6 : 0.85,
+          ),
         ),
       ),
       child: Column(

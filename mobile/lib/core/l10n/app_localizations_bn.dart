@@ -1710,4 +1710,26 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get signOutConfirmMessage =>
       'আপনার স্বাস্থ্য তথ্য দেখতে আবার সাইন ইন করতে হবে।';
+
+  @override
+  String get appearanceSection => 'থিম';
+
+  @override
+  String get themeModeLabel => 'থিম মোড';
+
+  @override
+  String get themeModeSystem => 'সিস্টেম';
+
+  @override
+  String get themeModeLight => 'হালকা';
+
+  @override
+  String get themeModeDark => 'গাঢ়';
+
+  @override
+  String get languageBnShort => 'বাংলা';
+
+  @override
+  String get languageUpdateError =>
+      'ভাষা পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।';
 }

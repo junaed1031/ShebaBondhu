@@ -1708,4 +1708,26 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get signOutConfirmMessage =>
       'You will need to sign in again to access your health records.';
+
+  @override
+  String get appearanceSection => 'Appearance';
+
+  @override
+  String get themeModeLabel => 'Theme';
+
+  @override
+  String get themeModeSystem => 'System';
+
+  @override
+  String get themeModeLight => 'Light';
+
+  @override
+  String get themeModeDark => 'Dark';
+
+  @override
+  String get languageBnShort => 'বাংলা';
+
+  @override
+  String get languageUpdateError =>
+      'Could not update language. Please try again.';
 }

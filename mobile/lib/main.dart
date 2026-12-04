@@ -2,10 +2,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sheba_bondhu/core/config/app_config.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/routing/app_router.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
+import 'package:sheba_bondhu/core/theme/theme_mode_provider.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
 import 'package:sheba_bondhu/firebase_options.dart';
@@ -44,9 +46,20 @@ void main() async {
     debugPrint('Local notifications initialization notice: $e');
   }
 
+  ThemeMode initialThemeMode = ThemeMode.system;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    initialThemeMode = themeModeFromStorage(prefs.getString(kThemeModePrefsKey));
+  } catch (e) {
+    debugPrint('Theme mode preference load notice: $e');
+  }
+
   runApp(
-    const ProviderScope(
-      child: ShebaBondhuApp(),
+    ProviderScope(
+      overrides: [
+        initialThemeModeProvider.overrideWithValue(initialThemeMode),
+      ],
+      child: const ShebaBondhuApp(),
     ),
   );
 }
@@ -57,6 +70,7 @@ class ShebaBondhuApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    final themeMode = ref.watch(themeModeProvider);
     final profileLanguage = ref.watch(
       sessionProvider.select((s) => s.userProfile?.language),
     );
@@ -68,7 +82,7 @@ class ShebaBondhuApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
       routerConfig: router,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

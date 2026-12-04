@@ -551,14 +551,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       appBar: AppTopBar(
         title: l10n.appName,
         profileButtonKey: const Key('home_appbar_profile_button'),
-        actions: [
-          IconButton(
-            key: const Key('home_appbar_sign_out_button'),
-            tooltip: l10n.signOut,
-            icon: const Icon(Icons.logout_rounded),
-            onPressed: () => ref.read(sessionProvider.notifier).signOut(),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(

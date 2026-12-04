@@ -770,6 +770,13 @@
   "accountSection": "Account",
   "languageSection": "Language",
   "signOutConfirmTitle": "Sign out?",
-  "signOutConfirmMessage": "You will need to sign in again to access your health records."
+  "signOutConfirmMessage": "You will need to sign in again to access your health records.",
+  "appearanceSection": "Appearance",
+  "themeModeLabel": "Theme",
+  "themeModeSystem": "System",
+  "themeModeLight": "Light",
+  "themeModeDark": "Dark",
+  "languageBnShort": "বাংলা",
+  "languageUpdateError": "Could not update language. Please try again."
 }
 

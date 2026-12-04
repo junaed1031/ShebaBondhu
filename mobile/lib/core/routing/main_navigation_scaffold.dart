@@ -292,7 +292,7 @@ class _MainNavigationScaffoldState
           border: Border(
             top: BorderSide(
               color: theme.colorScheme.outlineVariant.withValues(
-                alpha: isDark ? 0.5 : 0.7,
+                alpha: isDark ? 0.5 : 0.85,
               ),
             ),
           ),
