@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     CRON_SECRET: str = ""
     MISSED_GRACE_MINUTES: int = 30
     DOSE_EARLY_WINDOW_MINUTES: int = 60
+    PRE_ALERT_MINUTES: int = 10
     EMERGENCY_ALERT_COOLDOWN_MINUTES: int = 10
     LLM_PROVIDER: str = ""
     LLM_API_KEY: str = ""

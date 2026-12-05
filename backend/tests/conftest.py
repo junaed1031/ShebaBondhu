@@ -316,6 +316,7 @@ def fake_db(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeFirestore, None, N
     """Provide clean FakeFirestore instance."""
     monkeypatch.setenv("MISSED_GRACE_MINUTES", "30")
     monkeypatch.setenv("DOSE_EARLY_WINDOW_MINUTES", "60")
+    monkeypatch.setenv("PRE_ALERT_MINUTES", "10")
     monkeypatch.setenv("EMERGENCY_ALERT_COOLDOWN_MINUTES", "10")
     monkeypatch.setenv("LLM_PROVIDER", "")
     monkeypatch.setenv("LLM_API_KEY", "")

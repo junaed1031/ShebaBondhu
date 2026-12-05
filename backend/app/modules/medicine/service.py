@@ -13,7 +13,11 @@ from app.core.datetime_utils import (
     to_iso_dhaka,
 )
 from app.core.errors import NotFoundError, ValidationError
-from app.modules.medicine.adherence import compute_adherence, compute_available_from
+from app.modules.medicine.adherence import (
+    compute_adherence,
+    compute_available_from,
+    compute_can_undo,
+)
 from app.modules.medicine.repository import (
     MedicineRepository,
     get_medicine_repository,
@@ -60,6 +64,8 @@ def _new_dose_log_doc(
         "recorded_after_alert": False,
         "marked_missed_at": None,
         "missed_alert_sent_at": None,
+        "prealert_sent_at": None,
+        "undo_count": 0,
         "status_history": [],
         "created_at": now_iso,
     }
@@ -304,7 +310,7 @@ class MedicineService:
                 {
                     **d,
                     "available_from": available_from_iso,
-                    "can_undo": False,
+                    "can_undo": compute_can_undo(d, today_str),
                     "taken_at": d.get("taken_at"),
                     "recorded_at": d.get("recorded_at"),
                     "is_late": is_late,
@@ -449,7 +455,35 @@ class MedicineService:
             "is_late": is_late,
             "taken_late": is_late,
             "recorded_after_alert": bool(dose_data.get("recorded_after_alert", False)),
+            "can_undo": compute_can_undo(dose_data, today_str),
+        }
+
+    async def undo_dose(
+        self,
+        user_id: str,
+        dose_log_id: str,
+        now: Any | None = None,
+    ) -> dict[str, Any]:
+        now_dt = _normalize_now(now)
+        today_str = now_dt.strftime("%Y-%m-%d")
+
+        dose_data = await self.medicine_repo.undo_dose_in_transaction(
+            user_id=user_id,
+            dose_log_id=dose_log_id,
+            today_str=today_str,
+            now=now_dt,
+        )
+
+        return {
+            "id": dose_data.get("id", dose_log_id),
+            "status": dose_data.get("status", "pending"),
+            "taken_at": None,
+            "recorded_at": None,
+            "is_late": False,
+            "taken_late": False,
+            "recorded_after_alert": False,
             "can_undo": False,
+            "undo_count": int(dose_data.get("undo_count") or 0),
         }
 
     async def get_adherence(

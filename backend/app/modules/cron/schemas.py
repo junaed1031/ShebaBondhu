@@ -14,5 +14,6 @@ class CronMissedDosesResponse(BaseModel):
     patients_alerted: int
     alerts_failed: int
     skipped_no_guardians: int
+    prealerts_sent: int = 0
 
     model_config = ConfigDict(extra="ignore")

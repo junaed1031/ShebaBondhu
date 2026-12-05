@@ -12,6 +12,7 @@ from app.modules.medicine.schemas import (
     RecordDoseRequest,
     RecordDoseResponse,
     TodayDosesResponse,
+    UndoDoseResponse,
     WeeklyAdherenceResponse,
 )
 from app.modules.medicine.service import MedicineService, get_medicine_service
@@ -80,6 +81,28 @@ async def record_dose(
         user_id=current_user.uid,
         dose_log_id=payload.dose_log_id,
         taken_at=payload.taken_at,
+        now=now,
+    )
+
+
+@router.post(
+    "/doses/{dose_log_id}/undo",
+    response_model=UndoDoseResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def undo_dose(
+    dose_log_id: str,
+    current_user: User = Depends(require_role("patient")),
+    medicine_service: MedicineService = Depends(get_medicine_service),
+    now: datetime | None = Depends(get_now),
+) -> Any:
+    """
+    Undo a taken dose scheduled for today (Asia/Dhaka).
+    Reverts status to pending, updates daily summary, and increments undo_count (max 3).
+    """
+    return await medicine_service.undo_dose(
+        user_id=current_user.uid,
+        dose_log_id=dose_log_id,
         now=now,
     )
 

@@ -182,6 +182,8 @@ One document per scheduled dose instance per day. **Doc ID is deterministic:** `
 | `recorded_after_alert` | boolean | | `true` if a `missed_dose` alert had already been sent when recorded |
 | `marked_missed_at` | timestamp | | When cron marked as missed |
 | `missed_alert_sent_at` | timestamp | | When cron sent a `missed_dose` alert for this dose |
+| `prealert_sent_at` | timestamp | | When cron sent a `dose_prealert` nudge push to the patient |
+| `undo_count` | number | | Number of times the patient undid this taken dose (max 3) |
 | `status_history` | array\<map\> | | Transition audit trail `[{ status, at, by }]`, capped at 10 entries |
 | `created_at` | timestamp | ✓ | |
 
@@ -203,6 +205,8 @@ One document per scheduled dose instance per day. **Doc ID is deterministic:** `
   "recorded_after_alert": false,
   "marked_missed_at": null,
   "missed_alert_sent_at": null,
+  "prealert_sent_at": null,
+  "undo_count": 0,
   "status_history": [
     { "status": "taken", "at": "2026-10-22T08:25:05+06:00", "by": "patient" }
   ],

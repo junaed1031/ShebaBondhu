@@ -249,7 +249,7 @@ Version 1.0 | 22 October 2026
       "scheduled_time": "08:00",
       "status": "taken",
       "available_from": "2026-10-22T07:00:00+06:00",
-      "can_undo": false,
+      "can_undo": true,
       "taken_at": "2026-10-22T08:25:00+06:00",
       "recorded_at": "2026-10-22T08:25:05+06:00",
       "is_late": false,
@@ -284,7 +284,7 @@ Version 1.0 | 22 October 2026
 }
 ```
 
-> **Adherence & dose fields:** `adherence_pct` and `adherence_status` are computed only over doses already due (taken + missed + overdue pending). `due = taken + missed + (pending doses whose scheduled_time + MISSED_GRACE_MINUTES < now)`. If nothing is due yet (e.g., early morning before first dose), `adherence_pct = 100` (or `null` before first due dose) and `adherence_status = "green"`. A `taken` dose counts as taken whether late or not (`is_late` and `late_count` are informational only; `taken_late` is kept in sync with `is_late`). `available_from` is `max(start of Asia/Dhaka day, scheduled_at - DOSE_EARLY_WINDOW_MINUTES)`. `can_undo` is `false` (filled in Part 2).
+> **Adherence & dose fields:** `adherence_pct` and `adherence_status` are computed only over doses already due (taken + missed + overdue pending). `due = taken + missed + (pending doses whose scheduled_time + MISSED_GRACE_MINUTES < now)`. If nothing is due yet (e.g., early morning before first dose), `adherence_pct = 100` (or `null` before first due dose) and `adherence_status = "green"`. A `taken` dose counts as taken whether late or not (`is_late` and `late_count` are informational only; `taken_late` is kept in sync with `is_late`). `available_from` is `max(start of Asia/Dhaka day, scheduled_at - DOSE_EARLY_WINDOW_MINUTES)`. `can_undo` is `true` only when `status == "taken"`, the dose's `Asia/Dhaka` date is today, and `undo_count < 3`.
 
 ---
 
@@ -323,7 +323,7 @@ Version 1.0 | 22 October 2026
   "is_late": false,
   "taken_late": false,
   "recorded_after_alert": false,
-  "can_undo": false
+  "can_undo": true
 }
 ```
 
@@ -349,7 +349,50 @@ Version 1.0 | 22 October 2026
 
 ---
 
-### 3.7 Get weekly adherence
+### 3.7 Undo taken dose
+
+| | |
+|---|---|
+| **Method** | `POST` |
+| **Path** | `/medicines/doses/{dose_log_id}/undo` |
+| **Roles** | `patient` (own dose only) |
+| **Screen** | Home dashboard, Medicine tab |
+| **Description** | Reverts a `taken` dose scheduled for today (`Asia/Dhaka`) back to `pending` (at most 3 undos per dose). |
+
+**Response (200):**
+
+```json
+{
+  "id": "20261022_0800_med-001",
+  "status": "pending",
+  "taken_at": null,
+  "recorded_at": null,
+  "is_late": false,
+  "taken_late": false,
+  "recorded_after_alert": false,
+  "can_undo": false,
+  "undo_count": 1
+}
+```
+
+**Rules & Side effects:**
+- Allowed only when `status == "taken"`, the dose's `scheduled_date` is today in `Asia/Dhaka`, and `undo_count < 3`.
+- Updates `dose_logs/{dose_log_id}` and `daily_summaries/{today}` in one Firestore transaction:
+  - Sets `status = "pending"`, clears `taken_at = null`, `recorded_at = null`, `is_late = false`, `taken_late = false`, `recorded_after_alert = false`, increments `undo_count`, and appends `{ status: "pending", at, by: "patient" }` to `status_history` (capped at 10 entries).
+  - Preserves `missed_alert_sent_at` and `prealert_sent_at`.
+  - Updates `daily_summaries/{today}`: `taken_doses -= 1`, `pending_doses += 1`, and `late_count -= 1` if `is_late` was `true`.
+- Sends **no** push notification to guardians.
+- If `missed_alert_sent_at` is set, the missed-dose cron does not send another missed alert for this dose (the dose is marked `missed` again for the guardian view only if it is overdue, without a new push).
+
+**Errors:**
+- `403 FORBIDDEN` — Caller does not have the `patient` role.
+- `404 NOT_FOUND` — Dose log not found for this patient.
+- `422 UNDO_LIMIT` — Dose has already been undone 3 times (`undo_count >= 3`).
+- `422 VALIDATION_ERROR` — Dose is not in `taken` status or its `scheduled_date` is not today (`Asia/Dhaka`).
+
+---
+
+### 3.8 Get weekly adherence
 
 | | |
 |---|---|
@@ -1289,17 +1332,23 @@ Returns curated hospitals sorted by distance. Opens Google Maps for directions.
 
 ```json
 {
-  "processed": 3,
-  "alerts_sent": 2,
-  "errors": 0,
-  "run_at": "2026-10-22T08:40:00+06:00"
+  "doses_marked_missed": 3,
+  "patients_alerted": 2,
+  "alerts_failed": 0,
+  "skipped_no_guardians": 0,
+  "prealerts_sent": 1
 }
 ```
 
 **Logic:**
-1. Collection-group query on `dose_logs`: `where status == "pending" AND scheduled_at < now - MISSED_GRACE_MINUTES`.
-2. For each result: mark dose_log as `"missed"` (appending `{ status: "missed", at, by: "cron" }` to `status_history`), update the parent user's `daily_summaries/{today}`.
-3. Group newly missed doses that do not already have `missed_alert_sent_at` by patient, send one generic guardian alert per patient, and stamp `missed_alert_sent_at` on those doses when alerted. Never send a second missed alert for a dose that already has `missed_alert_sent_at`.
+1. **Patient pre-alert nudge (runs before the missed-dose step):**
+   - Skipped when `MISSED_GRACE_MINUTES < 2 * PRE_ALERT_MINUTES` (or `PRE_ALERT_MINUTES <= 0`).
+   - Collection-group query on `dose_logs`: `status == "pending" AND scheduled_at >= now - MISSED_GRACE_MINUTES AND scheduled_at < now - (MISSED_GRACE_MINUTES - PRE_ALERT_MINUTES)`.
+   - For each matching dose, re-read in a transaction; if still `pending`, `prealert_sent_at` and `missed_alert_sent_at` are unset, and within the grace window, set `prealert_sent_at = now`.
+   - Send one generic push to the patient (`type: "dose_prealert"`, `data: { "type": "dose_prealert", "dose_log_id": "<id>" }`, body: `"Did you take your medicine? If it is not marked in about 10 minutes, your guardian will be told."`). Patients without FCM tokens are skipped silently. Increments `prealerts_sent` when push succeeds.
+2. **Missed-dose detection:** Collection-group query on `dose_logs`: `where status == "pending" AND scheduled_at < now - MISSED_GRACE_MINUTES`.
+3. For each overdue result: re-read in a transaction and mark dose_log as `"missed"` (appending `{ status: "missed", at, by: "cron" }` to `status_history`), updating the parent user's `daily_summaries/{today}`.
+4. Group newly missed doses that do not already have `missed_alert_sent_at` by patient, send one generic guardian alert per patient, and stamp `missed_alert_sent_at` on those doses when alerted. Never send a second missed alert for a dose that already has `missed_alert_sent_at`.
 
 > **Required index:** Collection-group composite index on `dose_logs` with fields `status` ASC + `scheduled_at` ASC. This must be deployed to Firestore before the cron can run.
 
@@ -1371,42 +1420,43 @@ Used by Render health checks and uptime monitoring.
 | 9 | DELETE | `/medicines/{id}` | patient | Medicine |
 | 10 | GET | `/medicines/doses/today` | patient | Medicine |
 | 11 | POST | `/medicines/doses` | patient | Medicine |
-| 12 | GET | `/medicines/adherence` | patient | Medicine |
-| 13 | POST | `/readings` | patient | Reading |
-| 14 | GET | `/readings` | patient | Reading |
-| 15 | POST | `/chat/messages` | patient | Chat |
-| 16 | GET | `/chat/sessions` | patient | Chat |
-| 17 | GET | `/chat/sessions/{id}/messages` | patient | Chat |
-| 18 | GET | `/doctors/search` | patient, guardian | Doctor |
-| 19 | GET | `/doctors/{id}` | patient, guardian | Doctor |
-| 20 | PATCH | `/doctors/me` | doctor | Doctor |
-| 21 | GET | `/doctors/suggestions` | patient | Doctor |
-| 22 | POST | `/appointments` | patient | Appointment |
-| 23 | GET | `/appointments` | patient, doctor | Appointment |
-| 24 | PATCH | `/appointments/{id}` | patient, doctor | Appointment |
-| 25 | POST | `/appointments/{id}/prescription` | doctor | Appointment |
-| 26 | POST | `/appointments/{id}/prescription/confirm` | patient | Appointment |
-| 27 | POST | `/guardian/invite-code` | patient | Guardian |
-| 28 | POST | `/guardian/connect` | guardian | Guardian |
-| 29 | PATCH | `/guardian/links/{id}` | patient | Guardian |
-| 30 | DELETE | `/guardian/links/{id}` | patient | Guardian |
-| 31 | GET | `/guardian/my-guardians` | patient | Guardian |
-| 32 | GET | `/guardian/my-patients` | guardian | Guardian |
-| 33 | GET | `/guardian/patients/{id}/status` | guardian | Guardian |
-| 34 | GET | `/guardian/patients/{id}/readings` | guardian | Guardian |
-| 35 | GET | `/guardian/alerts` | guardian | Guardian |
-| 36 | PUT | `/notifications/fcm-token` | all roles | Notification |
-| 37 | GET | `/notifications` | all roles | Notification |
-| 38 | PATCH | `/notifications/{id}/read` | all roles | Notification |
-| 39 | GET | `/pdf/doctor-summary` | patient | PDF |
-| 40 | GET | `/pdf/doctor-summary/{patient_id}` | doctor | PDF |
-| 41 | GET | `/admin/doctors/pending` | admin | Admin |
-| 42 | PATCH | `/admin/doctors/{id}/verify` | admin | Admin |
-| 43 | GET | `/admin/users` | admin | Admin |
-| 44 | GET | `/emergency/hospitals` | patient | Emergency |
-| 45 | POST | `/emergency/alert` | patient | Emergency |
-| 46 | POST | `/internal/cron/missed-doses` | cron | Cron |
-| 47 | POST | `/internal/cron/generate-doses` | cron | Cron |
-| 48 | GET | `/health` | public | Health |
+| 12 | POST | `/medicines/doses/{dose_log_id}/undo` | patient | Medicine |
+| 13 | GET | `/medicines/adherence` | patient | Medicine |
+| 14 | POST | `/readings` | patient | Reading |
+| 15 | GET | `/readings` | patient | Reading |
+| 16 | POST | `/chat/messages` | patient | Chat |
+| 17 | GET | `/chat/sessions` | patient | Chat |
+| 18 | GET | `/chat/sessions/{id}/messages` | patient | Chat |
+| 19 | GET | `/doctors/search` | patient, guardian | Doctor |
+| 20 | GET | `/doctors/{id}` | patient, guardian | Doctor |
+| 21 | PATCH | `/doctors/me` | doctor | Doctor |
+| 22 | GET | `/doctors/suggestions` | patient | Doctor |
+| 23 | POST | `/appointments` | patient | Appointment |
+| 24 | GET | `/appointments` | patient, doctor | Appointment |
+| 25 | PATCH | `/appointments/{id}` | patient, doctor | Appointment |
+| 26 | POST | `/appointments/{id}/prescription` | doctor | Appointment |
+| 27 | POST | `/appointments/{id}/prescription/confirm` | patient | Appointment |
+| 28 | POST | `/guardian/invite-code` | patient | Guardian |
+| 29 | POST | `/guardian/connect` | guardian | Guardian |
+| 30 | PATCH | `/guardian/links/{id}` | patient | Guardian |
+| 31 | DELETE | `/guardian/links/{id}` | patient | Guardian |
+| 32 | GET | `/guardian/my-guardians` | patient | Guardian |
+| 33 | GET | `/guardian/my-patients` | guardian | Guardian |
+| 34 | GET | `/guardian/patients/{id}/status` | guardian | Guardian |
+| 35 | GET | `/guardian/patients/{id}/readings` | guardian | Guardian |
+| 36 | GET | `/guardian/alerts` | guardian | Guardian |
+| 37 | PUT | `/notifications/fcm-token` | all roles | Notification |
+| 38 | GET | `/notifications` | all roles | Notification |
+| 39 | PATCH | `/notifications/{id}/read` | all roles | Notification |
+| 40 | GET | `/pdf/doctor-summary` | patient | PDF |
+| 41 | GET | `/pdf/doctor-summary/{patient_id}` | doctor | PDF |
+| 42 | GET | `/admin/doctors/pending` | admin | Admin |
+| 43 | PATCH | `/admin/doctors/{id}/verify` | admin | Admin |
+| 44 | GET | `/admin/users` | admin | Admin |
+| 45 | GET | `/emergency/hospitals` | patient | Emergency |
+| 46 | POST | `/emergency/alert` | patient | Emergency |
+| 47 | POST | `/internal/cron/missed-doses` | cron | Cron |
+| 48 | POST | `/internal/cron/generate-doses` | cron | Cron |
+| 49 | GET | `/health` | public | Health |
 
-**Total: 48 endpoints**
+**Total: 49 endpoints**

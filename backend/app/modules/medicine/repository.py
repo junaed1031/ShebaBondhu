@@ -10,7 +10,11 @@ from app.core.datetime_utils import (
 )
 from app.core.errors import NotFoundError, ValidationError
 from app.core.firebase import get_firestore_client
-from app.modules.medicine.adherence import append_status_history, compute_available_from
+from app.modules.medicine.adherence import (
+    MAX_UNDO_COUNT,
+    append_status_history,
+    compute_available_from,
+)
 
 
 class MedicineRepository:
@@ -383,6 +387,162 @@ class MedicineRepository:
 
         return self.run_in_transaction(_tx_callback)
 
+    async def undo_dose_in_transaction(
+        self,
+        user_id: str,
+        dose_log_id: str,
+        today_str: str,
+        now: Any,
+    ) -> dict[str, Any]:
+        """
+        Revert a taken dose scheduled for today (Asia/Dhaka) back to pending in one transaction.
+        Enforces max 3 undos (422 UNDO_LIMIT), clears taken_at/recorded_at/is_late/recorded_after_alert,
+        updates daily_summary (taken -1, pending +1, late_count -1 if previously late),
+        and appends to status_history. Preserves missed_alert_sent_at and prealert_sent_at.
+        """
+        now_dt = (
+            now.replace(tzinfo=DHAKA_TZ)
+            if now.tzinfo is None
+            else now.astimezone(DHAKA_TZ)
+        )
+        now_iso = to_iso_dhaka(now_dt)
+
+        dose_ref = (
+            self.db.collection("users")
+            .document(user_id)
+            .collection("dose_logs")
+            .document(dose_log_id)
+        )
+        summary_ref = (
+            self.db.collection("users")
+            .document(user_id)
+            .collection("daily_summaries")
+            .document(today_str)
+        )
+
+        def _tx_callback(transaction: Any) -> dict[str, Any]:
+            # 1. READS
+            dose_snap = dose_ref.get(transaction=transaction)
+            if not dose_snap.exists:
+                raise NotFoundError(message="Dose log not found", error_code="NOT_FOUND")
+
+            summary_snap = summary_ref.get(transaction=transaction)
+
+            dose_data = dose_snap.to_dict() or {}
+            dose_data.setdefault("id", dose_log_id)
+
+            # 2. VALIDATIONS
+            dose_date = dose_data.get("scheduled_date")
+            if not dose_date:
+                parts = dose_log_id.split("_")
+                if len(parts) >= 2 and len(parts[0]) == 8:
+                    dose_date = f"{parts[0][:4]}-{parts[0][4:6]}-{parts[0][6:]}"
+
+            if dose_date != today_str:
+                raise ValidationError(
+                    message="Only today's doses can be undone",
+                    status_code=422,
+                    error_code="VALIDATION_ERROR",
+                )
+
+            if dose_data.get("status") != "taken":
+                raise ValidationError(
+                    message="Only taken doses can be undone",
+                    status_code=422,
+                    error_code="VALIDATION_ERROR",
+                )
+
+            old_undo_count = int(dose_data.get("undo_count") or 0)
+            if old_undo_count >= MAX_UNDO_COUNT:
+                raise ValidationError(
+                    message="Maximum undo limit reached for this dose",
+                    status_code=422,
+                    error_code="UNDO_LIMIT",
+                    details={"undo_count": old_undo_count, "max_undos": MAX_UNDO_COUNT},
+                )
+
+            # 3. Determine previous lateness & whether scheduled_at is overdue
+            raw_is_late = dose_data.get("is_late")
+            if raw_is_late is None:
+                raw_is_late = dose_data.get("taken_late", False)
+            was_late = bool(raw_is_late)
+
+            sched_at_dt = parse_datetime_dhaka(dose_data.get("scheduled_at"))
+            if not sched_at_dt:
+                sched_at_dt = build_scheduled_at(
+                    dose_date, dose_data.get("scheduled_time", "00:00")
+                )
+            is_overdue = sched_at_dt < now_dt
+
+            new_undo_count = old_undo_count + 1
+            new_history = append_status_history(
+                dose_data.get("status_history"),
+                status="pending",
+                at=now_iso,
+                by="patient",
+            )
+
+            # 4. WRITES (preserve missed_alert_sent_at and prealert_sent_at)
+            dose_update: dict[str, Any] = {
+                "status": "pending",
+                "taken_at": None,
+                "recorded_at": None,
+                "is_late": False,
+                "taken_late": False,
+                "recorded_after_alert": False,
+                "undo_count": new_undo_count,
+                "status_history": new_history,
+            }
+            transaction.update(dose_ref, dose_update)
+
+            summary_data = summary_snap.to_dict() if summary_snap.exists else {}
+            old_taken = summary_data.get("taken_doses", 0)
+            old_missed = summary_data.get("missed_doses", 0)
+            old_pending = summary_data.get("pending_doses", 0)
+            old_late = summary_data.get("late_count", 0)
+
+            new_taken = max(0, old_taken - 1)
+            new_missed = old_missed
+            new_pending = old_pending + 1
+            new_late = max(0, old_late - 1) if was_late else old_late
+
+            if is_overdue:
+                new_due = max(summary_data.get("due_doses", 0), new_taken + new_missed + 1)
+            else:
+                new_due = max(
+                    new_taken + new_missed,
+                    summary_data.get("due_doses", 0) - 1,
+                )
+
+            if new_due == 0:
+                new_pct = None
+                new_status = "green"
+            else:
+                new_pct = round((new_taken / new_due) * 100)
+                if new_pct < 50 or new_missed >= 2:
+                    new_status = "red"
+                elif (50 <= new_pct <= 79) or is_overdue:
+                    new_status = "yellow"
+                else:
+                    new_status = "green"
+
+            summary_update = {
+                "date": today_str,
+                "taken_doses": new_taken,
+                "missed_doses": new_missed,
+                "pending_doses": new_pending,
+                "due_doses": new_due,
+                "late_count": new_late,
+                "adherence_pct": new_pct,
+                "adherence_status": new_status,
+                "updated_at": now_iso,
+            }
+            transaction.set(summary_ref, summary_update, merge=True)
+
+            return {**dose_data, **dose_update}
+
+        return self.run_in_transaction(_tx_callback)
+
     async def mark_dose_missed_in_transaction(
         self,
         user_id: str,
@@ -500,6 +660,76 @@ class MedicineRepository:
         res = doc_ref.update({"missed_alert_sent_at": sent_at_iso})
         if hasattr(res, "__await__"):
             await res
+
+    async def query_prealert_pending_doses(
+        self,
+        missed_cutoff_iso: str,
+        prealert_cutoff_iso: str,
+        limit: int = 500,
+    ) -> list[Any]:
+        """
+        Query dose_logs using collection group query:
+        status == "pending" AND missed_cutoff_iso <= scheduled_at < prealert_cutoff_iso.
+        Uses the (status ASC, scheduled_at ASC) collection group composite index.
+        """
+        query = (
+            self.db.collection_group("dose_logs")
+            .where("status", "==", "pending")
+            .where("scheduled_at", ">=", missed_cutoff_iso)
+            .where("scheduled_at", "<", prealert_cutoff_iso)
+            .order_by("scheduled_at")
+            .limit(limit)
+        )
+        docs = query.get()
+        if hasattr(docs, "__await__"):
+            docs = await docs
+        return list(docs)
+
+    async def claim_dose_prealert_in_transaction(
+        self,
+        user_id: str,
+        dose_log_id: str,
+        missed_cutoff_iso: str,
+        prealert_cutoff_iso: str,
+        now: Any | None = None,
+    ) -> tuple[dict[str, Any] | None, bool]:
+        """
+        Re-read dose in transaction and stamp prealert_sent_at if still pending,
+        within the grace pre-alert window, and neither prealert_sent_at nor missed_alert_sent_at is set.
+        Returns (updated_dose, True) if claimed, or (None, False) if skipped.
+        """
+        now_dt = now or now_dhaka()
+        now_iso = to_iso_dhaka(now_dt)
+
+        dose_ref = (
+            self.db.collection("users")
+            .document(user_id)
+            .collection("dose_logs")
+            .document(dose_log_id)
+        )
+
+        def _tx_callback(transaction: Any) -> tuple[dict[str, Any] | None, bool]:
+            dose_snap = dose_ref.get(transaction=transaction)
+            if not dose_snap.exists:
+                return None, False
+
+            dose_data = dose_snap.to_dict() or {}
+            if dose_data.get("status") != "pending":
+                return None, False
+            if dose_data.get("prealert_sent_at") or dose_data.get("missed_alert_sent_at"):
+                return None, False
+
+            sched_at = dose_data.get("scheduled_at")
+            if not isinstance(sched_at, str) or not sched_at:
+                return None, False
+            if not (missed_cutoff_iso <= sched_at < prealert_cutoff_iso):
+                return None, False
+
+            transaction.update(dose_ref, {"prealert_sent_at": now_iso})
+            updated = {**dose_data, "id": dose_log_id, "prealert_sent_at": now_iso}
+            return updated, True
+
+        return self.run_in_transaction(_tx_callback)
 
     async def query_overdue_pending_doses(
         self,

@@ -482,7 +482,8 @@ class LifestyleAgent(BaseAgent):
 - A dose is considered missed if `scheduled_time + MISSED_GRACE_MINUTES < now` and `status == "pending"`.
 - `MISSED_GRACE_MINUTES` is an environment variable (default: 30). The grace period prevents false alerts when a user is just a few minutes late.
 - `DOSE_EARLY_WINDOW_MINUTES` is an environment variable (default: 60) controlling how early before `scheduled_at` (clamped to the dose's `Asia/Dhaka` day) a patient can mark a dose as taken.
-- When the cron sends a `missed_dose` alert, it records `missed_alert_sent_at` on those doses and never sends a second missed alert for a dose that already has `missed_alert_sent_at`. All status transitions append to `status_history` (capped at 10 entries).
+- `PRE_ALERT_MINUTES` is an environment variable (default: 10). Before marking missed doses, the cron nudges the patient via FCM (`dose_prealert`) for pending doses within the grace window where `scheduled_at < now - (MISSED_GRACE_MINUTES - PRE_ALERT_MINUTES)` and `prealert_sent_at` is unset (skipped if `MISSED_GRACE_MINUTES < 2 * PRE_ALERT_MINUTES`).
+- When the cron sends a `missed_dose` alert, it records `missed_alert_sent_at` on those doses and never sends a second missed alert for a dose that already has `missed_alert_sent_at` (including after a patient undoes a taken dose). All status transitions append to `status_history` (capped at 10 entries).
 - The cron uses a collection-group query on `dose_logs` (not a per-user query), so cost scales with the number of overdue doses, not the number of users.
 
 ---
@@ -528,6 +529,7 @@ class NotificationService:
 |------|---------|-----------|---------------|
 | Medicine reminder | Scheduled time | Patient | Local notification (phone) |
 | Missed dose follow-up | Scheduled + 15 min | Patient | Local notification |
+| Dose pre-alert | Cron job (within grace window, `PRE_ALERT_MINUTES` before missed) | Patient | FCM push (generic, no medicine names) |
 | Missed dose alert | Cron job (30 min past) | Guardian | FCM push |
 | Dose confirmed | Patient records on-time dose after missed alert | Guardian | FCM push (generic, no medicine names) |
 | Dose taken late | Patient takes dose after grace window | Guardian | FCM push (generic, no medicine names) |
@@ -659,6 +661,7 @@ CRON_SECRET=<random-secret>
 # Dose tracking
 MISSED_GRACE_MINUTES=30       # minutes after scheduled time before a dose is marked missed / late
 DOSE_EARLY_WINDOW_MINUTES=60  # minutes before scheduled time a dose can be marked taken
+PRE_ALERT_MINUTES=10          # minutes before missed cutoff to nudge patient via FCM
 
 # App
 APP_ENV=development            # development | staging | production

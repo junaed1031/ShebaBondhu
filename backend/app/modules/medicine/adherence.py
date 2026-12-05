@@ -3,6 +3,26 @@ from typing import Any
 
 from app.core.datetime_utils import DHAKA_TZ, build_scheduled_at, parse_datetime_dhaka
 
+MAX_UNDO_COUNT = 3
+
+
+def compute_can_undo(dose_data: dict[str, Any], today_str: str) -> bool:
+    """
+    A dose can be undone only if it is currently 'taken',
+    its scheduled date is today (Asia/Dhaka), and undo_count < MAX_UNDO_COUNT (3).
+    """
+    if dose_data.get("status") != "taken":
+        return False
+    dose_date = dose_data.get("scheduled_date")
+    if not dose_date:
+        dose_id = str(dose_data.get("id") or "")
+        parts = dose_id.split("_")
+        if len(parts) >= 2 and len(parts[0]) == 8 and parts[0].isdigit():
+            dose_date = f"{parts[0][:4]}-{parts[0][4:6]}-{parts[0][6:]}"
+    if dose_date != today_str:
+        return False
+    return int(dose_data.get("undo_count") or 0) < MAX_UNDO_COUNT
+
 
 def compute_available_from(
     scheduled_at: datetime,

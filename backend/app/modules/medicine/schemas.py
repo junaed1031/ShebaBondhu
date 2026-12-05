@@ -215,6 +215,20 @@ class RecordDoseResponse(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
 
+class UndoDoseResponse(BaseModel):
+    id: str
+    status: str
+    taken_at: str | None = None
+    recorded_at: str | None = None
+    is_late: bool = False
+    taken_late: bool = False
+    recorded_after_alert: bool = False
+    can_undo: bool = False
+    undo_count: int = 0
+
+    model_config = ConfigDict(extra="ignore")
+
+
 class DayAdherence(BaseModel):
     date: str
     adherence_pct: int | None = None
