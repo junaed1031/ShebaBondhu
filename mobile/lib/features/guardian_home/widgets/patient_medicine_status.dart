@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
-import 'package:sheba_bondhu/core/utils/date_utils.dart';
+import 'package:sheba_bondhu/core/utils/time_format.dart';
 import 'package:sheba_bondhu/features/guardian_home/data/guardian_dashboard_models.dart';
 import 'package:sheba_bondhu/features/medicine/data/dose_tracking_utils.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
@@ -309,10 +309,7 @@ class _ReadOnlyDoseRow extends StatelessWidget {
         ),
     };
 
-    final displayTime = localizeDigits(
-      formatTimeStringToDisplay(context, dose.scheduledTime),
-      locale,
-    );
+    final displayTime = formatStorageTime(dose.scheduledTime, locale: locale);
 
     return Container(
       key: Key('guardian_dose_row_$index'),

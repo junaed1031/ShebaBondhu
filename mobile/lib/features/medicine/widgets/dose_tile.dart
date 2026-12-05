@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
-import 'package:sheba_bondhu/core/utils/date_utils.dart';
+import 'package:sheba_bondhu/core/utils/time_format.dart';
 import 'package:sheba_bondhu/features/medicine/data/dose_tracking_utils.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 import 'package:sheba_bondhu/features/medicine/widgets/taken_time_sheet.dart';
-import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/shared/widgets/status_chip.dart';
 
 class DoseTile extends ConsumerWidget {
@@ -76,9 +75,9 @@ class DoseTile extends ConsumerWidget {
         ),
     };
 
-    final displayTime = localizeDigits(
-      formatTimeStringToDisplay(context, dose.scheduledTime),
-      l10n.localeName,
+    final displayTime = formatStorageTime(
+      dose.scheduledTime,
+      locale: l10n.localeName,
     );
 
     final availableFromDt = resolveDoseAvailableFrom(dose);

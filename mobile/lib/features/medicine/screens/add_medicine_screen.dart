@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/date_utils.dart';
+import 'package:sheba_bondhu/core/utils/time_format.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
@@ -104,22 +105,16 @@ class _AddMedicineScreenState extends ConsumerState<AddMedicineScreen> {
 
   Future<void> _pickTime({int? editIndex}) async {
     final initial = editIndex != null && editIndex < _selectedTimes.length
-        ? parseTimeString(_selectedTimes[editIndex])
+        ? storageStringToTimeOfDay(_selectedTimes[editIndex])
         : TimeOfDay.now();
 
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: initial,
-      builder: (context, child) {
-        return MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: false),
-          child: child ?? const SizedBox.shrink(),
-        );
-      },
     );
 
     if (picked != null) {
-      final timeStr = formatTimeOfDayTo24Hour(picked);
+      final timeStr = timeOfDayToStorageString(picked);
       setState(() {
         if (editIndex != null && editIndex < _selectedTimes.length) {
           _selectedTimes[editIndex] = timeStr;
@@ -615,12 +610,9 @@ class _AddMedicineScreenState extends ConsumerState<AddMedicineScreen> {
                                           color: colorScheme.primary,
                                         ),
                                         label: Text(
-                                          localizeDigits(
-                                            formatTimeStringToDisplay(
-                                              context,
-                                              _selectedTimes[i],
-                                            ),
-                                            locale,
+                                          formatStorageTime(
+                                            _selectedTimes[i],
+                                            locale: locale,
                                           ),
                                           style: theme.textTheme.labelLarge
                                               ?.copyWith(

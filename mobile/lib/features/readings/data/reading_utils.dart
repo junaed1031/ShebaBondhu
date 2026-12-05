@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/utils/time_format.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_models.dart';
 
 const double sugarMinMgDl = 20.0;
@@ -334,15 +335,14 @@ String formatReadingShortDate(DateTime dt, {required String locale}) {
 
 /// Formats time of day using intl in the active locale with localized digits.
 String formatReadingTime(DateTime dt, {required String locale}) {
-  return localizeDigits(DateFormat.jm(locale).format(dt), locale);
+  return formatTime(dt, locale: locale);
 }
 
 /// Formats an ISO timestamp into localized date + time.
 String formatReadingDateTime(String iso, {required String locale}) {
   final dt = parseReadingMeasuredAtDhaka(iso);
   if (dt == null) return '';
-  return '${formatReadingDate(dt, locale: locale)}, '
-      '${formatReadingTime(dt, locale: locale)}';
+  return formatDateTime(dt, locale: locale);
 }
 
 /// Groups readings by Asia/Dhaka calendar day, newest day & newest reading first.

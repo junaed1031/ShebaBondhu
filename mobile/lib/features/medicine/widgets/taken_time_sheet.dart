@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
+import 'package:sheba_bondhu/core/utils/time_format.dart';
 import 'package:sheba_bondhu/features/medicine/data/dose_tracking_utils.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
@@ -130,7 +131,7 @@ class _TakenTimeBottomSheetState extends State<_TakenTimeBottomSheet> {
         );
     final picked = widget.timePicker != null
         ? await widget.timePicker!(context, initial)
-        : await showTimePicker(
+        : await showAppTimePicker(
             context: context,
             initialTime: initial,
           );
