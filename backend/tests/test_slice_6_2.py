@@ -141,8 +141,13 @@ def _seed_realistic_patient_data(
         "scheduled_at": f"{TODAY_STR}T08:00:00+06:00",
         "status": "taken",
         "taken_at": f"{TODAY_STR}T08:15:00+06:00",
+        "recorded_at": f"{TODAY_STR}T08:15:05+06:00",
+        "is_late": False,
         "taken_late": False,
+        "recorded_after_alert": False,
         "marked_missed_at": None,
+        "missed_alert_sent_at": None,
+        "status_history": [{"status": "taken", "at": f"{TODAY_STR}T08:15:05+06:00", "by": "patient"}],
         "created_at": f"{TODAY_STR}T00:00:00+06:00",
     }
     doses_store[f"{TODAY_COMPACT}_1200_med-2"] = {
@@ -154,8 +159,13 @@ def _seed_realistic_patient_data(
         "scheduled_at": f"{TODAY_STR}T12:00:00+06:00",
         "status": "missed",
         "taken_at": None,
+        "recorded_at": None,
+        "is_late": False,
         "taken_late": False,
+        "recorded_after_alert": False,
         "marked_missed_at": f"{TODAY_STR}T12:35:00+06:00",
+        "missed_alert_sent_at": f"{TODAY_STR}T12:35:01+06:00",
+        "status_history": [{"status": "missed", "at": f"{TODAY_STR}T12:35:00+06:00", "by": "cron"}],
         "created_at": f"{TODAY_STR}T00:00:00+06:00",
     }
     doses_store[f"{TODAY_COMPACT}_2000_med-1"] = {
@@ -167,8 +177,13 @@ def _seed_realistic_patient_data(
         "scheduled_at": f"{TODAY_STR}T20:00:00+06:00",
         "status": "pending",
         "taken_at": None,
+        "recorded_at": None,
+        "is_late": False,
         "taken_late": False,
+        "recorded_after_alert": False,
         "marked_missed_at": None,
+        "missed_alert_sent_at": None,
+        "status_history": [],
         "created_at": f"{TODAY_STR}T00:00:00+06:00",
     }
 
@@ -419,7 +434,10 @@ def test_guardian_sees_status(
             "scheduled_time": "08:00",
             "status": "taken",
             "taken_at": f"{TODAY_STR}T08:15:00+06:00",
+            "recorded_at": f"{TODAY_STR}T08:15:05+06:00",
+            "is_late": False,
             "taken_late": False,
+            "recorded_after_alert": False,
         }
         assert today["doses"][1] == {
             "medicine_name": "Amlodipine",
@@ -427,7 +445,10 @@ def test_guardian_sees_status(
             "scheduled_time": "12:00",
             "status": "missed",
             "taken_at": None,
+            "recorded_at": None,
+            "is_late": False,
             "taken_late": False,
+            "recorded_after_alert": False,
         }
         assert today["doses"][2] == {
             "medicine_name": "Metformin",
@@ -435,7 +456,10 @@ def test_guardian_sees_status(
             "scheduled_time": "20:00",
             "status": "pending",
             "taken_at": None,
+            "recorded_at": None,
+            "is_late": False,
             "taken_late": False,
+            "recorded_after_alert": False,
         }
 
         assert today["latest_sugar"]["value"] == 180.0
@@ -834,6 +858,9 @@ def test_no_profile_fields_leak(
         "notes",
         "created_at_internal",
         "phone",
+        "status_history",
+        "missed_alert_sent_at",
+        "marked_missed_at",
     }
     forbidden_values = [
         "rahela.secret@example.com",
@@ -934,7 +961,10 @@ def test_response_keys_equal_allowlist(
             "scheduled_time",
             "status",
             "taken_at",
+            "recorded_at",
+            "is_late",
             "taken_late",
+            "recorded_after_alert",
         }
         assert set(r_st["today"]["latest_sugar"].keys()) == {
             "value",

@@ -104,8 +104,13 @@ class DoseLogModel {
   final String? dose;
   final String scheduledTime;
   final String status; // 'pending' | 'taken' | 'missed'
+  final String? availableFrom;
+  final bool canUndo;
   final String? takenAt;
+  final String? recordedAt;
+  final bool isLate;
   final bool takenLate;
+  final bool recordedAfterAlert;
   final String? scheduledDate;
   final String? scheduledAt;
 
@@ -116,13 +121,21 @@ class DoseLogModel {
     this.dose,
     required this.scheduledTime,
     required this.status,
+    this.availableFrom,
+    this.canUndo = false,
     this.takenAt,
-    this.takenLate = false,
+    this.recordedAt,
+    bool? isLate,
+    bool takenLate = false,
+    this.recordedAfterAlert = false,
     this.scheduledDate,
     this.scheduledAt,
-  });
+  })  : isLate = isLate ?? takenLate,
+        takenLate = isLate ?? takenLate;
 
   factory DoseLogModel.fromJson(Map<String, dynamic> json) {
+    final parsedIsLate =
+        json['is_late'] as bool? ?? json['taken_late'] as bool? ?? false;
     return DoseLogModel(
       id: json['id'] as String? ?? '',
       medicineId: json['medicine_id'] as String? ?? '',
@@ -130,8 +143,13 @@ class DoseLogModel {
       dose: json['dose'] as String? ?? json['medicine_dose'] as String?,
       scheduledTime: json['scheduled_time'] as String? ?? '',
       status: json['status'] as String? ?? 'pending',
+      availableFrom: json['available_from'] as String?,
+      canUndo: json['can_undo'] as bool? ?? false,
       takenAt: json['taken_at'] as String?,
-      takenLate: json['taken_late'] as bool? ?? false,
+      recordedAt: json['recorded_at'] as String?,
+      isLate: parsedIsLate,
+      takenLate: parsedIsLate,
+      recordedAfterAlert: json['recorded_after_alert'] as bool? ?? false,
       scheduledDate: json['scheduled_date'] as String?,
       scheduledAt: json['scheduled_at'] as String?,
     );
@@ -145,8 +163,13 @@ class DoseLogModel {
       if (dose != null) 'dose': dose,
       'scheduled_time': scheduledTime,
       'status': status,
+      if (availableFrom != null) 'available_from': availableFrom,
+      'can_undo': canUndo,
       'taken_at': takenAt,
+      'recorded_at': recordedAt,
+      'is_late': isLate,
       'taken_late': takenLate,
+      'recorded_after_alert': recordedAfterAlert,
       'scheduled_date': scheduledDate,
       'scheduled_at': scheduledAt,
     };
@@ -159,11 +182,19 @@ class DoseLogModel {
     String? dose,
     String? scheduledTime,
     String? status,
+    String? availableFrom,
+    bool? canUndo,
     String? takenAt,
+    bool clearTakenAt = false,
+    String? recordedAt,
+    bool clearRecordedAt = false,
+    bool? isLate,
     bool? takenLate,
+    bool? recordedAfterAlert,
     String? scheduledDate,
     String? scheduledAt,
   }) {
+    final effectiveLate = isLate ?? takenLate ?? this.isLate;
     return DoseLogModel(
       id: id ?? this.id,
       medicineId: medicineId ?? this.medicineId,
@@ -171,8 +202,13 @@ class DoseLogModel {
       dose: dose ?? this.dose,
       scheduledTime: scheduledTime ?? this.scheduledTime,
       status: status ?? this.status,
-      takenAt: takenAt ?? this.takenAt,
-      takenLate: takenLate ?? this.takenLate,
+      availableFrom: availableFrom ?? this.availableFrom,
+      canUndo: canUndo ?? this.canUndo,
+      takenAt: clearTakenAt ? null : (takenAt ?? this.takenAt),
+      recordedAt: clearRecordedAt ? null : (recordedAt ?? this.recordedAt),
+      isLate: effectiveLate,
+      takenLate: effectiveLate,
+      recordedAfterAlert: recordedAfterAlert ?? this.recordedAfterAlert,
       scheduledDate: scheduledDate ?? this.scheduledDate,
       scheduledAt: scheduledAt ?? this.scheduledAt,
     );
@@ -185,6 +221,7 @@ class DoseSummaryModel {
   final int missed;
   final int pending;
   final int due;
+  final int lateCount;
   final int? adherencePct;
   final String adherenceStatus; // 'green' | 'yellow' | 'red'
 
@@ -194,6 +231,7 @@ class DoseSummaryModel {
     required this.missed,
     required this.pending,
     required this.due,
+    this.lateCount = 0,
     required this.adherencePct,
     required this.adherenceStatus,
   });
@@ -205,6 +243,7 @@ class DoseSummaryModel {
       missed: json['missed'] as int? ?? 0,
       pending: json['pending'] as int? ?? 0,
       due: json['due'] as int? ?? 0,
+      lateCount: json['late_count'] as int? ?? 0,
       adherencePct: json['adherence_pct'] as int?,
       adherenceStatus: json['adherence_status'] as String? ?? 'green',
     );
@@ -217,6 +256,7 @@ class DoseSummaryModel {
       'missed': missed,
       'pending': pending,
       'due': due,
+      'late_count': lateCount,
       'adherence_pct': adherencePct,
       'adherence_status': adherenceStatus,
     };
@@ -228,6 +268,7 @@ class DoseSummaryModel {
     int? missed,
     int? pending,
     int? due,
+    int? lateCount,
     int? adherencePct,
     String? adherenceStatus,
   }) {
@@ -237,6 +278,7 @@ class DoseSummaryModel {
       missed: missed ?? this.missed,
       pending: pending ?? this.pending,
       due: due ?? this.due,
+      lateCount: lateCount ?? this.lateCount,
       adherencePct: adherencePct ?? this.adherencePct,
       adherenceStatus: adherenceStatus ?? this.adherenceStatus,
     );
@@ -300,21 +342,36 @@ class RecordDoseResponseModel {
   final String id;
   final String status;
   final String? takenAt;
+  final String? recordedAt;
+  final bool isLate;
   final bool takenLate;
+  final bool recordedAfterAlert;
+  final bool canUndo;
 
   const RecordDoseResponseModel({
     required this.id,
     required this.status,
     this.takenAt,
-    this.takenLate = false,
-  });
+    this.recordedAt,
+    bool? isLate,
+    bool takenLate = false,
+    this.recordedAfterAlert = false,
+    this.canUndo = false,
+  })  : isLate = isLate ?? takenLate,
+        takenLate = isLate ?? takenLate;
 
   factory RecordDoseResponseModel.fromJson(Map<String, dynamic> json) {
+    final parsedIsLate =
+        json['is_late'] as bool? ?? json['taken_late'] as bool? ?? false;
     return RecordDoseResponseModel(
       id: json['id'] as String? ?? '',
       status: json['status'] as String? ?? 'taken',
       takenAt: json['taken_at'] as String?,
-      takenLate: json['taken_late'] as bool? ?? false,
+      recordedAt: json['recorded_at'] as String?,
+      isLate: parsedIsLate,
+      takenLate: parsedIsLate,
+      recordedAfterAlert: json['recorded_after_alert'] as bool? ?? false,
+      canUndo: json['can_undo'] as bool? ?? false,
     );
   }
 
@@ -323,7 +380,65 @@ class RecordDoseResponseModel {
       'id': id,
       'status': status,
       'taken_at': takenAt,
+      'recorded_at': recordedAt,
+      'is_late': isLate,
       'taken_late': takenLate,
+      'recorded_after_alert': recordedAfterAlert,
+      'can_undo': canUndo,
+    };
+  }
+}
+
+class UndoDoseResponseModel {
+  final String id;
+  final String status;
+  final String? takenAt;
+  final String? recordedAt;
+  final bool isLate;
+  final bool takenLate;
+  final bool recordedAfterAlert;
+  final bool canUndo;
+  final int undoCount;
+
+  const UndoDoseResponseModel({
+    required this.id,
+    required this.status,
+    this.takenAt,
+    this.recordedAt,
+    this.isLate = false,
+    this.takenLate = false,
+    this.recordedAfterAlert = false,
+    this.canUndo = false,
+    this.undoCount = 0,
+  });
+
+  factory UndoDoseResponseModel.fromJson(Map<String, dynamic> json) {
+    final parsedIsLate =
+        json['is_late'] as bool? ?? json['taken_late'] as bool? ?? false;
+    return UndoDoseResponseModel(
+      id: json['id'] as String? ?? '',
+      status: json['status'] as String? ?? 'pending',
+      takenAt: json['taken_at'] as String?,
+      recordedAt: json['recorded_at'] as String?,
+      isLate: parsedIsLate,
+      takenLate: parsedIsLate,
+      recordedAfterAlert: json['recorded_after_alert'] as bool? ?? false,
+      canUndo: json['can_undo'] as bool? ?? false,
+      undoCount: json['undo_count'] as int? ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'status': status,
+      'taken_at': takenAt,
+      'recorded_at': recordedAt,
+      'is_late': isLate,
+      'taken_late': takenLate,
+      'recorded_after_alert': recordedAfterAlert,
+      'can_undo': canUndo,
+      'undo_count': undoCount,
     };
   }
 }

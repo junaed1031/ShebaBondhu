@@ -1,7 +1,71 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from app.core.datetime_utils import DHAKA_TZ, build_scheduled_at, parse_datetime_dhaka
+
+MAX_UNDO_COUNT = 3
+
+
+def compute_can_undo(dose_data: dict[str, Any], today_str: str) -> bool:
+    """
+    A dose can be undone only if it is currently 'taken',
+    its scheduled date is today (Asia/Dhaka), and undo_count < MAX_UNDO_COUNT (3).
+    """
+    if dose_data.get("status") != "taken":
+        return False
+    dose_date = dose_data.get("scheduled_date")
+    if not dose_date:
+        dose_id = str(dose_data.get("id") or "")
+        parts = dose_id.split("_")
+        if len(parts) >= 2 and len(parts[0]) == 8 and parts[0].isdigit():
+            dose_date = f"{parts[0][:4]}-{parts[0][4:6]}-{parts[0][6:]}"
+    if dose_date != today_str:
+        return False
+    return int(dose_data.get("undo_count") or 0) < MAX_UNDO_COUNT
+
+
+def compute_available_from(
+    scheduled_at: datetime,
+    early_window_minutes: int,
+) -> datetime:
+    """
+    Earliest timestamp a dose can be marked taken:
+    scheduled_at - early_window_minutes, clamped to start of the dose's Asia/Dhaka day.
+    """
+    sched_dhaka = (
+        scheduled_at.replace(tzinfo=DHAKA_TZ)
+        if scheduled_at.tzinfo is None
+        else scheduled_at.astimezone(DHAKA_TZ)
+    )
+    day_start = sched_dhaka.replace(hour=0, minute=0, second=0, microsecond=0)
+    candidate = sched_dhaka - timedelta(minutes=early_window_minutes)
+    return max(day_start, candidate)
+
+
+def append_status_history(
+    existing: Any,
+    *,
+    status: str,
+    at: str,
+    by: str,
+    max_entries: int = 10,
+) -> list[dict[str, str]]:
+    """Append a {status, at, by} transition entry and keep at most `max_entries` newest entries."""
+    history: list[dict[str, str]] = []
+    if isinstance(existing, list):
+        for entry in existing:
+            if isinstance(entry, dict):
+                history.append(
+                    {
+                        "status": str(entry.get("status", "")),
+                        "at": str(entry.get("at", "")),
+                        "by": str(entry.get("by", "")),
+                    }
+                )
+    history.append({"status": status, "at": at, "by": by})
+    if len(history) > max_entries:
+        history = history[-max_entries:]
+    return history
 
 
 def compute_adherence(
@@ -34,6 +98,7 @@ def compute_adherence(
     missed = 0
     pending = 0
     overdue_pending = 0
+    late_count = 0
 
     for dose in doses:
         if isinstance(dose, dict):
@@ -41,11 +106,17 @@ def compute_adherence(
             sched_at_val = dose.get("scheduled_at")
             sched_date_val = dose.get("scheduled_date")
             sched_time_val = dose.get("scheduled_time")
+            raw_is_late = dose.get("is_late")
+            if raw_is_late is None:
+                raw_is_late = dose.get("taken_late")
         else:
             status = getattr(dose, "status", None)
             sched_at_val = getattr(dose, "scheduled_at", None)
             sched_date_val = getattr(dose, "scheduled_date", None)
             sched_time_val = getattr(dose, "scheduled_time", None)
+            raw_is_late = getattr(dose, "is_late", None)
+            if raw_is_late is None:
+                raw_is_late = getattr(dose, "taken_late", None)
 
         # Parse scheduled datetime
         sched_dt: datetime | None = None
@@ -67,6 +138,8 @@ def compute_adherence(
 
         if status == "taken":
             taken += 1
+            if bool(raw_is_late):
+                late_count += 1
         elif status == "missed":
             missed += 1
         elif status == "pending":
@@ -100,6 +173,7 @@ def compute_adherence(
         "pending": pending,
         "due": due,
         "overdue": overdue_pending,
+        "late_count": late_count,
         "adherence_pct": adherence_pct,
         "status": status,
         "adherence_status": status,

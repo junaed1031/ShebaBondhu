@@ -92,6 +92,19 @@ class MedicineRepository {
     }
   }
 
+  Future<UndoDoseResponseModel> undoDose(String doseLogId) async {
+    try {
+      final response = await apiClient.post(
+        '/medicines/doses/${Uri.encodeComponent(doseLogId)}/undo',
+      );
+      return UndoDoseResponseModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
   Future<WeeklyAdherenceResponseModel> getAdherence({int days = 7}) async {
     try {
       final response = await apiClient.get(

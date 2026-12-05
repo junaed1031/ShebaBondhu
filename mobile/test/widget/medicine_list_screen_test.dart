@@ -76,7 +76,10 @@ class FakeReminderScheduler extends ReminderScheduler {
   FakeReminderScheduler({this.canExact = true});
 
   @override
-  Future<void> scheduleTestReminder({String? languageCode}) async {
+  Future<void> scheduleTestReminder({
+    String? languageCode,
+    String? doseLogId,
+  }) async {
     scheduleTestReminderCalled = true;
   }
 
@@ -93,6 +96,7 @@ class FakeReminderScheduler extends ReminderScheduler {
   @override
   Future<int> rescheduleAll(
     List<MedicineModel> medicines, {
+    List<DoseLogModel>? todayDoses,
     String? languageCode,
     DateTime? referenceNow,
   }) async {

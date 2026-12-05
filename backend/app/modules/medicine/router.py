@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, status
@@ -11,11 +12,17 @@ from app.modules.medicine.schemas import (
     RecordDoseRequest,
     RecordDoseResponse,
     TodayDosesResponse,
+    UndoDoseResponse,
     WeeklyAdherenceResponse,
 )
 from app.modules.medicine.service import MedicineService, get_medicine_service
 
 router = APIRouter(prefix="/medicines", tags=["Medicine"])
+
+
+def get_now() -> datetime | None:
+    """Optional clock injection dependency for deterministic testing."""
+    return None
 
 
 @router.get("", response_model=MedicineListResponse)
@@ -49,12 +56,13 @@ async def create_medicine(
 async def get_today_doses(
     current_user: User = Depends(require_role("patient")),
     medicine_service: MedicineService = Depends(get_medicine_service),
+    now: datetime | None = Depends(get_now),
 ) -> Any:
     """
     Get today's doses with adherence summary for the authenticated patient.
     Lazily creates today's dose logs if they do not yet exist.
     """
-    return await medicine_service.get_today_doses(user_id=current_user.uid)
+    return await medicine_service.get_today_doses(user_id=current_user.uid, now=now)
 
 
 @router.post("/doses", response_model=RecordDoseResponse, status_code=status.HTTP_200_OK)
@@ -62,6 +70,7 @@ async def record_dose(
     payload: RecordDoseRequest,
     current_user: User = Depends(require_role("patient")),
     medicine_service: MedicineService = Depends(get_medicine_service),
+    now: datetime | None = Depends(get_now),
 ) -> Any:
     """
     Mark a dose as taken.
@@ -72,6 +81,29 @@ async def record_dose(
         user_id=current_user.uid,
         dose_log_id=payload.dose_log_id,
         taken_at=payload.taken_at,
+        now=now,
+    )
+
+
+@router.post(
+    "/doses/{dose_log_id}/undo",
+    response_model=UndoDoseResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def undo_dose(
+    dose_log_id: str,
+    current_user: User = Depends(require_role("patient")),
+    medicine_service: MedicineService = Depends(get_medicine_service),
+    now: datetime | None = Depends(get_now),
+) -> Any:
+    """
+    Undo a taken dose scheduled for today (Asia/Dhaka).
+    Reverts status to pending, updates daily summary, and increments undo_count (max 3).
+    """
+    return await medicine_service.undo_dose(
+        user_id=current_user.uid,
+        dose_log_id=dose_log_id,
+        now=now,
     )
 
 
@@ -80,6 +112,7 @@ async def get_adherence(
     days: int = Query(default=7, ge=1, le=30, description="Number of days for adherence summary"),
     current_user: User = Depends(require_role("patient")),
     medicine_service: MedicineService = Depends(get_medicine_service),
+    now: datetime | None = Depends(get_now),
 ) -> Any:
     """
     Get adherence summary for the authenticated patient over the specified number of days.
@@ -87,6 +120,7 @@ async def get_adherence(
     return await medicine_service.get_adherence(
         user_id=current_user.uid,
         days=days,
+        now=now,
     )
 
 

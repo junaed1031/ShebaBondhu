@@ -467,7 +467,10 @@ class GuardianService:
                 scheduled_time=d["scheduled_time"],
                 status=d["status"],
                 taken_at=d.get("taken_at"),
-                taken_late=bool(d.get("taken_late", False)),
+                recorded_at=d.get("recorded_at"),
+                is_late=bool(d.get("is_late", d.get("taken_late", False))),
+                taken_late=bool(d.get("taken_late", d.get("is_late", False))),
+                recorded_after_alert=bool(d.get("recorded_after_alert", False)),
             )
             for d in today_raw["doses"]
         ]
@@ -622,8 +625,10 @@ class GuardianService:
                 )
             elif alert_type == "missed_dose":
                 text = a.get("title") or f"{patient_name} missed a dose"
+            elif alert_type == "dose_confirmed":
+                text = a.get("title") or f"{patient_name} had taken the dose (recorded late)"
             elif alert_type == "dose_taken_late":
-                text = a.get("title") or f"{patient_name} took the dose"
+                text = a.get("title") or f"{patient_name} took the dose late"
             else:
                 text = a.get("title") or a.get("body") or f"Alert for {patient_name}"
 

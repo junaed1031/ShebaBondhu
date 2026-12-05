@@ -397,6 +397,188 @@ class GuardianAlertAgent:
             "guardians_notified": guardians_notified,
         }
 
+    async def handle_dose_recorded(
+        self,
+        patient_id: str,
+        dose_data: dict[str, Any],
+        now: Any | None = None,
+    ) -> dict[str, Any]:
+        """
+        Post-transaction guardian notification hook for POST /medicines/doses:
+        - recorded_after_alert and not is_late -> push type "dose_confirmed"
+        - recorded_after_alert and is_late -> push type "dose_taken_late"
+        - not recorded_after_alert and is_late -> push type "dose_taken_late"
+        - on time and not alerted -> no push
+        Never raises; push text is generic without medicine names and localized in bn/en.
+        """
+        is_late = bool(dose_data.get("is_late", False))
+        recorded_after_alert = bool(dose_data.get("recorded_after_alert", False))
+
+        if not recorded_after_alert and not is_late:
+            return {
+                "status": "no_push",
+                "alert_id": None,
+                "guardians_notified": [],
+            }
+
+        now_dt = self._normalize_now(now)
+        now_iso = to_iso_dhaka(now_dt)
+        alert_id = f"alert-{uuid.uuid4().hex[:12]}"
+        dose_log_id = str(dose_data.get("id") or "")
+
+        if recorded_after_alert and not is_late:
+            alert_type = "dose_confirmed"
+        else:
+            alert_type = "dose_taken_late"
+
+        patient_name = await self._get_patient_display_name(patient_id)
+        guardian_ids = await self._get_active_guardian_ids(patient_id)
+
+        if alert_type == "dose_confirmed":
+            default_title = f"{patient_name} had taken the dose (recorded late)"
+            bn_title = f"{patient_name} ডোজ নিয়েছিলেন (পরে নথিভুক্ত হয়েছে)"
+        else:
+            default_title = f"{patient_name} took the dose late"
+            bn_title = f"{patient_name} দেরিতে ডোজ নিয়েছেন"
+
+        en_body = "Open ShebaBondhu to see details"
+        bn_body = "বিস্তারিত দেখতে ShebaBondhu খুলুন"
+
+        guardians_notified: list[str] = []
+        any_success = False
+
+        for guardian_id in guardian_ids:
+            guardian_lang = "en"
+            try:
+                g_user = await self.user_repo.get_by_uid(guardian_id)
+                if g_user:
+                    if isinstance(g_user, dict):
+                        guardian_lang = g_user.get("language") or "en"
+                    else:
+                        guardian_lang = getattr(g_user, "language", None) or "en"
+            except Exception as exc:
+                logger.warning(
+                    "Could not fetch guardian user doc for %s: %s",
+                    guardian_id,
+                    type(exc).__name__,
+                )
+
+            title = bn_title if guardian_lang == "bn" else default_title
+            body = bn_body if guardian_lang == "bn" else en_body
+
+            push_msg = NotificationMessage(
+                title=title,
+                body=body,
+                type=alert_type,
+                data={
+                    "type": alert_type,
+                    "patient_id": patient_id,
+                    "dose_log_id": dose_log_id,
+                    "alert_id": alert_id,
+                },
+            )
+            try:
+                sent = await self.notification_service.notify(guardian_id, push_msg)
+                if sent:
+                    guardians_notified.append(guardian_id)
+                    any_success = True
+            except Exception as exc:
+                logger.warning(
+                    "Push send failed for guardian %s: %s",
+                    guardian_id,
+                    type(exc).__name__,
+                )
+
+        delivery_status = (
+            "sent"
+            if any_success
+            else ("failed" if guardian_ids else "skipped_no_guardians")
+        )
+        alert_doc: dict[str, Any] = {
+            "id": alert_id,
+            "type": alert_type,
+            "severity": "info",
+            "sender_id": patient_id,
+            "recipient_id": guardian_ids[0] if guardian_ids else None,
+            "patient_id": patient_id,
+            "dose_log_id": dose_log_id,
+            "title": default_title,
+            "body": en_body,
+            "data": {
+                "dose_log_id": dose_log_id,
+                "medicine_id": dose_data.get("medicine_id", ""),
+                "medicine_name": dose_data.get("medicine_name", ""),
+                "scheduled_time": dose_data.get("scheduled_time", ""),
+                "taken_at": dose_data.get("taken_at"),
+                "recorded_at": dose_data.get("recorded_at"),
+                "is_late": is_late,
+                "recorded_after_alert": recorded_after_alert,
+            },
+            "guardians": guardian_ids,
+            "guardians_notified": guardians_notified,
+            "channel": "fcm",
+            "delivered": any_success,
+            "delivery_status": delivery_status,
+            "read": False,
+            "created_at": now_iso,
+        }
+        await self._save_alert_doc(alert_id, alert_doc)
+
+        if recorded_after_alert and dose_log_id:
+            await self._update_related_missed_alerts(
+                patient_id=patient_id,
+                dose_log_id=dose_log_id,
+                resolution_status=alert_type,
+                followup_alert_id=alert_id,
+                now_iso=now_iso,
+            )
+
+        return {
+            "status": delivery_status,
+            "type": alert_type,
+            "alert_id": alert_id,
+            "guardians_notified": guardians_notified,
+        }
+
+    async def _update_related_missed_alerts(
+        self,
+        *,
+        patient_id: str,
+        dose_log_id: str,
+        resolution_status: str,
+        followup_alert_id: str,
+        now_iso: str,
+    ) -> None:
+        try:
+            query = self.db.collection("alerts").where("patient_id", "==", patient_id)
+            docs = query.get()
+            if hasattr(docs, "__await__"):
+                docs = await docs
+            for doc in docs:
+                data = doc.to_dict() or {}
+                if data.get("type") != "missed_dose":
+                    continue
+                dose_ids = data.get("dose_log_ids") or []
+                if dose_log_id in dose_ids:
+                    ref = self.db.collection("alerts").document(doc.id)
+                    res = ref.set(
+                        {
+                            "resolution_status": resolution_status,
+                            "resolved_at": now_iso,
+                            "followup_alert_id": followup_alert_id,
+                            "updated_at": now_iso,
+                        },
+                        merge=True,
+                    )
+                    if hasattr(res, "__await__"):
+                        await res
+        except Exception as exc:
+            logger.warning(
+                "Failed to update related missed_dose alert for patient %s: %s",
+                patient_id,
+                type(exc).__name__,
+            )
+
     def _normalize_now(self, now: Any | None) -> datetime:
         if isinstance(now, datetime):
             if now.tzinfo is None:
@@ -532,6 +714,7 @@ class GuardianAlertAgent:
                     "missed_doses": 0,
                     "pending_doses": 0,
                     "due_doses": 0,
+                    "late_count": 0,
                     "adherence_pct": None,
                     "adherence_status": "green",
                     "latest_sugar": None,

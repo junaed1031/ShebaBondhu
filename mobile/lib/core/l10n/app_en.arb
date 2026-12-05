@@ -777,6 +777,104 @@
   "themeModeLight": "Light",
   "themeModeDark": "Dark",
   "languageBnShort": "বাংলা",
-  "languageUpdateError": "Could not update language. Please try again."
+  "languageUpdateError": "Could not update language. Please try again.",
+  "doseTakenSheetTitle": "When did you take it?",
+  "doseTakenChoiceJustNow": "Just now",
+  "doseTakenChoiceScheduled": "At the scheduled time ({time})",
+  "@doseTakenChoiceScheduled": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "doseTakenChoiceAnother": "Another time",
+  "doseTakenSelectTime": "Select time",
+  "doseTakenAllowedRangeHint": "Allowed: {start} – {end}",
+  "@doseTakenAllowedRangeHint": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "doseTakenTimeBeforeAllowed": "Time cannot be earlier than {time}",
+  "@doseTakenTimeBeforeAllowed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "doseTakenTimeInFuture": "Time cannot be in the future",
+  "doseAvailableFrom": "Available from {time}",
+  "@doseAvailableFrom": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "doseErrorTooEarly": "It is too early to mark this dose as taken.",
+  "doseErrorTooEarlyWithTime": "Too early to mark this dose. Available from {time}.",
+  "@doseErrorTooEarlyWithTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "doseErrorFutureTime": "Taken time cannot be in the future.",
+  "doseMarkedTakenSnackbar": "Marked as taken.",
+  "undoAction": "Undo",
+  "doseMarkAsNotTaken": "Mark as not taken",
+  "doseUndoConfirmTitle": "Mark as not taken?",
+  "doseUndoConfirmMessage": "Are you sure you want to mark {name} as not taken?",
+  "@doseUndoConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMarkedNotTaken": "Marked as not taken.",
+  "doseErrorUndoLimit": "Undo limit reached for this dose.",
+  "doseUndoFailed": "Could not undo dose. Please try again.",
+  "doseChipTakenAt": "Taken {time}",
+  "@doseChipTakenAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "doseChipTakenLateAt": "Taken late {time}",
+  "@doseChipTakenLateAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "doseChipTakenRecordedLater": "Taken {time} (recorded later)",
+  "@doseChipTakenRecordedLater": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "doseRecordedAt": "Recorded at {time}",
+  "@doseRecordedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "doseMoreActionsTooltip": "More actions"
 }
 

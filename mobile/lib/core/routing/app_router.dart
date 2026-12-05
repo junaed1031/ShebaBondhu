@@ -149,7 +149,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/medicines',
                 name: 'medicines',
-                builder: (context, state) => const MedicineListScreen(),
+                builder: (context, state) => MedicineListScreen(
+                  initialTakenDoseId:
+                      state.uri.queryParameters['openTakenDoseId'],
+                ),
               ),
             ],
           ),

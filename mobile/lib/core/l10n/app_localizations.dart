@@ -3271,6 +3271,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not update language. Please try again.'**
   String get languageUpdateError;
+
+  /// No description provided for @doseTakenSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'When did you take it?'**
+  String get doseTakenSheetTitle;
+
+  /// No description provided for @doseTakenChoiceJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get doseTakenChoiceJustNow;
+
+  /// No description provided for @doseTakenChoiceScheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'At the scheduled time ({time})'**
+  String doseTakenChoiceScheduled(String time);
+
+  /// No description provided for @doseTakenChoiceAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Another time'**
+  String get doseTakenChoiceAnother;
+
+  /// No description provided for @doseTakenSelectTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Select time'**
+  String get doseTakenSelectTime;
+
+  /// No description provided for @doseTakenAllowedRangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed: {start} – {end}'**
+  String doseTakenAllowedRangeHint(String start, String end);
+
+  /// No description provided for @doseTakenTimeBeforeAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Time cannot be earlier than {time}'**
+  String doseTakenTimeBeforeAllowed(String time);
+
+  /// No description provided for @doseTakenTimeInFuture.
+  ///
+  /// In en, this message translates to:
+  /// **'Time cannot be in the future'**
+  String get doseTakenTimeInFuture;
+
+  /// No description provided for @doseAvailableFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Available from {time}'**
+  String doseAvailableFrom(String time);
+
+  /// No description provided for @doseErrorTooEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'It is too early to mark this dose as taken.'**
+  String get doseErrorTooEarly;
+
+  /// No description provided for @doseErrorTooEarlyWithTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Too early to mark this dose. Available from {time}.'**
+  String doseErrorTooEarlyWithTime(String time);
+
+  /// No description provided for @doseErrorFutureTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken time cannot be in the future.'**
+  String get doseErrorFutureTime;
+
+  /// No description provided for @doseMarkedTakenSnackbar.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as taken.'**
+  String get doseMarkedTakenSnackbar;
+
+  /// No description provided for @undoAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoAction;
+
+  /// No description provided for @doseMarkAsNotTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as not taken'**
+  String get doseMarkAsNotTaken;
+
+  /// No description provided for @doseUndoConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as not taken?'**
+  String get doseUndoConfirmTitle;
+
+  /// No description provided for @doseUndoConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to mark {name} as not taken?'**
+  String doseUndoConfirmMessage(String name);
+
+  /// No description provided for @doseMarkedNotTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as not taken.'**
+  String get doseMarkedNotTaken;
+
+  /// No description provided for @doseErrorUndoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo limit reached for this dose.'**
+  String get doseErrorUndoLimit;
+
+  /// No description provided for @doseUndoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not undo dose. Please try again.'**
+  String get doseUndoFailed;
+
+  /// No description provided for @doseChipTakenAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken {time}'**
+  String doseChipTakenAt(String time);
+
+  /// No description provided for @doseChipTakenLateAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken late {time}'**
+  String doseChipTakenLateAt(String time);
+
+  /// No description provided for @doseChipTakenRecordedLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Taken {time} (recorded later)'**
+  String doseChipTakenRecordedLater(String time);
+
+  /// No description provided for @doseRecordedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded at {time}'**
+  String doseRecordedAt(String time);
+
+  /// No description provided for @doseMoreActionsTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get doseMoreActionsTooltip;
 }
 
 class _AppLocalizationsDelegate

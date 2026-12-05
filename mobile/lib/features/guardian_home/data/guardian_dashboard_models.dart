@@ -46,7 +46,10 @@ class GuardianDoseItemModel {
   final String scheduledTime;
   final String status; // 'pending' | 'taken' | 'missed' | 'skipped'
   final String? takenAt;
+  final String? recordedAt;
+  final bool isLate;
   final bool takenLate;
+  final bool recordedAfterAlert;
 
   const GuardianDoseItemModel({
     required this.medicineName,
@@ -54,17 +57,26 @@ class GuardianDoseItemModel {
     required this.scheduledTime,
     required this.status,
     this.takenAt,
-    this.takenLate = false,
-  });
+    this.recordedAt,
+    bool? isLate,
+    bool takenLate = false,
+    this.recordedAfterAlert = false,
+  })  : isLate = isLate ?? takenLate,
+        takenLate = isLate ?? takenLate;
 
   factory GuardianDoseItemModel.fromJson(Map<String, dynamic> json) {
+    final parsedIsLate =
+        json['is_late'] as bool? ?? json['taken_late'] as bool? ?? false;
     return GuardianDoseItemModel(
       medicineName: json['medicine_name'] as String? ?? '',
       dose: json['dose'] as String? ?? '',
       scheduledTime: json['scheduled_time'] as String? ?? '',
       status: json['status'] as String? ?? 'pending',
       takenAt: json['taken_at'] as String?,
-      takenLate: json['taken_late'] as bool? ?? false,
+      recordedAt: json['recorded_at'] as String?,
+      isLate: parsedIsLate,
+      takenLate: parsedIsLate,
+      recordedAfterAlert: json['recorded_after_alert'] as bool? ?? false,
     );
   }
 }

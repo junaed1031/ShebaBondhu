@@ -3,59 +3,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/date_utils.dart';
+import 'package:sheba_bondhu/features/medicine/data/dose_tracking_utils.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
+import 'package:sheba_bondhu/features/medicine/widgets/taken_time_sheet.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/shared/widgets/status_chip.dart';
 
 class DoseTile extends ConsumerWidget {
   final DoseLogModel dose;
-  final Future<void> Function()? onTaken;
+  final Future<void> Function(String? takenAt)? onTaken;
+  final TakenTimePicker? timePicker;
   final EdgeInsetsGeometry? margin;
 
   const DoseTile({
     super.key,
     required this.dose,
     this.onTaken,
+    this.timePicker,
     this.margin,
   });
-
-  Future<void> _handleMarkTaken(
-    BuildContext context,
-    WidgetRef ref,
-    AppLocalizations l10n,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final theme = Theme.of(context);
-    final appColors = AppColors.of(context);
-    try {
-      if (onTaken != null) {
-        await onTaken!();
-      } else {
-        await ref.read(todayDosesProvider.notifier).recordDose(dose.id);
-      }
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(l10n.doseMarkedTaken),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } catch (_) {
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.doseMarkFailed,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: appColors.onDanger,
-            ),
-          ),
-          backgroundColor: appColors.danger,
-        ),
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,43 +34,58 @@ class DoseTile extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
     final isProcessing =
         ref.watch(processingDosesProvider).contains(dose.id);
+    final now = ref.watch(doseClockProvider)();
 
-    final statusLower = dose.status.toLowerCase();
-    final isTaken = statusLower == 'taken';
-    final isMissed = statusLower == 'missed';
-    final isTakenLate = isTaken && dose.takenLate;
+    final buttonState = resolveDoseButtonState(dose, now: now);
+    final isTaken = buttonState == DoseButtonState.taken;
+    final canUndo = canUndoDose(dose);
 
-    final (StatusChipVariant variant, String statusLabel, IconData statusIcon) =
-        isTakenLate
-            ? (
-                StatusChipVariant.warning,
-                l10n.doseStatusTakenLate,
-                Icons.check_circle_outline_rounded,
-              )
-            : isTaken
-                ? (
-                    StatusChipVariant.success,
-                    l10n.doseStatusTaken,
-                    Icons.check_circle_rounded,
-                  )
-                : isMissed
-                    ? (
-                        StatusChipVariant.danger,
-                        l10n.doseStatusMissed,
-                        Icons.error_outline_rounded,
-                      )
-                    : (
-                        StatusChipVariant.info,
-                        l10n.doseStatusPending,
-                        Icons.schedule_rounded,
-                      );
+    final chipKind = resolveDoseChipKind(
+      status: dose.status,
+      isLate: dose.isLate,
+      takenAt: dose.takenAt,
+      recordedAt: dose.recordedAt,
+      recordedAfterAlert: dose.recordedAfterAlert,
+    );
+    final statusLabel = formatDoseChipText(
+      l10n: l10n,
+      status: dose.status,
+      isLate: dose.isLate,
+      takenAt: dose.takenAt,
+      recordedAt: dose.recordedAt,
+      recordedAfterAlert: dose.recordedAfterAlert,
+    );
+
+    final (StatusChipVariant variant, IconData statusIcon) = switch (chipKind) {
+      DoseDisplayChipKind.takenLate => (
+          StatusChipVariant.warning,
+          Icons.check_circle_outline_rounded,
+        ),
+      DoseDisplayChipKind.taken ||
+      DoseDisplayChipKind.takenRecordedLater => (
+          StatusChipVariant.success,
+          Icons.check_circle_rounded,
+        ),
+      DoseDisplayChipKind.missed => (
+          StatusChipVariant.danger,
+          Icons.error_outline_rounded,
+        ),
+      DoseDisplayChipKind.pending => (
+          StatusChipVariant.info,
+          Icons.schedule_rounded,
+        ),
+    };
 
     final displayTime = localizeDigits(
       formatTimeStringToDisplay(context, dose.scheduledTime),
       l10n.localeName,
     );
 
-    // Determine dose amount
+    final availableFromDt = resolveDoseAvailableFrom(dose);
+    final availableFromDisplay = availableFromDt != null
+        ? formatDoseClockTime(availableFromDt, locale: l10n.localeName)
+        : displayTime;
+
     String? doseString = dose.dose;
     if (doseString == null || doseString.isEmpty) {
       final medicines = ref.watch(medicineListProvider).value;
@@ -117,9 +99,7 @@ class DoseTile extends ConsumerWidget {
       }
     }
 
-    return Container(
-      key: Key('dose_tile_${dose.id}'),
-      margin: margin ?? const EdgeInsets.only(bottom: AppSpacing.md),
+    final tileContent = Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: theme.cardTheme.color ?? colorScheme.surfaceContainerLow,
@@ -173,6 +153,46 @@ class DoseTile extends ConsumerWidget {
                   icon: statusIcon,
                 ),
               ),
+              if (canUndo) ...[
+                const SizedBox(width: AppSpacing.xs),
+                PopupMenuButton<String>(
+                  key: Key('dose_menu_button_${dose.id}'),
+                  tooltip: l10n.doseMoreActionsTooltip,
+                  enabled: !isProcessing,
+                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  iconSize: 22,
+                  onSelected: (value) {
+                    if (value == 'undo') {
+                      handleDoseUndoWithConfirmation(
+                        context: context,
+                        ref: ref,
+                        dose: dose,
+                      );
+                    }
+                  },
+                  itemBuilder: (menuContext) => [
+                    PopupMenuItem<String>(
+                      key: Key('dose_undo_menu_item_${dose.id}'),
+                      value: 'undo',
+                      height: 48,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.undo_rounded,
+                            size: 20,
+                            color: appColors.danger,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            l10n.doseMarkAsNotTaken,
+                            style: theme.textTheme.bodyLarge,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -195,16 +215,27 @@ class DoseTile extends ConsumerWidget {
               width: double.infinity,
               child: FilledButton(
                 key: Key('dose_taken_button_${dose.id}'),
-                onPressed: isProcessing
+                onPressed: isProcessing ||
+                        buttonState == DoseButtonState.tooEarly
                     ? null
-                    : () => _handleMarkTaken(context, ref, l10n),
+                    : () => handleDoseTakenFlow(
+                          context: context,
+                          ref: ref,
+                          dose: dose,
+                          customOnTaken: onTaken,
+                          timePicker: timePicker,
+                        ),
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
+                  minimumSize: const Size.fromHeight(56),
                   backgroundColor: appColors.success,
                   foregroundColor: appColors.onSuccess,
-                  disabledBackgroundColor:
-                      appColors.success.withValues(alpha: 0.6),
-                  disabledForegroundColor: appColors.onSuccess,
+                  disabledBackgroundColor: buttonState == DoseButtonState.tooEarly
+                      ? colorScheme.surfaceContainerHighest
+                      : appColors.success.withValues(alpha: 0.6),
+                  disabledForegroundColor:
+                      buttonState == DoseButtonState.tooEarly
+                          ? colorScheme.onSurfaceVariant
+                          : appColors.onSuccess,
                 ),
                 child: isProcessing
                     ? SizedBox(
@@ -219,14 +250,18 @@ class DoseTile extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
-                            Icons.check_circle_outline_rounded,
-                            size: 20,
+                          Icon(
+                            buttonState == DoseButtonState.tooEarly
+                                ? Icons.schedule_rounded
+                                : Icons.check_circle_outline_rounded,
+                            size: 22,
                           ),
                           const SizedBox(width: AppSpacing.sm),
                           Flexible(
                             child: Text(
-                              l10n.doseActionTaken,
+                              buttonState == DoseButtonState.tooEarly
+                                  ? l10n.doseAvailableFrom(availableFromDisplay)
+                                  : l10n.doseActionTaken,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -237,6 +272,25 @@ class DoseTile extends ConsumerWidget {
           ],
         ],
       ),
+    );
+
+    return Padding(
+      key: Key('dose_tile_${dose.id}'),
+      padding: margin ?? const EdgeInsets.only(bottom: AppSpacing.md),
+      child: canUndo && !isProcessing
+          ? Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: AppRadius.buttonBorder,
+                onLongPress: () => handleDoseUndoWithConfirmation(
+                  context: context,
+                  ref: ref,
+                  dose: dose,
+                ),
+                child: tileContent,
+              ),
+            )
+          : tileContent,
     );
   }
 }

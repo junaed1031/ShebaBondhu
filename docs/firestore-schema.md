@@ -175,9 +175,16 @@ One document per scheduled dose instance per day. **Doc ID is deterministic:** `
 | `scheduled_time` | string | ✓ | "08:00" |
 | `scheduled_at` | timestamp | ✓ | Full datetime for queries |
 | `status` | string | ✓ | "pending" / "taken" / "missed" / "skipped" |
-| `taken_at` | timestamp | | When user marked as taken |
-| `taken_late` | boolean | | `true` if taken after the dose was missed or after grace period |
+| `taken_at` | timestamp | | Time the patient says they took the dose |
+| `recorded_at` | timestamp | | Server time when the taken dose was recorded |
+| `is_late` | boolean | | `true` if `taken_at > scheduled_at + MISSED_GRACE_MINUTES` (time-based only) |
+| `taken_late` | boolean | | Alias kept in sync with `is_late` for backwards compatibility |
+| `recorded_after_alert` | boolean | | `true` if a `missed_dose` alert had already been sent when recorded |
 | `marked_missed_at` | timestamp | | When cron marked as missed |
+| `missed_alert_sent_at` | timestamp | | When cron sent a `missed_dose` alert for this dose |
+| `prealert_sent_at` | timestamp | | When cron sent a `dose_prealert` nudge push to the patient |
+| `undo_count` | number | | Number of times the patient undid this taken dose (max 3) |
+| `status_history` | array\<map\> | | Transition audit trail `[{ status, at, by }]`, capped at 10 entries |
 | `created_at` | timestamp | ✓ | |
 
 **Example:**
@@ -192,8 +199,17 @@ One document per scheduled dose instance per day. **Doc ID is deterministic:** `
   "scheduled_at": "2026-10-22T08:00:00+06:00",
   "status": "taken",
   "taken_at": "2026-10-22T08:25:00+06:00",
+  "recorded_at": "2026-10-22T08:25:05+06:00",
+  "is_late": false,
   "taken_late": false,
+  "recorded_after_alert": false,
   "marked_missed_at": null,
+  "missed_alert_sent_at": null,
+  "prealert_sent_at": null,
+  "undo_count": 0,
+  "status_history": [
+    { "status": "taken", "at": "2026-10-22T08:25:05+06:00", "by": "patient" }
+  ],
   "created_at": "2026-10-22T00:00:00+06:00"
 }
 ```
@@ -322,6 +338,7 @@ Doc ID is the date string: `"2026-10-22"`.
 | `missed_doses` | number | ✓ | Doses marked missed |
 | `pending_doses` | number | ✓ | Doses still pending |
 | `due_doses` | number | ✓ | Doses already due: taken + missed + overdue pending |
+| `late_count` | number | ✓ | Informational count of taken doses with `is_late == true` |
 | `adherence_pct` | number | ✓ | (taken / due) * 100. If `due == 0`, value is 100. |
 | `adherence_status` | string | ✓ | "green" / "yellow" / "red" |
 | `latest_sugar` | map | | `{ value, unit, context, measured_at }` |
@@ -331,7 +348,8 @@ Doc ID is the date string: `"2026-10-22"`.
 
 **Adherence status logic:**
 - Computed only over doses already due (taken + missed + overdue pending where `scheduled_time + MISSED_GRACE_MINUTES < now`).
-- If nothing is due yet (e.g., early morning), status is **green** and `adherence_pct = 100`.
+- A `taken` dose counts as taken whether `is_late` is true or false (`is_late` and `late_count` are informational).
+- If nothing is due yet (e.g., early morning), status is **green** and `adherence_pct = 100` (or `null` when `due == 0`).
 - **green**: adherence ≥ 80%
 - **yellow**: adherence 50–79%
 - **red**: adherence < 50% OR missed ≥ 2 doses
@@ -346,6 +364,7 @@ Doc ID is the date string: `"2026-10-22"`.
   "missed_doses": 1,
   "pending_doses": 0,
   "due_doses": 4,
+  "late_count": 1,
   "adherence_pct": 75,
   "adherence_status": "yellow",
   "latest_sugar": { "value": 180, "unit": "mg/dL", "context": "fasting", "measured_at": "2026-10-22T07:00:00+06:00" },
@@ -416,7 +435,7 @@ Notification/alert history for auditing and the guardian's alert history screen.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `id` | string | ✓ | Auto-generated |
-| `type` | string | ✓ | "missed_dose" / "emergency" / "yellow_triage" / "appointment" / "guardian_invite" / "prescription" |
+| `type` | string | ✓ | "missed_dose" / "dose_confirmed" / "dose_taken_late" / "emergency" / "triage_yellow" / "appointment" / "guardian_invite" / "prescription" |
 | `severity` | string | | "info" / "warning" / "critical" |
 | `sender_id` | string | ✓ | User or system that triggered |
 | `recipient_id` | string | ✓ | Target user |
@@ -427,6 +446,9 @@ Notification/alert history for auditing and the guardian's alert history screen.
 | `channel` | string | ✓ | "fcm" / "whatsapp" / "local" |
 | `delivered` | boolean | ✓ | Whether delivery succeeded |
 | `read` | boolean | ✓ | Whether recipient opened it |
+| `resolution_status` | string | | Optional resolution state on `missed_dose` alerts (`"dose_confirmed"` / `"dose_taken_late"`) |
+| `resolved_at` | timestamp | | When the missed dose was later recorded |
+| `followup_alert_id` | string | | Follow-up alert ID linked to the resolved `missed_dose` alert |
 | `created_at` | timestamp | ✓ | |
 
 ---

@@ -1732,4 +1732,100 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get languageUpdateError =>
       'ভাষা পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get doseTakenSheetTitle => 'আপনি কখন ওষুধটি খেয়েছেন?';
+
+  @override
+  String get doseTakenChoiceJustNow => 'এইমাত্র';
+
+  @override
+  String doseTakenChoiceScheduled(String time) {
+    return 'নির্ধারিত সময়ে ($time)';
+  }
+
+  @override
+  String get doseTakenChoiceAnother => 'অন্য সময়ে';
+
+  @override
+  String get doseTakenSelectTime => 'সময় নির্বাচন করুন';
+
+  @override
+  String doseTakenAllowedRangeHint(String start, String end) {
+    return 'অনুমোদিত সময়: $start – $end';
+  }
+
+  @override
+  String doseTakenTimeBeforeAllowed(String time) {
+    return 'সময় $time-এর আগে হতে পারবে না';
+  }
+
+  @override
+  String get doseTakenTimeInFuture => 'ভবিষ্যতের সময় নির্বাচন করা যাবে না';
+
+  @override
+  String doseAvailableFrom(String time) {
+    return '$time থেকে নেওয়া যাবে';
+  }
+
+  @override
+  String get doseErrorTooEarly => 'এখনো এই ডোজটি নেওয়ার সময় হয়নি।';
+
+  @override
+  String doseErrorTooEarlyWithTime(String time) {
+    return 'এখনো সময় হয়নি। $time থেকে নেওয়া যাবে।';
+  }
+
+  @override
+  String get doseErrorFutureTime => 'ওষুধ নেওয়ার সময় ভবিষ্যতের হতে পারবে না।';
+
+  @override
+  String get doseMarkedTakenSnackbar => 'নেওয়া হয়েছে হিসেবে চিহ্নিত।';
+
+  @override
+  String get undoAction => 'পূর্বাবস্থায় ফিরুন';
+
+  @override
+  String get doseMarkAsNotTaken => 'নেওয়া হয়নি হিসেবে চিহ্নিত করুন';
+
+  @override
+  String get doseUndoConfirmTitle => 'নেওয়া হয়নি হিসেবে চিহ্নিত করবেন?';
+
+  @override
+  String doseUndoConfirmMessage(String name) {
+    return 'আপনি কি নিশ্চিত যে $name নেওয়া হয়নি হিসেবে চিহ্নিত করতে চান?';
+  }
+
+  @override
+  String get doseMarkedNotTaken => 'নেওয়া হয়নি হিসেবে চিহ্নিত করা হয়েছে।';
+
+  @override
+  String get doseErrorUndoLimit =>
+      'এই ডোজের জন্য পূর্বাবস্থায় ফেরার সীমা শেষ হয়েছে।';
+
+  @override
+  String get doseUndoFailed => 'পূর্বাবস্থায় ফেরানো যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String doseChipTakenAt(String time) {
+    return 'নেওয়া হয়েছে $time';
+  }
+
+  @override
+  String doseChipTakenLateAt(String time) {
+    return 'দেরিতে নেওয়া হয়েছে $time';
+  }
+
+  @override
+  String doseChipTakenRecordedLater(String time) {
+    return 'নেওয়া হয়েছে $time (পরে নথিভুক্ত)';
+  }
+
+  @override
+  String doseRecordedAt(String time) {
+    return 'নথিভুক্ত: $time';
+  }
+
+  @override
+  String get doseMoreActionsTooltip => 'আরও অপশন';
 }

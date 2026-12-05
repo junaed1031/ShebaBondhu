@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/date_utils.dart';
+import 'package:sheba_bondhu/features/medicine/data/dose_tracking_utils.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/reminder_scheduler.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 import 'package:sheba_bondhu/features/medicine/widgets/dose_tile.dart';
+import 'package:sheba_bondhu/features/medicine/widgets/taken_time_sheet.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
@@ -34,7 +36,9 @@ TimeOfDayGroup getTimeOfDayGroup(String timeString) {
 }
 
 class MedicineListScreen extends ConsumerStatefulWidget {
-  const MedicineListScreen({super.key});
+  final String? initialTakenDoseId;
+
+  const MedicineListScreen({super.key, this.initialTakenDoseId});
 
   @override
   ConsumerState<MedicineListScreen> createState() => _MedicineListScreenState();
@@ -43,12 +47,68 @@ class MedicineListScreen extends ConsumerStatefulWidget {
 class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
     with WidgetsBindingObserver {
   bool _canExactAlarms = true;
+  bool _isOpeningTakenSheet = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _checkExactAlarmPermission();
+    _enqueueInitialTakenDoseIfPresent(widget.initialTakenDoseId);
+  }
+
+  @override
+  void didUpdateWidget(covariant MedicineListScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialTakenDoseId != oldWidget.initialTakenDoseId) {
+      _enqueueInitialTakenDoseIfPresent(widget.initialTakenDoseId);
+    }
+  }
+
+  void _enqueueInitialTakenDoseIfPresent(String? doseId) {
+    final trimmed = doseId?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ref.read(pendingTakenSheetDoseIdProvider.notifier).setPending(trimmed);
+      });
+    }
+  }
+
+  void _maybeOpenPendingTakenSheet(TodayDosesResponseModel? todayDoses) {
+    final pendingId = ref.watch(pendingTakenSheetDoseIdProvider);
+    if (pendingId == null || todayDoses == null || _isOpeningTakenSheet) {
+      return;
+    }
+
+    DoseLogModel? targetDose;
+    for (final dose in todayDoses.doses) {
+      if (dose.id == pendingId) {
+        targetDose = dose;
+        break;
+      }
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      ref.read(pendingTakenSheetDoseIdProvider.notifier).clear();
+      if (targetDose == null) return;
+      final now = ref.read(doseClockProvider)();
+      if (resolveDoseButtonState(targetDose, now: now) !=
+          DoseButtonState.available) {
+        return;
+      }
+      _isOpeningTakenSheet = true;
+      try {
+        await handleDoseTakenFlow(
+          context: context,
+          ref: ref,
+          dose: targetDose,
+        );
+      } finally {
+        _isOpeningTakenSheet = false;
+      }
+    });
   }
 
   @override
@@ -743,6 +803,7 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
     final medicinesAsync = ref.watch(medicineListProvider);
     final todayDosesAsync = ref.watch(todayDosesProvider);
     final hasTodayDoses = todayDosesAsync.value?.doses.isNotEmpty == true;
+    _maybeOpenPendingTakenSheet(todayDosesAsync.value);
 
     return Scaffold(
       appBar: AppTopBar(
