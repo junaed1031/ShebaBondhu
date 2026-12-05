@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/utils/time_format.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
-import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 
 const Duration largeRecordingGapThreshold = Duration(minutes: 30);
 
@@ -70,23 +69,12 @@ String formatDoseIsoTimestamp(DateTime dt) {
 
 /// Formats a DateTime's clock time (e.g. "8:05 AM" in English, localized in Bangla).
 String formatDoseClockTime(DateTime dt, {required String locale}) {
-  final isBangla = locale.toLowerCase().startsWith('bn');
-  final raw = isBangla
-      ? DateFormat.jm(locale).format(dt)
-      : DateFormat('h:mm a', 'en').format(dt);
-  final normalized = raw.replaceAll('\u202F', ' ').replaceAll('\u00A0', ' ');
-  return localizeDigits(normalized, locale);
+  return formatTime(dt, locale: locale);
 }
 
 /// Formats an "HH:mm" string as a clock time (e.g. "8:00 AM" in English).
 String formatDoseScheduleTime(String hhmm, {required String locale}) {
-  final parts = hhmm.split(':');
-  final hour = parts.isNotEmpty ? int.tryParse(parts[0]) ?? 0 : 0;
-  final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
-  return formatDoseClockTime(
-    DateTime(2000, 1, 1, hour.clamp(0, 23), minute.clamp(0, 59)),
-    locale: locale,
-  );
+  return formatStorageTime(hhmm, locale: locale);
 }
 
 /// Resolves the scheduled DateTime (Asia/Dhaka wall-clock) for a dose log.

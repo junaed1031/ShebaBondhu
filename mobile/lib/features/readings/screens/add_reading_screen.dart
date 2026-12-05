@@ -5,6 +5,7 @@ import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/location_service.dart';
+import 'package:sheba_bondhu/core/utils/time_format.dart';
 import 'package:sheba_bondhu/features/chat/widgets/emergency_card.dart';
 import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
@@ -116,7 +117,7 @@ class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
   }
 
   Future<void> _pickTime(AppLocalizations? l10n) async {
-    final picked = await showTimePicker(
+    final picked = await showAppTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(_measuredAt),
     );

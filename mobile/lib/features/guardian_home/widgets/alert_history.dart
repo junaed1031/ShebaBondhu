@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
-import 'package:sheba_bondhu/core/utils/date_utils.dart';
+import 'package:sheba_bondhu/core/utils/time_format.dart';
 import 'package:sheba_bondhu/features/chat/widgets/emergency_card.dart';
 import 'package:sheba_bondhu/features/guardian_home/data/guardian_dashboard_models.dart';
 import 'package:sheba_bondhu/features/guardian_home/providers/guardian_dashboard_provider.dart';
@@ -384,7 +384,7 @@ class _AlertTimelineItem extends StatelessWidget {
                               const SizedBox(width: AppSpacing.sm),
                               Expanded(
                                 child: Text(
-                                  '${dose.medicineName} (${localizeDigits(formatTimeStringToDisplay(context, dose.scheduledTime), locale)})',
+                                  '${dose.medicineName} (${formatStorageTime(dose.scheduledTime, locale: locale)})',
                                   style: theme.textTheme.bodyMedium?.copyWith(
                                     color: colorScheme.onSurface,
                                   ),

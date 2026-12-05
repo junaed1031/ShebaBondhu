@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
-import 'package:sheba_bondhu/core/utils/date_utils.dart';
+import 'package:sheba_bondhu/core/utils/time_format.dart';
 import 'package:sheba_bondhu/features/medicine/data/dose_tracking_utils.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/reminder_scheduler.dart';
@@ -691,10 +691,7 @@ class _MedicineListScreenState extends ConsumerState<MedicineListScreen>
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: med.times.map((timeStr) {
-                final formatted = localizeDigits(
-                  formatTimeStringToDisplay(context, timeStr),
-                  locale,
-                );
+                final formatted = formatStorageTime(timeStr, locale: locale);
                 return Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,

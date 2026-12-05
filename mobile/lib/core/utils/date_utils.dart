@@ -1,24 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:sheba_bondhu/core/utils/time_format.dart';
 
 /// Formats [TimeOfDay] into 24-hour "HH:mm" string.
 String formatTimeOfDayTo24Hour(TimeOfDay time) {
-  final hour = time.hour.toString().padLeft(2, '0');
-  final minute = time.minute.toString().padLeft(2, '0');
-  return '$hour:$minute';
+  return timeOfDayToStorageString(time);
 }
 
 /// Parses a 24-hour "HH:mm" string into [TimeOfDay].
 TimeOfDay parseTimeString(String hhmm) {
-  final parts = hhmm.split(':');
-  final hour = parts.isNotEmpty ? int.tryParse(parts[0]) ?? 0 : 0;
-  final minute = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
-  return TimeOfDay(hour: hour, minute: minute);
+  return storageStringToTimeOfDay(hhmm);
 }
 
-/// Formats a 24-hour "HH:mm" string into localized or 12-hour AM/PM string.
+/// Formats a 24-hour "HH:mm" string into localized 12-hour AM/PM string.
 String formatTimeStringToDisplay(BuildContext context, String hhmm) {
-  final time = parseTimeString(hhmm);
-  return time.format(context);
+  final locale = Localizations.maybeLocaleOf(context)?.languageCode ?? 'bn';
+  return formatStorageTime(hhmm, locale: locale);
 }
 
 /// Formats a [DateTime] into "YYYY-MM-DD" string.

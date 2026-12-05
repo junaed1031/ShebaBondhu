@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
+import 'package:sheba_bondhu/core/utils/time_format.dart';
 import 'package:sheba_bondhu/features/family/data/guardian_models.dart';
 import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/status_chip.dart';
@@ -268,19 +268,20 @@ class InviteCard extends StatelessWidget {
     this.isLoading = false,
   });
 
-  String _formatExpiry(String isoTimestamp) {
+  String _formatExpiry(String isoTimestamp, {required String locale}) {
     final dt = DateTime.tryParse(isoTimestamp)?.toLocal();
     if (dt == null) return isoTimestamp;
-    return DateFormat('dd MMM yyyy, hh:mm a').format(dt);
+    return formatDateTime(dt, locale: locale);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
+    final locale = l10n?.localeName ?? 'bn';
     final hasExpiry = inviteCode.expiresAt.trim().isNotEmpty;
     final expiryFormatted =
-        hasExpiry ? _formatExpiry(inviteCode.expiresAt) : '';
+        hasExpiry ? _formatExpiry(inviteCode.expiresAt, locale: locale) : '';
 
     return AppCard(
       key: const Key('guardian_invite_card'),
