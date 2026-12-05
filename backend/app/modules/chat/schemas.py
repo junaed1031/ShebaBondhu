@@ -85,6 +85,23 @@ class AssistantMessageOut(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
 
+class PendingActionFieldOut(BaseModel):
+    label: str
+    value: str
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class PendingActionCardOut(BaseModel):
+    id: str
+    title: str
+    fields: list[PendingActionFieldOut] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    expires_at: str
+
+    model_config = ConfigDict(extra="ignore")
+
+
 class SendMessageResponse(BaseModel):
     session_id: str
     user_message: UserMessageOut
@@ -95,6 +112,36 @@ class SendMessageResponse(BaseModel):
     suggest_doctor: bool = False
     guardian_notified: bool = False
     has_guardians: bool = False
+    pending_action: PendingActionCardOut | None = None
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class ActionResultOut(BaseModel):
+    message: str
+    items: list[dict[str, Any]] = Field(default_factory=list)
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class ConfirmActionResponse(BaseModel):
+    action_id: str
+    status: Literal["confirmed"]
+    session_id: str
+    result: ActionResultOut
+    assistant_message: AssistantMessageOut
+    severity: Literal["green", "yellow", "red"] = "green"
+    show_emergency_actions: bool = False
+    guardian_notified: bool = False
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class CancelActionResponse(BaseModel):
+    action_id: str
+    status: Literal["cancelled"]
+    session_id: str
+    assistant_message: AssistantMessageOut
 
     model_config = ConfigDict(extra="ignore")
 

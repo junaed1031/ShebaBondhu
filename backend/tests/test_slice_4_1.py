@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from google.genai import errors as genai_errors
 import pytest
 
-from app.agents.llm.base import LLMProvider, LLMResponse, TokenUsage
+from app.agents.llm.base import LLMProvider, LLMResponse, LLMToolResponse, TokenUsage
 from app.agents.llm.factory import set_llm_provider
 from app.agents.llm.gemini import GeminiProvider
 from app.agents.orchestrator import AgentOrchestrator, set_orchestrator
@@ -81,6 +81,41 @@ class FakeLLMProvider(LLMProvider):
                 usage=self.usage,
             )
         return LLMResponse(text=self.reply_text, usage=self.usage)
+
+    async def generate_with_tools(
+        self,
+        system_prompt: str,
+        messages: list[dict[str, str]],
+        tools: list[dict[str, Any]],
+        mode: str = "ANY",
+        max_output_tokens: int = 500,
+    ) -> LLMToolResponse:
+        self.calls.append(
+            {
+                "method": "generate_with_tools",
+                "system_prompt": system_prompt,
+                "messages": [dict(m) for m in messages],
+                "tools": list(tools),
+                "mode": mode,
+                "max_output_tokens": max_output_tokens,
+            }
+        )
+        if self.error is not None:
+            raise self.error
+        return LLMToolResponse(
+            text="",
+            tool_calls=[
+                {
+                    "name": "reply",
+                    "args": {
+                        "severity": "green",
+                        "reason_code": "general_guidance",
+                        "text": self.reply_text,
+                    },
+                }
+            ],
+            usage=self.usage,
+        )
 
 
 def _setup_user(

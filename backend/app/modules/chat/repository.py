@@ -2,9 +2,10 @@ from datetime import datetime
 from typing import Any
 
 from firebase_admin import firestore
+from google.cloud.firestore_v1.base_query import FieldFilter
 
 from app.core.datetime_utils import DHAKA_TZ, parse_datetime_dhaka
-from app.core.errors import NotFoundError, RateLimitError, ValidationError
+from app.core.errors import ConflictError, NotFoundError, RateLimitError, ValidationError
 from app.core.firebase import get_firestore_client
 
 
@@ -23,7 +24,7 @@ def _sort_messages_chronological(items: list[dict[str, Any]]) -> list[dict[str, 
 
 
 class ChatRepository:
-    """Repository for chat_sessions, messages, and daily usage counters."""
+    """Repository for chat_sessions, messages, pending_actions, and daily usage counters."""
 
     def __init__(self, db: Any = None) -> None:
         self._db = db
@@ -278,6 +279,359 @@ class ChatRepository:
         next_cursor = page[-1]["id"] if (len(remaining) > limit and page) else None
         return page, next_cursor
 
+    def _pending_actions_col(self, user_id: str) -> Any:
+        return (
+            self.db.collection("users")
+            .document(user_id)
+            .collection("pending_actions")
+        )
+
+    async def create_pending_action(
+        self,
+        user_id: str,
+        session_id: str,
+        action_doc: dict[str, Any],
+        now_iso: str,
+    ) -> dict[str, Any]:
+        """
+        Atomically cancel any older pending actions in the same session and store
+        the new pending_actions/{action_id} document.
+        """
+        col_ref = self._pending_actions_col(user_id)
+        existing_query = col_ref.where(
+            filter=FieldFilter("session_id", "==", session_id)
+        ).where(filter=FieldFilter("status", "==", "pending"))
+        existing_snaps = existing_query.get()
+        if hasattr(existing_snaps, "__await__"):
+            existing_snaps = await existing_snaps
+
+        candidate_refs = [col_ref.document(snap.id) for snap in existing_snaps]
+        new_ref = col_ref.document(action_doc["id"])
+
+        def _tx_callback(transaction: Any) -> dict[str, Any]:
+            # 1. READS FIRST
+            snaps_to_cancel: list[Any] = []
+            for ref in candidate_refs:
+                snap = ref.get(transaction=transaction)
+                if snap.exists and (snap.to_dict() or {}).get("status") == "pending":
+                    snaps_to_cancel.append(ref)
+
+            # 2. WRITES
+            for ref in snaps_to_cancel:
+                transaction.update(
+                    ref,
+                    {"status": "cancelled", "cancelled_at": now_iso},
+                )
+            transaction.set(new_ref, dict(action_doc))
+            return dict(action_doc)
+
+        return self.run_in_transaction(_tx_callback)
+
+    async def get_pending_action(
+        self, user_id: str, action_id: str
+    ) -> dict[str, Any] | None:
+        doc_ref = self._pending_actions_col(user_id).document(action_id)
+        doc = doc_ref.get()
+        if hasattr(doc, "__await__"):
+            doc = await doc
+        if not doc.exists:
+            return None
+        data = doc.to_dict() or {}
+        data["id"] = doc.id
+        return data
+
+    async def get_active_pending_action(
+        self, user_id: str, session_id: str, now_dt: datetime
+    ) -> dict[str, Any] | None:
+        """
+        Return the active unexpired pending action for this session, if any.
+        If the newest pending action is past expires_at, mark it expired and return None.
+        """
+        col_ref = self._pending_actions_col(user_id)
+        query = col_ref.where(
+            filter=FieldFilter("session_id", "==", session_id)
+        ).where(filter=FieldFilter("status", "==", "pending"))
+        docs = query.get()
+        if hasattr(docs, "__await__"):
+            docs = await docs
+
+        items: list[dict[str, Any]] = []
+        for doc in docs:
+            data = doc.to_dict() or {}
+            data["id"] = doc.id
+            items.append(data)
+
+        if not items:
+            return None
+
+        epoch_min = datetime.min.replace(tzinfo=DHAKA_TZ)
+        items.sort(
+            key=lambda d: (
+                parse_datetime_dhaka(d.get("created_at")) or epoch_min,
+                str(d.get("id") or ""),
+            ),
+            reverse=True,
+        )
+        newest = items[0]
+        expires_dt = parse_datetime_dhaka(newest.get("expires_at"))
+        if expires_dt is not None and now_dt > expires_dt:
+            action_ref = col_ref.document(newest["id"])
+            res = action_ref.update({"status": "expired"})
+            if hasattr(res, "__await__"):
+                await res
+            return None
+        return newest
+
+    async def claim_pending_action_for_confirm(
+        self,
+        user_id: str,
+        action_id: str,
+        now_dt: datetime,
+        now_iso: str,
+    ) -> tuple[str, dict[str, Any]]:
+        """
+        Atomically inspect and claim a pending action for execution.
+        Returns:
+          - ("already_confirmed", doc) for idempotent replay
+          - ("expired", doc) after persisting status="expired" (caller raises 409)
+          - ("claimed", doc) after transitioning status pending -> executing
+        """
+        action_ref = self._pending_actions_col(user_id).document(action_id)
+
+        def _tx_callback(transaction: Any) -> tuple[str, dict[str, Any]]:
+            snap = action_ref.get(transaction=transaction)
+            if not snap.exists:
+                raise NotFoundError(
+                    message="Pending action not found",
+                    error_code="NOT_FOUND",
+                )
+            doc = snap.to_dict() or {}
+            doc["id"] = snap.id
+            status = doc.get("status")
+
+            if status == "confirmed":
+                return "already_confirmed", doc
+            if status == "expired":
+                raise ConflictError(
+                    message="Action has expired",
+                    error_code="ACTION_EXPIRED",
+                )
+            if status in ("cancelled", "failed", "executing"):
+                raise ConflictError(
+                    message="Action has already been completed or cancelled",
+                    error_code="ACTION_ALREADY_DONE",
+                )
+            if status != "pending":
+                raise ConflictError(
+                    message="Action cannot be confirmed in its current state",
+                    error_code="ACTION_ALREADY_DONE",
+                )
+
+            expires_dt = parse_datetime_dhaka(doc.get("expires_at"))
+            if expires_dt is not None and now_dt > expires_dt:
+                transaction.update(action_ref, {"status": "expired"})
+                doc["status"] = "expired"
+                return "expired", doc
+
+            transaction.update(
+                action_ref,
+                {"status": "executing", "confirm_started_at": now_iso},
+            )
+            return "claimed", doc
+
+        return self.run_in_transaction(_tx_callback)
+
+    async def complete_pending_action_confirm(
+        self,
+        user_id: str,
+        action_id: str,
+        session_id: str,
+        result_doc: dict[str, Any],
+        assistant_msg_doc: dict[str, Any],
+        confirmed_meta: dict[str, Any],
+        now_iso: str,
+        user_msg_doc: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """
+        Finalize a claimed pending action as confirmed and append the result message(s)
+        into chat_sessions/{session_id}/messages in one transaction.
+        """
+        action_ref = self._pending_actions_col(user_id).document(action_id)
+        session_ref = (
+            self.db.collection("users")
+            .document(user_id)
+            .collection("chat_sessions")
+            .document(session_id)
+        )
+        messages_col = session_ref.collection("messages")
+
+        def _tx_callback(transaction: Any) -> dict[str, Any]:
+            # 1. READS FIRST
+            action_snap = action_ref.get(transaction=transaction)
+            session_snap = session_ref.get(transaction=transaction)
+
+            if not action_snap.exists:
+                raise NotFoundError(
+                    message="Pending action not found",
+                    error_code="NOT_FOUND",
+                )
+
+            action_update: dict[str, Any] = {
+                "status": "confirmed",
+                "result": result_doc,
+                "confirmed_at": now_iso,
+                "assistant_message": assistant_msg_doc,
+                "severity": confirmed_meta.get("severity", "green"),
+                "show_emergency_actions": bool(
+                    confirmed_meta.get("show_emergency_actions", False)
+                ),
+                "guardian_notified": bool(
+                    confirmed_meta.get("guardian_notified", False)
+                ),
+            }
+
+            # 2. WRITES
+            transaction.update(action_ref, action_update)
+
+            if session_snap.exists:
+                existing_session = session_snap.to_dict() or {}
+                base_seq = int(existing_session.get("message_count", 0))
+                added = 0
+                if user_msg_doc is not None:
+                    added += 1
+                    u_payload = dict(user_msg_doc)
+                    u_payload["seq"] = base_seq + added
+                    transaction.set(messages_col.document(u_payload["id"]), u_payload)
+
+                added += 1
+                a_payload = dict(assistant_msg_doc)
+                a_payload["seq"] = base_seq + added
+                transaction.set(messages_col.document(a_payload["id"]), a_payload)
+
+                transaction.set(
+                    session_ref,
+                    {
+                        "updated_at": now_iso,
+                        "last_severity": assistant_msg_doc.get("severity"),
+                        "message_count": base_seq + added,
+                    },
+                    merge=True,
+                )
+
+            merged = dict(action_snap.to_dict() or {})
+            merged["id"] = action_snap.id
+            merged.update(action_update)
+            return merged
+
+        return self.run_in_transaction(_tx_callback)
+
+    async def fail_pending_action(
+        self, user_id: str, action_id: str, now_iso: str
+    ) -> None:
+        action_ref = self._pending_actions_col(user_id).document(action_id)
+        res = action_ref.update({"status": "failed", "failed_at": now_iso})
+        if hasattr(res, "__await__"):
+            await res
+
+    async def cancel_pending_action(
+        self,
+        user_id: str,
+        action_id: str,
+        now_dt: datetime,
+        now_iso: str,
+        assistant_msg_doc: dict[str, Any],
+        user_msg_doc: dict[str, Any] | None = None,
+    ) -> tuple[str, dict[str, Any]]:
+        """
+        Atomically cancel a pending action and store the cancellation message in the session.
+        Idempotent when already cancelled.
+        """
+        action_ref = self._pending_actions_col(user_id).document(action_id)
+
+        def _tx_callback(transaction: Any) -> tuple[str, dict[str, Any]]:
+            # 1. READS FIRST
+            action_snap = action_ref.get(transaction=transaction)
+            if not action_snap.exists:
+                raise NotFoundError(
+                    message="Pending action not found",
+                    error_code="NOT_FOUND",
+                )
+            doc = action_snap.to_dict() or {}
+            doc["id"] = action_snap.id
+            status = doc.get("status")
+
+            if status == "cancelled":
+                return "already_cancelled", doc
+            if status == "expired":
+                raise ConflictError(
+                    message="Action has expired",
+                    error_code="ACTION_EXPIRED",
+                )
+            if status in ("confirmed", "failed", "executing"):
+                raise ConflictError(
+                    message="Action has already been completed or cancelled",
+                    error_code="ACTION_ALREADY_DONE",
+                )
+            if status != "pending":
+                raise ConflictError(
+                    message="Action cannot be cancelled in its current state",
+                    error_code="ACTION_ALREADY_DONE",
+                )
+
+            expires_dt = parse_datetime_dhaka(doc.get("expires_at"))
+            if expires_dt is not None and now_dt > expires_dt:
+                # 2. WRITES (expiry)
+                transaction.update(action_ref, {"status": "expired"})
+                doc["status"] = "expired"
+                return "expired", doc
+
+            session_id = str(doc.get("session_id") or "")
+            session_ref = (
+                self.db.collection("users")
+                .document(user_id)
+                .collection("chat_sessions")
+                .document(session_id)
+            )
+            session_snap = session_ref.get(transaction=transaction) if session_id else None
+
+            # 2. WRITES (cancel + session message)
+            cancel_update = {
+                "status": "cancelled",
+                "cancelled_at": now_iso,
+                "assistant_message": assistant_msg_doc,
+            }
+            transaction.update(action_ref, cancel_update)
+
+            if session_snap is not None and session_snap.exists:
+                messages_col = session_ref.collection("messages")
+                existing_session = session_snap.to_dict() or {}
+                base_seq = int(existing_session.get("message_count", 0))
+                added = 0
+                if user_msg_doc is not None:
+                    added += 1
+                    u_payload = dict(user_msg_doc)
+                    u_payload["seq"] = base_seq + added
+                    transaction.set(messages_col.document(u_payload["id"]), u_payload)
+
+                added += 1
+                a_payload = dict(assistant_msg_doc)
+                a_payload["seq"] = base_seq + added
+                transaction.set(messages_col.document(a_payload["id"]), a_payload)
+
+                transaction.set(
+                    session_ref,
+                    {
+                        "updated_at": now_iso,
+                        "message_count": base_seq + added,
+                    },
+                    merge=True,
+                )
+
+            doc.update(cancel_update)
+            return "cancelled", doc
+
+        return self.run_in_transaction(_tx_callback)
+
     async def list_messages(
         self,
         user_id: str,
@@ -324,6 +678,359 @@ class ChatRepository:
         page = remaining[:limit]
         next_cursor = page[-1]["id"] if (len(remaining) > limit and page) else None
         return page, next_cursor
+
+    def _pending_actions_col(self, user_id: str) -> Any:
+        return (
+            self.db.collection("users")
+            .document(user_id)
+            .collection("pending_actions")
+        )
+
+    async def create_pending_action(
+        self,
+        user_id: str,
+        session_id: str,
+        action_doc: dict[str, Any],
+        now_iso: str,
+    ) -> dict[str, Any]:
+        """
+        Atomically cancel any older pending actions in the same session and store
+        the new pending_actions/{action_id} document.
+        """
+        col_ref = self._pending_actions_col(user_id)
+        existing_query = col_ref.where(
+            filter=FieldFilter("session_id", "==", session_id)
+        ).where(filter=FieldFilter("status", "==", "pending"))
+        existing_snaps = existing_query.get()
+        if hasattr(existing_snaps, "__await__"):
+            existing_snaps = await existing_snaps
+
+        candidate_refs = [col_ref.document(snap.id) for snap in existing_snaps]
+        new_ref = col_ref.document(action_doc["id"])
+
+        def _tx_callback(transaction: Any) -> dict[str, Any]:
+            # 1. READS FIRST
+            snaps_to_cancel: list[Any] = []
+            for ref in candidate_refs:
+                snap = ref.get(transaction=transaction)
+                if snap.exists and (snap.to_dict() or {}).get("status") == "pending":
+                    snaps_to_cancel.append(ref)
+
+            # 2. WRITES
+            for ref in snaps_to_cancel:
+                transaction.update(
+                    ref,
+                    {"status": "cancelled", "cancelled_at": now_iso},
+                )
+            transaction.set(new_ref, dict(action_doc))
+            return dict(action_doc)
+
+        return self.run_in_transaction(_tx_callback)
+
+    async def get_pending_action(
+        self, user_id: str, action_id: str
+    ) -> dict[str, Any] | None:
+        doc_ref = self._pending_actions_col(user_id).document(action_id)
+        doc = doc_ref.get()
+        if hasattr(doc, "__await__"):
+            doc = await doc
+        if not doc.exists:
+            return None
+        data = doc.to_dict() or {}
+        data["id"] = doc.id
+        return data
+
+    async def get_active_pending_action(
+        self, user_id: str, session_id: str, now_dt: datetime
+    ) -> dict[str, Any] | None:
+        """
+        Return the active unexpired pending action for this session, if any.
+        If the newest pending action is past expires_at, mark it expired and return None.
+        """
+        col_ref = self._pending_actions_col(user_id)
+        query = col_ref.where(
+            filter=FieldFilter("session_id", "==", session_id)
+        ).where(filter=FieldFilter("status", "==", "pending"))
+        docs = query.get()
+        if hasattr(docs, "__await__"):
+            docs = await docs
+
+        items: list[dict[str, Any]] = []
+        for doc in docs:
+            data = doc.to_dict() or {}
+            data["id"] = doc.id
+            items.append(data)
+
+        if not items:
+            return None
+
+        epoch_min = datetime.min.replace(tzinfo=DHAKA_TZ)
+        items.sort(
+            key=lambda d: (
+                parse_datetime_dhaka(d.get("created_at")) or epoch_min,
+                str(d.get("id") or ""),
+            ),
+            reverse=True,
+        )
+        newest = items[0]
+        expires_dt = parse_datetime_dhaka(newest.get("expires_at"))
+        if expires_dt is not None and now_dt > expires_dt:
+            action_ref = col_ref.document(newest["id"])
+            res = action_ref.update({"status": "expired"})
+            if hasattr(res, "__await__"):
+                await res
+            return None
+        return newest
+
+    async def claim_pending_action_for_confirm(
+        self,
+        user_id: str,
+        action_id: str,
+        now_dt: datetime,
+        now_iso: str,
+    ) -> tuple[str, dict[str, Any]]:
+        """
+        Atomically inspect and claim a pending action for execution.
+        Returns:
+          - ("already_confirmed", doc) for idempotent replay
+          - ("expired", doc) after persisting status="expired" (caller raises 409)
+          - ("claimed", doc) after transitioning status pending -> executing
+        """
+        action_ref = self._pending_actions_col(user_id).document(action_id)
+
+        def _tx_callback(transaction: Any) -> tuple[str, dict[str, Any]]:
+            snap = action_ref.get(transaction=transaction)
+            if not snap.exists:
+                raise NotFoundError(
+                    message="Pending action not found",
+                    error_code="NOT_FOUND",
+                )
+            doc = snap.to_dict() or {}
+            doc["id"] = snap.id
+            status = doc.get("status")
+
+            if status == "confirmed":
+                return "already_confirmed", doc
+            if status == "expired":
+                raise ConflictError(
+                    message="Action has expired",
+                    error_code="ACTION_EXPIRED",
+                )
+            if status in ("cancelled", "failed", "executing"):
+                raise ConflictError(
+                    message="Action has already been completed or cancelled",
+                    error_code="ACTION_ALREADY_DONE",
+                )
+            if status != "pending":
+                raise ConflictError(
+                    message="Action cannot be confirmed in its current state",
+                    error_code="ACTION_ALREADY_DONE",
+                )
+
+            expires_dt = parse_datetime_dhaka(doc.get("expires_at"))
+            if expires_dt is not None and now_dt > expires_dt:
+                transaction.update(action_ref, {"status": "expired"})
+                doc["status"] = "expired"
+                return "expired", doc
+
+            transaction.update(
+                action_ref,
+                {"status": "executing", "confirm_started_at": now_iso},
+            )
+            return "claimed", doc
+
+        return self.run_in_transaction(_tx_callback)
+
+    async def complete_pending_action_confirm(
+        self,
+        user_id: str,
+        action_id: str,
+        session_id: str,
+        result_doc: dict[str, Any],
+        assistant_msg_doc: dict[str, Any],
+        confirmed_meta: dict[str, Any],
+        now_iso: str,
+        user_msg_doc: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """
+        Finalize a claimed pending action as confirmed and append the result message(s)
+        into chat_sessions/{session_id}/messages in one transaction.
+        """
+        action_ref = self._pending_actions_col(user_id).document(action_id)
+        session_ref = (
+            self.db.collection("users")
+            .document(user_id)
+            .collection("chat_sessions")
+            .document(session_id)
+        )
+        messages_col = session_ref.collection("messages")
+
+        def _tx_callback(transaction: Any) -> dict[str, Any]:
+            # 1. READS FIRST
+            action_snap = action_ref.get(transaction=transaction)
+            session_snap = session_ref.get(transaction=transaction)
+
+            if not action_snap.exists:
+                raise NotFoundError(
+                    message="Pending action not found",
+                    error_code="NOT_FOUND",
+                )
+
+            action_update: dict[str, Any] = {
+                "status": "confirmed",
+                "result": result_doc,
+                "confirmed_at": now_iso,
+                "assistant_message": assistant_msg_doc,
+                "severity": confirmed_meta.get("severity", "green"),
+                "show_emergency_actions": bool(
+                    confirmed_meta.get("show_emergency_actions", False)
+                ),
+                "guardian_notified": bool(
+                    confirmed_meta.get("guardian_notified", False)
+                ),
+            }
+
+            # 2. WRITES
+            transaction.update(action_ref, action_update)
+
+            if session_snap.exists:
+                existing_session = session_snap.to_dict() or {}
+                base_seq = int(existing_session.get("message_count", 0))
+                added = 0
+                if user_msg_doc is not None:
+                    added += 1
+                    u_payload = dict(user_msg_doc)
+                    u_payload["seq"] = base_seq + added
+                    transaction.set(messages_col.document(u_payload["id"]), u_payload)
+
+                added += 1
+                a_payload = dict(assistant_msg_doc)
+                a_payload["seq"] = base_seq + added
+                transaction.set(messages_col.document(a_payload["id"]), a_payload)
+
+                transaction.set(
+                    session_ref,
+                    {
+                        "updated_at": now_iso,
+                        "last_severity": assistant_msg_doc.get("severity"),
+                        "message_count": base_seq + added,
+                    },
+                    merge=True,
+                )
+
+            merged = dict(action_snap.to_dict() or {})
+            merged["id"] = action_snap.id
+            merged.update(action_update)
+            return merged
+
+        return self.run_in_transaction(_tx_callback)
+
+    async def fail_pending_action(
+        self, user_id: str, action_id: str, now_iso: str
+    ) -> None:
+        action_ref = self._pending_actions_col(user_id).document(action_id)
+        res = action_ref.update({"status": "failed", "failed_at": now_iso})
+        if hasattr(res, "__await__"):
+            await res
+
+    async def cancel_pending_action(
+        self,
+        user_id: str,
+        action_id: str,
+        now_dt: datetime,
+        now_iso: str,
+        assistant_msg_doc: dict[str, Any],
+        user_msg_doc: dict[str, Any] | None = None,
+    ) -> tuple[str, dict[str, Any]]:
+        """
+        Atomically cancel a pending action and store the cancellation message in the session.
+        Idempotent when already cancelled.
+        """
+        action_ref = self._pending_actions_col(user_id).document(action_id)
+
+        def _tx_callback(transaction: Any) -> tuple[str, dict[str, Any]]:
+            # 1. READS FIRST
+            action_snap = action_ref.get(transaction=transaction)
+            if not action_snap.exists:
+                raise NotFoundError(
+                    message="Pending action not found",
+                    error_code="NOT_FOUND",
+                )
+            doc = action_snap.to_dict() or {}
+            doc["id"] = action_snap.id
+            status = doc.get("status")
+
+            if status == "cancelled":
+                return "already_cancelled", doc
+            if status == "expired":
+                raise ConflictError(
+                    message="Action has expired",
+                    error_code="ACTION_EXPIRED",
+                )
+            if status in ("confirmed", "failed", "executing"):
+                raise ConflictError(
+                    message="Action has already been completed or cancelled",
+                    error_code="ACTION_ALREADY_DONE",
+                )
+            if status != "pending":
+                raise ConflictError(
+                    message="Action cannot be cancelled in its current state",
+                    error_code="ACTION_ALREADY_DONE",
+                )
+
+            expires_dt = parse_datetime_dhaka(doc.get("expires_at"))
+            if expires_dt is not None and now_dt > expires_dt:
+                # 2. WRITES (expiry)
+                transaction.update(action_ref, {"status": "expired"})
+                doc["status"] = "expired"
+                return "expired", doc
+
+            session_id = str(doc.get("session_id") or "")
+            session_ref = (
+                self.db.collection("users")
+                .document(user_id)
+                .collection("chat_sessions")
+                .document(session_id)
+            )
+            session_snap = session_ref.get(transaction=transaction) if session_id else None
+
+            # 2. WRITES (cancel + session message)
+            cancel_update = {
+                "status": "cancelled",
+                "cancelled_at": now_iso,
+                "assistant_message": assistant_msg_doc,
+            }
+            transaction.update(action_ref, cancel_update)
+
+            if session_snap is not None and session_snap.exists:
+                messages_col = session_ref.collection("messages")
+                existing_session = session_snap.to_dict() or {}
+                base_seq = int(existing_session.get("message_count", 0))
+                added = 0
+                if user_msg_doc is not None:
+                    added += 1
+                    u_payload = dict(user_msg_doc)
+                    u_payload["seq"] = base_seq + added
+                    transaction.set(messages_col.document(u_payload["id"]), u_payload)
+
+                added += 1
+                a_payload = dict(assistant_msg_doc)
+                a_payload["seq"] = base_seq + added
+                transaction.set(messages_col.document(a_payload["id"]), a_payload)
+
+                transaction.set(
+                    session_ref,
+                    {
+                        "updated_at": now_iso,
+                        "message_count": base_seq + added,
+                    },
+                    merge=True,
+                )
+
+            doc.update(cancel_update)
+            return "cancelled", doc
+
+        return self.run_in_transaction(_tx_callback)
 
 
 _chat_repository: ChatRepository | None = None

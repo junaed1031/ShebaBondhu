@@ -330,7 +330,7 @@ User message (text or voice STT)
        │                                  AutomaticFunctionCallingConfig(disable=True)
        ├── reply(severity, reason_code, text)  ──▶ Ordinary answer (replaces JSON schema)
        ├── read tool(s) (max 3 calls)          ──▶ Execute via Service → deterministic format
-       └── write tool(s) (max 3 calls, ≤5 items) ─▶ Validate → stage pending_action card
+       └── write tool(s) (≤5 same-tool calls)  ──▶ Validate → stage pending_action card (+ optional reply)
 ```
 
 ### 6.2 Chat message pipeline
@@ -347,7 +347,7 @@ User message (text or voice STT)
    - Uses `google-genai` function calling with `FunctionCallingConfig(mode=FunctionCallingConfigMode.ANY)` so the model is **required** to emit a function call, and `AutomaticFunctionCallingConfig(disable=True)` so the backend executes tools itself.
    - One declared function is `reply(severity, reason_code, text)` for ordinary conversational or triage answers (green/yellow/red), replacing the `response_mime_type="application/json"` + `response_schema` approach from Slice 4.2.
    - All other declared functions are action tools from the Tool Registry filtered by the caller's role.
-   - At most **3 tool calls** are accepted from a single LLM response.
+   - Tool call limits per LLM response: up to **3 read tool calls**, or up to **5 write tool calls of the same tool** grouped into **ONE** `pending_actions/{id}` document (an accompanying `reply` call may provide text shown above the card). If the model mixes different write tools in one response, only the group of the **first** write tool is kept and the user is asked to do the rest in a separate message; any write calls beyond 5 are ignored with a note that only the first 5 were used.
    - Read tools execute immediately through the Service layer and their result is formatted deterministically into the assistant reply (preserving the **one LLM call per user message** invariant).
    - Write tools **never** execute directly: the backend validates all args with the tool's Pydantic model, builds the localized confirmation card (`bn` / `en`), cancels any older `pending` action in the same session, and stores a `pending_actions/{id}` document (10-minute expiry).
    - Unknown tool names or invalid tool arguments are rejected and turned into a friendly clarifying question in the user's language rather than failing or guessing.
@@ -415,6 +415,7 @@ class LLMProvider(ABC):
         system_prompt: str,
         messages: list[dict[str, str]],
         tools: list[dict[str, Any]],
+        mode: str = "ANY",
         max_output_tokens: int = 500,
     ) -> LLMToolResponse:
         """Uses FunctionCallingConfigMode.ANY and AutomaticFunctionCallingConfig(disable=True)."""
@@ -447,7 +448,7 @@ RED_RULES = [
 
 - **`user_id` is never an LLM argument:** The authenticated `uid` and `role` come solely from Firebase Auth middleware and are injected server-side into tool executors.
 - **Strict argument & tool validation:** Unknown tool names and invalid Pydantic arguments are rejected and converted into a friendly clarifying question.
-- **Tool call cap:** At most **3 tool calls** per LLM response; at most **5 items** per staged pending action.
+- **Tool call cap:** Up to **3 read tool calls** per LLM response, or up to **5 write tool calls of the same tool** grouped into **ONE** pending action (max 5 items; mixed write tools keep only the first group and ask the user to send the rest separately).
 - **Prompt injection cannot write state:** Even if untrusted text tricks the LLM into emitting a write tool call, writes never execute automatically—the user sees the exact validated fields and warnings on the confirmation card and must confirm explicitly.
 - **Privacy:** Request bodies, chat transcripts, and health data are never written to application logs.
 

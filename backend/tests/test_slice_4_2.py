@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 import pytest
 
 from app.agents.base import AgentInput
-from app.agents.llm.base import LLMProvider, LLMResponse, TokenUsage
+from app.agents.llm.base import LLMProvider, LLMResponse, LLMToolResponse, TokenUsage
 from app.agents.llm.factory import set_llm_provider
 from app.agents.llm.gemini import GeminiProvider
 from app.agents.prompts.triage_prompt import TRIAGE_RESPONSE_SCHEMA
@@ -59,6 +59,7 @@ class ScriptedFakeLLM(LLMProvider):
         call_idx = len(self.calls)
         self.calls.append(
             {
+                "method": "generate",
                 "system_prompt": system_prompt,
                 "messages": [dict(m) for m in messages],
                 "max_output_tokens": max_output_tokens,
@@ -74,6 +75,53 @@ class ScriptedFakeLLM(LLMProvider):
         if isinstance(item, Exception):
             raise item
         return LLMResponse(text=item, usage=self.usage)
+
+    async def generate_with_tools(
+        self,
+        system_prompt: str,
+        messages: list[dict[str, str]],
+        tools: list[dict[str, Any]],
+        mode: str = "ANY",
+        max_output_tokens: int = 500,
+    ) -> LLMToolResponse:
+        call_idx = len(self.calls)
+        self.calls.append(
+            {
+                "method": "generate_with_tools",
+                "system_prompt": system_prompt,
+                "messages": [dict(m) for m in messages],
+                "tools": list(tools),
+                "mode": mode,
+                "max_output_tokens": max_output_tokens,
+            }
+        )
+        item = (
+            self.scripted_outputs[call_idx]
+            if call_idx < len(self.scripted_outputs)
+            else self.scripted_outputs[-1]
+        )
+        if isinstance(item, Exception):
+            raise item
+        try:
+            parsed = json.loads(item)
+        except (json.JSONDecodeError, TypeError, ValueError):
+            return LLMToolResponse(text=str(item), tool_calls=[], usage=self.usage)
+        if isinstance(parsed, dict) and {"severity", "reply", "reason_code"} <= set(parsed.keys()):
+            return LLMToolResponse(
+                text="",
+                tool_calls=[
+                    {
+                        "name": "reply",
+                        "args": {
+                            "severity": parsed["severity"],
+                            "reason_code": parsed["reason_code"],
+                            "text": parsed["reply"],
+                        },
+                    }
+                ],
+                usage=self.usage,
+            )
+        return LLMToolResponse(text=str(item), tool_calls=[], usage=self.usage)
 
 
 def _setup_patient(
@@ -444,8 +492,14 @@ def test_llm_can_raise_green_to_yellow(
         body = res.json()
 
     assert len(fake_llm.calls) == 1
-    assert fake_llm.calls[0]["response_mime_type"] == "application/json"
-    assert fake_llm.calls[0]["response_schema"] == TRIAGE_RESPONSE_SCHEMA
+    assert fake_llm.calls[0]["method"] == "generate_with_tools"
+    assert fake_llm.calls[0]["mode"] == "ANY"
+    reply_decl = next(t for t in fake_llm.calls[0]["tools"] if t["name"] == "reply")
+    assert set(reply_decl["parameters"]["properties"].keys()) == {
+        "severity",
+        "reason_code",
+        "text",
+    }
     assert body["severity"] == "yellow"
     assert body["reason_code"] == "persistent_fever"
     assert body["suggest_doctor"] is True
@@ -457,7 +511,7 @@ def test_llm_can_raise_green_to_yellow(
 def test_invalid_json_falls_back(
     client: TestClient, test_app: Any, fake_db: FakeFirestore
 ) -> None:
-    """Invalid JSON retries ONCE as plain text and uses rule severity only."""
+    """Missing/invalid tool call retries ONCE as plain text and uses rule severity only."""
     _setup_patient(fake_db, "patient-1", language="en")
     fake_llm = ScriptedFakeLLM(
         [
@@ -477,11 +531,13 @@ def test_invalid_json_falls_back(
         body = res.json()
 
     assert len(fake_llm.calls) == 2
-    assert fake_llm.calls[0]["response_mime_type"] == "application/json"
+    assert fake_llm.calls[0]["method"] == "generate_with_tools"
+    assert fake_llm.calls[0]["mode"] == "ANY"
+    assert fake_llm.calls[1]["method"] == "generate"
     assert fake_llm.calls[1]["response_mime_type"] is None
     assert fake_llm.calls[1]["response_schema"] is None
     assert body["severity"] == "green"
-    assert body["reason_code"] == "rule_fallback_invalid_json"
+    assert body["reason_code"] == "rule_fallback_invalid_tool_call"
     assert body["assistant_message"]["content"] == "Drink plenty of water and rest at home."
     assert body["assistant_message"]["severity"] == "green"
 

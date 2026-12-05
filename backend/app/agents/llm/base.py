@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -20,6 +20,15 @@ class LLMResponse:
     usage: TokenUsage | None = None
 
 
+@dataclass
+class LLMToolResponse:
+    """Standardized tool-calling response returned by LLMProvider.generate_with_tools."""
+
+    text: str = ""
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
+    usage: TokenUsage | None = None
+
+
 class LLMProvider(ABC):
     """Provider-agnostic async interface for language model generation."""
 
@@ -37,4 +46,19 @@ class LLMProvider(ABC):
         (`[{"role": "user"|"assistant", "content": "..."}]`).
         When response_mime_type='application/json' and response_schema are given,
         providers enforce structured JSON output matching the schema.
+        """
+
+    @abstractmethod
+    async def generate_with_tools(
+        self,
+        system_prompt: str,
+        messages: list[dict[str, str]],
+        tools: list[dict[str, Any]],
+        mode: str = "ANY",
+        max_output_tokens: int = 500,
+    ) -> LLMToolResponse:
+        """
+        Generate function/tool calls using declared tool schemas with automatic
+        function execution disabled.
+        Returns text (if any) and a list of tool_calls: [{"name": str, "args": dict}].
         """

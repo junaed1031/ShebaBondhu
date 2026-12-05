@@ -19,6 +19,7 @@ from app.modules.cron.service import set_cron_service
 from app.agents.guardian_alert import set_guardian_alert_agent
 from app.agents.llm.factory import set_llm_provider
 from app.agents.orchestrator import set_orchestrator
+from app.agents.registry import set_tool_registry
 from app.agents.triage import set_triage_agent
 from app.modules.chat.repository import set_chat_repository
 from app.modules.chat.service import set_chat_service
@@ -338,6 +339,7 @@ def fake_db(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeFirestore, None, N
     set_guardian_alert_agent(None)
     set_llm_provider(None)
     set_orchestrator(None)
+    set_tool_registry(None)
     set_triage_agent(None)
     set_chat_repository(None)
     set_chat_service(None)

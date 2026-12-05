@@ -66,6 +66,12 @@ class AlreadyRegisteredError(ShebaBondhuError):
     message = "User document already exists"
 
 
+class ConflictError(ShebaBondhuError):
+    status_code = 409
+    error_code = "CONFLICT"
+    message = "Resource conflict"
+
+
 class ValidationError(ShebaBondhuError):
     status_code = 422
     error_code = "VALIDATION_ERROR"
