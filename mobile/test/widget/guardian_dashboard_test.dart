@@ -518,7 +518,8 @@ void main() {
         expect(find.text('Amlodipine'), findsOneWidget);
         expect(find.text('Gliclazide'), findsOneWidget);
         expect(find.text('Atorvastatin'), findsOneWidget);
-        expect(find.text('Taken late'), findsOneWidget);
+        expect(find.text('Taken 8:10 AM'), findsOneWidget);
+        expect(find.text('Taken late 1:15 PM'), findsOneWidget);
         expect(find.text('Add Medicine'), findsNothing);
         expect(find.text('Add reading'), findsNothing);
         expect(find.byIcon(Icons.edit_outlined), findsNothing);

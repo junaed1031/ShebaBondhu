@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sheba_bondhu/features/medicine/data/dose_tracking_utils.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -233,14 +234,16 @@ class ReminderScheduler {
       // 2. Determine schedule mode based on exact alarm permission
       var scheduleMode = AndroidScheduleMode.inexactAllowWhileIdle;
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-        final androidPlugin = notificationsPlugin
-            .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>();
-        final canExact =
-            await androidPlugin?.canScheduleExactNotifications() ?? false;
-        if (canExact) {
-          scheduleMode = AndroidScheduleMode.exactAllowWhileIdle;
-        }
+        try {
+          final androidPlugin = notificationsPlugin
+              .resolvePlatformSpecificImplementation<
+                  AndroidFlutterLocalNotificationsPlugin>();
+          final canExact =
+              await androidPlugin?.canScheduleExactNotifications() ?? false;
+          if (canExact) {
+            scheduleMode = AndroidScheduleMode.exactAllowWhileIdle;
+          }
+        } catch (_) {}
       }
 
       // 3. Calculate reminders for next 7 days
@@ -294,14 +297,16 @@ class ReminderScheduler {
 
       var scheduleMode = AndroidScheduleMode.inexactAllowWhileIdle;
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-        final androidPlugin = notificationsPlugin
-            .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>();
-        final canExact =
-            await androidPlugin?.canScheduleExactNotifications() ?? false;
-        if (canExact) {
-          scheduleMode = AndroidScheduleMode.exactAllowWhileIdle;
-        }
+        try {
+          final androidPlugin = notificationsPlugin
+              .resolvePlatformSpecificImplementation<
+                  AndroidFlutterLocalNotificationsPlugin>();
+          final canExact =
+              await androidPlugin?.canScheduleExactNotifications() ?? false;
+          if (canExact) {
+            scheduleMode = AndroidScheduleMode.exactAllowWhileIdle;
+          }
+        } catch (_) {}
       }
 
       await notificationsPlugin.zonedSchedule(
@@ -363,6 +368,89 @@ class ReminderScheduler {
       debugPrint('Cancelled notification id=$id for dose=${dose.id}');
     } catch (e) {
       debugPrint('ReminderScheduler.cancelReminderForDose error: $e');
+    }
+  }
+
+  /// Restores the local reminder for a specific dose if its scheduled time is still in the future.
+  Future<bool> restoreReminderForDose(
+    DoseLogModel dose, {
+    List<MedicineModel>? medicines,
+    String? languageCode,
+    DateTime? referenceNow,
+  }) async {
+    try {
+      NotificationService.initializeTimezones();
+      final now = referenceNow ?? nowDhakaWallClock();
+      final scheduledDt = resolveDoseScheduledDateTime(
+        dose,
+        referenceNow: now,
+      );
+      if (scheduledDt == null || !scheduledDt.isAfter(now)) {
+        return false;
+      }
+
+      var doseText = dose.dose ?? '';
+      if (doseText.isEmpty && medicines != null) {
+        for (final med in medicines) {
+          if (med.id == dose.medicineId) {
+            doseText = med.dose;
+            break;
+          }
+        }
+      }
+
+      var scheduleMode = AndroidScheduleMode.inexactAllowWhileIdle;
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        try {
+          final androidPlugin = notificationsPlugin
+              .resolvePlatformSpecificImplementation<
+                  AndroidFlutterLocalNotificationsPlugin>();
+          final canExact =
+              await androidPlugin?.canScheduleExactNotifications() ?? false;
+          if (canExact) {
+            scheduleMode = AndroidScheduleMode.exactAllowWhileIdle;
+          }
+        } catch (_) {}
+      }
+
+      final id = generateNotificationId(
+        dose.medicineId,
+        dose.scheduledTime,
+        scheduledDt,
+      );
+      final tzScheduledDate = tz.TZDateTime(
+        tz.local,
+        scheduledDt.year,
+        scheduledDt.month,
+        scheduledDt.day,
+        scheduledDt.hour,
+        scheduledDt.minute,
+        scheduledDt.second,
+      );
+
+      await notificationsPlugin.zonedSchedule(
+        id: id,
+        title: buildReminderTitle(languageCode: languageCode),
+        body: buildReminderBody(
+          medicineName: dose.medicineName,
+          dose: doseText,
+          languageCode: languageCode,
+        ),
+        scheduledDate: tzScheduledDate,
+        notificationDetails: notificationDetails,
+        androidScheduleMode: scheduleMode,
+        payload: jsonEncode({
+          'type': 'medicine_reminder',
+          'medicine_id': dose.medicineId,
+          'dose_log_id': dose.id,
+          'route': '/medicines',
+        }),
+      );
+      debugPrint('Restored notification id=$id for dose=${dose.id}');
+      return true;
+    } catch (e) {
+      debugPrint('ReminderScheduler.restoreReminderForDose error: $e');
+      return false;
     }
   }
 }

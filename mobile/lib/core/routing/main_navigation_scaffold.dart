@@ -47,8 +47,10 @@ class _MainNavigationScaffoldState
       });
     } else if (NotificationService.pendingMedicineTabNavigation) {
       NotificationService.pendingMedicineTabNavigation = false;
+      final doseId = NotificationService.pendingTakenDoseId;
+      NotificationService.pendingTakenDoseId = null;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        NotificationService.openMedicineTab();
+        NotificationService.openMedicineTab(doseLogId: doseId);
       });
     } else if (NotificationService.pendingHomeTabNavigation) {
       NotificationService.pendingHomeTabNavigation = false;
@@ -67,6 +69,12 @@ class _MainNavigationScaffoldState
   void _navigateFromPushRoute(String route) {
     if (route.startsWith('/guardian/patients/')) {
       NotificationService.openPatientDashboard(route);
+    } else if (route.startsWith('/medicines')) {
+      final doseId = Uri.tryParse(route)?.queryParameters['openTakenDoseId'];
+      if (doseId != null && doseId.isNotEmpty) {
+        ref.read(pendingTakenSheetDoseIdProvider.notifier).setPending(doseId);
+      }
+      NotificationService.openMedicineTab(doseLogId: doseId);
     } else if (route == '/home') {
       NotificationService.openHomeScreen();
     } else {
@@ -117,9 +125,11 @@ class _MainNavigationScaffoldState
               final l10n = AppLocalizations.of(context);
               final actionLabel = route.startsWith('/guardian/patients/')
                   ? (l10n?.viewPatientDashboardAction ?? 'View')
-                  : route == '/home'
-                      ? (l10n?.navHome ?? 'Home')
-                      : (l10n?.navFamily ?? 'Family');
+                  : route.startsWith('/medicines')
+                      ? (l10n?.navMedicine ?? 'Medicine')
+                      : route == '/home'
+                          ? (l10n?.navHome ?? 'Home')
+                          : (l10n?.navFamily ?? 'Family');
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(

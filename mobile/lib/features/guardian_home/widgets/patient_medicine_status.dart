@@ -3,6 +3,7 @@ import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/date_utils.dart';
 import 'package:sheba_bondhu/features/guardian_home/data/guardian_dashboard_models.dart';
+import 'package:sheba_bondhu/features/medicine/data/dose_tracking_utils.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/section_header.dart';
@@ -258,42 +259,55 @@ class _ReadOnlyDoseRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
+    final l10n =
+        AppLocalizations.of(context) ?? lookupAppLocalizations(const Locale('bn'));
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final locale = l10n?.localeName ?? 'bn';
+    final locale = l10n.localeName;
 
-    final chipKind = mapDoseStatusToChip(
+    final chipKind = resolveDoseChipKind(
       status: dose.status,
-      takenLate: dose.takenLate,
+      isLate: dose.isLate,
+      takenAt: dose.takenAt,
+      recordedAt: dose.recordedAt,
+      recordedAfterAlert: dose.recordedAfterAlert,
+    );
+    final label = formatDoseChipText(
+      l10n: l10n,
+      status: dose.status,
+      isLate: dose.isLate,
+      takenAt: dose.takenAt,
+      recordedAt: dose.recordedAt,
+      recordedAfterAlert: dose.recordedAfterAlert,
+    );
+    final recordedAtLabel = formatDoseRecordedAtLabel(
+      l10n: l10n,
+      status: dose.status,
+      isLate: dose.isLate,
+      takenAt: dose.takenAt,
+      recordedAt: dose.recordedAt,
+      recordedAfterAlert: dose.recordedAfterAlert,
     );
 
-    final StatusChipVariant variant;
-    final String label;
-    final IconData icon;
-
-    switch (chipKind) {
-      case DoseChipKind.takenLate:
-        variant = StatusChipVariant.warning;
-        label = l10n?.doseStatusTakenLate ?? 'Taken late';
-        icon = Icons.check_circle_outline_rounded;
-        break;
-      case DoseChipKind.taken:
-        variant = StatusChipVariant.success;
-        label = l10n?.doseStatusTaken ?? 'Taken';
-        icon = Icons.check_circle_rounded;
-        break;
-      case DoseChipKind.missed:
-        variant = StatusChipVariant.danger;
-        label = l10n?.doseStatusMissed ?? 'Missed';
-        icon = Icons.error_rounded;
-        break;
-      case DoseChipKind.pending:
-        variant = StatusChipVariant.neutral;
-        label = l10n?.doseStatusPending ?? 'Pending';
-        icon = Icons.schedule_rounded;
-        break;
-    }
+    final (StatusChipVariant variant, IconData icon) = switch (chipKind) {
+      DoseDisplayChipKind.takenLate => (
+          StatusChipVariant.warning,
+          Icons.check_circle_outline_rounded,
+        ),
+      DoseDisplayChipKind.taken ||
+      DoseDisplayChipKind.takenRecordedLater => (
+          StatusChipVariant.success,
+          Icons.check_circle_rounded,
+        ),
+      DoseDisplayChipKind.missed => (
+          StatusChipVariant.danger,
+          Icons.error_rounded,
+        ),
+      DoseDisplayChipKind.pending => (
+          StatusChipVariant.neutral,
+          Icons.schedule_rounded,
+        ),
+    };
 
     final displayTime = localizeDigits(
       formatTimeStringToDisplay(context, dose.scheduledTime),
@@ -310,59 +324,77 @@ class _ReadOnlyDoseRow extends StatelessWidget {
           color: colorScheme.outlineVariant.withValues(alpha: 0.55),
         ),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  dose.medicineName,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (dose.dose.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    dose.dose,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.access_time_rounded,
-                      size: 16,
-                      color: colorScheme.onSurfaceVariant,
+                    Text(
+                      dose.medicineName,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Flexible(
-                      child: Text(
-                        displayTime,
+                    if (dose.dose.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        dose.dose,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
+                    ],
+                    const SizedBox(height: AppSpacing.xs),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.access_time_rounded,
+                          size: 16,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Flexible(
+                          child: Text(
+                            displayTime,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Flexible(
+                fit: FlexFit.loose,
+                child: StatusChip(
+                  key: Key('guardian_dose_chip_$index'),
+                  label: label,
+                  variant: variant,
+                  icon: icon,
+                ),
+              ),
+            ],
+          ),
+          if (recordedAtLabel != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              recordedAtLabel,
+              key: Key('guardian_dose_recorded_at_$index'),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          StatusChip(
-            key: Key('guardian_dose_chip_$index'),
-            label: label,
-            variant: variant,
-            icon: icon,
-          ),
+          ],
         ],
       ),
     );

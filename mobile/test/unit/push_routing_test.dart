@@ -29,6 +29,7 @@ class FakeLocalNotificationsPlugin extends Fake
 class FakeNotificationService extends NotificationService {
   final List<Map<String, String?>> alertNotifications = [];
   final List<Map<String, String?>> familyNotifications = [];
+  final List<Map<String, String?>> medicinePrealertNotifications = [];
 
   @override
   Future<void> showAlertNotification({
@@ -50,6 +51,19 @@ class FakeNotificationService extends NotificationService {
     String? payload,
   }) async {
     familyNotifications.add({
+      'title': title,
+      'body': body,
+      'payload': payload,
+    });
+  }
+
+  @override
+  Future<void> showMedicinePrealertNotification({
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    medicinePrealertNotifications.add({
       'title': title,
       'body': body,
       'payload': payload,
@@ -93,18 +107,41 @@ void main() {
       );
     });
 
-    test('dose_taken_late routes to /home for guardian', () {
-      final route = PushNotificationHandler.getRouteForPush(
-        data: {'type': 'dose_taken_late', 'patient_id': 'p1', 'dose_log_id': 'd1'},
-        userRole: 'guardian',
+    test('dose_taken_late and dose_confirmed route to patient dashboard for guardian', () {
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'dose_taken_late', 'patient_id': 'p1', 'dose_log_id': 'd1'},
+          userRole: 'guardian',
+        ),
+        equals('/guardian/patients/p1'),
       );
-      expect(route, equals('/home'));
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'dose_confirmed', 'patient_id': 'p1', 'dose_log_id': 'd1'},
+          userRole: 'guardian',
+        ),
+        equals('/guardian/patients/p1'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'dose_confirmed'},
+          userRole: 'guardian',
+        ),
+        equals('/home'),
+      );
     });
 
-    test('dose_taken_late is ignored (returns null) for non-guardian roles', () {
+    test('dose_taken_late and dose_confirmed are ignored (return null) for non-guardian roles', () {
       expect(
         PushNotificationHandler.getRouteForPush(
           data: {'type': 'dose_taken_late', 'patient_id': 'p1'},
+          userRole: 'patient',
+        ),
+        isNull,
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'dose_confirmed', 'patient_id': 'p1'},
           userRole: 'patient',
         ),
         isNull,
@@ -122,6 +159,30 @@ void main() {
         PushNotificationHandler.getRouteForPush(
           data: {'type': 'dose_taken_late', 'patient_id': 'p1'},
           userRole: null,
+        ),
+        isNull,
+      );
+    });
+
+    test('dose_prealert routes to Medicine tab with dose_log_id for patient only', () {
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'dose_prealert', 'dose_log_id': 'dose-123'},
+          userRole: 'patient',
+        ),
+        equals('/medicines?openTakenDoseId=dose-123'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'dose_prealert'},
+          userRole: 'patient',
+        ),
+        equals('/medicines'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'dose_prealert', 'dose_log_id': 'dose-123'},
+          userRole: 'guardian',
         ),
         isNull,
       );
@@ -253,27 +314,77 @@ void main() {
     });
 
     test(
-        'foreground dose_taken_late for guardian shows alert notification on alerts channel',
+        'foreground dose_taken_late and dose_confirmed for guardian show alert notification on alerts channel with patient dashboard payload',
         () async {
-      const message = RemoteMessage(
+      const lateMessage = RemoteMessage(
         data: {'type': 'dose_taken_late', 'patient_id': 'p1'},
         notification: RemoteNotification(
-          title: 'Rahela Begum took the dose',
+          title: 'Rahela Begum took the dose late',
           body: 'Open ShebaBondhu to see details',
         ),
       );
 
-      final handled = await handler.handleForegroundMessage(
-        message: message,
+      final handledLate = await handler.handleForegroundMessage(
+        message: lateMessage,
         userRole: 'guardian',
       );
 
-      expect(handled, isTrue);
+      expect(handledLate, isTrue);
       expect(fakeNotificationService.alertNotifications.length, equals(1));
       expect(fakeNotificationService.alertNotifications.first['title'],
-          equals('Rahela Begum took the dose'));
+          equals('Rahela Begum took the dose late'));
       expect(fakeNotificationService.alertNotifications.first['payload'],
-          equals('dose_taken_late'));
+          equals('/guardian/patients/p1'));
+
+      const confirmedMessage = RemoteMessage(
+        data: {'type': 'dose_confirmed', 'patient_id': 'p1'},
+        notification: RemoteNotification(
+          title: 'Rahela Begum had taken the dose (recorded late)',
+          body: 'Open ShebaBondhu to see details',
+        ),
+      );
+
+      final handledConfirmed = await handler.handleForegroundMessage(
+        message: confirmedMessage,
+        userRole: 'guardian',
+      );
+
+      expect(handledConfirmed, isTrue);
+      expect(fakeNotificationService.alertNotifications.length, equals(2));
+      expect(fakeNotificationService.alertNotifications.last['payload'],
+          equals('/guardian/patients/p1'));
+    });
+
+    test('foreground dose_prealert for patient shows local notification and is ignored for guardian', () async {
+      const prealertMsg = RemoteMessage(
+        data: {'type': 'dose_prealert', 'dose_log_id': 'dose-99'},
+        notification: RemoteNotification(
+          title: 'Medicine Reminder',
+          body: 'Did you take your medicine?',
+        ),
+      );
+
+      String? bannerRoute;
+      final handledPatient = await handler.handleForegroundMessage(
+        message: prealertMsg,
+        userRole: 'patient',
+        onShowBanner: (route, _, _) => bannerRoute = route,
+      );
+
+      expect(handledPatient, isTrue);
+      expect(fakeNotificationService.medicinePrealertNotifications.length, equals(1));
+      expect(
+        fakeNotificationService.medicinePrealertNotifications.first['payload'],
+        equals('/medicines?openTakenDoseId=dose-99'),
+      );
+      expect(bannerRoute, equals('/medicines?openTakenDoseId=dose-99'));
+
+      final handledGuardian = await handler.handleForegroundMessage(
+        message: prealertMsg,
+        userRole: 'guardian',
+      );
+      expect(handledGuardian, isFalse);
+      expect(fakeNotificationService.medicinePrealertNotifications.length, equals(1));
     });
 
     test('foreground dose_taken_late for non-guardian is ignored', () async {
@@ -420,21 +531,32 @@ void main() {
       expect(refreshed, isFalse);
     });
 
-    test('tapping dose_taken_late opens /home for guardian', () {
-      const message = RemoteMessage(
+    test('tapping dose_taken_late and dose_confirmed open patient dashboard for guardian', () {
+      const lateMessage = RemoteMessage(
         data: {'type': 'dose_taken_late', 'patient_id': 'p1'},
       );
 
       String? navigatedRoute;
 
       final handled = handler.handleNotificationTap(
-        message: message,
+        message: lateMessage,
         userRole: 'guardian',
         navigate: (route) => navigatedRoute = route,
       );
 
       expect(handled, isTrue);
-      expect(navigatedRoute, equals('/home'));
+      expect(navigatedRoute, equals('/guardian/patients/p1'));
+
+      const confirmedMessage = RemoteMessage(
+        data: {'type': 'dose_confirmed', 'patient_id': 'p2'},
+      );
+      final handledConfirmed = handler.handleNotificationTap(
+        message: confirmedMessage,
+        userRole: 'guardian',
+        navigate: (route) => navigatedRoute = route,
+      );
+      expect(handledConfirmed, isTrue);
+      expect(navigatedRoute, equals('/guardian/patients/p2'));
     });
 
     test('tapping dose_taken_late is ignored when user is doctor or null', () {

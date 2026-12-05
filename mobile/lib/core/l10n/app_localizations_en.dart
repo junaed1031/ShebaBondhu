@@ -1730,4 +1730,99 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get languageUpdateError =>
       'Could not update language. Please try again.';
+
+  @override
+  String get doseTakenSheetTitle => 'When did you take it?';
+
+  @override
+  String get doseTakenChoiceJustNow => 'Just now';
+
+  @override
+  String doseTakenChoiceScheduled(String time) {
+    return 'At the scheduled time ($time)';
+  }
+
+  @override
+  String get doseTakenChoiceAnother => 'Another time';
+
+  @override
+  String get doseTakenSelectTime => 'Select time';
+
+  @override
+  String doseTakenAllowedRangeHint(String start, String end) {
+    return 'Allowed: $start – $end';
+  }
+
+  @override
+  String doseTakenTimeBeforeAllowed(String time) {
+    return 'Time cannot be earlier than $time';
+  }
+
+  @override
+  String get doseTakenTimeInFuture => 'Time cannot be in the future';
+
+  @override
+  String doseAvailableFrom(String time) {
+    return 'Available from $time';
+  }
+
+  @override
+  String get doseErrorTooEarly => 'It is too early to mark this dose as taken.';
+
+  @override
+  String doseErrorTooEarlyWithTime(String time) {
+    return 'Too early to mark this dose. Available from $time.';
+  }
+
+  @override
+  String get doseErrorFutureTime => 'Taken time cannot be in the future.';
+
+  @override
+  String get doseMarkedTakenSnackbar => 'Marked as taken.';
+
+  @override
+  String get undoAction => 'Undo';
+
+  @override
+  String get doseMarkAsNotTaken => 'Mark as not taken';
+
+  @override
+  String get doseUndoConfirmTitle => 'Mark as not taken?';
+
+  @override
+  String doseUndoConfirmMessage(String name) {
+    return 'Are you sure you want to mark $name as not taken?';
+  }
+
+  @override
+  String get doseMarkedNotTaken => 'Marked as not taken.';
+
+  @override
+  String get doseErrorUndoLimit => 'Undo limit reached for this dose.';
+
+  @override
+  String get doseUndoFailed => 'Could not undo dose. Please try again.';
+
+  @override
+  String doseChipTakenAt(String time) {
+    return 'Taken $time';
+  }
+
+  @override
+  String doseChipTakenLateAt(String time) {
+    return 'Taken late $time';
+  }
+
+  @override
+  String doseChipTakenRecordedLater(String time) {
+    return 'Taken $time (recorded later)';
+  }
+
+  @override
+  String doseRecordedAt(String time) {
+    return 'Recorded at $time';
+  }
+
+  @override
+  String get doseMoreActionsTooltip => 'More actions';
 }

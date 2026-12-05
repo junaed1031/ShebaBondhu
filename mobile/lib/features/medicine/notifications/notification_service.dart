@@ -3,15 +3,22 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/routing/app_router.dart';
+import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 class NotificationService {
   final FlutterLocalNotificationsPlugin plugin;
   static bool pendingMedicineTabNavigation = false;
+  static String? pendingTakenDoseId;
   static bool pendingFamilyTabNavigation = false;
   static bool pendingHomeTabNavigation = false;
   static String? pendingPatientDashboardRoute;
+
+  static const String medicineChannelId = 'medicine_reminders';
+  static const String medicineChannelName = 'Medicine Reminders';
+  static const String medicineChannelDescription =
+      'Notifications for scheduled medicine doses';
 
   static const String familyChannelId = 'family';
   static const String familyChannelName = 'Family Notifications';
@@ -66,6 +73,14 @@ class NotificationService {
           AndroidFlutterLocalNotificationsPlugin>();
       await androidPlugin?.createNotificationChannel(
         const AndroidNotificationChannel(
+          medicineChannelId,
+          medicineChannelName,
+          description: medicineChannelDescription,
+          importance: Importance.max,
+        ),
+      );
+      await androidPlugin?.createNotificationChannel(
+        const AndroidNotificationChannel(
           familyChannelId,
           familyChannelName,
           description: familyChannelDescription,
@@ -85,16 +100,28 @@ class NotificationService {
     }
   }
 
+  static String? _extractOpenTakenDoseId(String payload) {
+    final uri = Uri.tryParse(payload);
+    final doseId = uri?.queryParameters['openTakenDoseId']?.trim();
+    if (doseId != null && doseId.isNotEmpty) {
+      return doseId;
+    }
+    return null;
+  }
+
   /// Handles notification tap action: dispatches based on payload.
   static void handleNotificationTap(NotificationResponse response) {
     debugPrint('Local notification tapped: payload=${response.payload}');
     final payload = response.payload;
     if (payload != null && payload.startsWith('/guardian/patients/')) {
       openPatientDashboard(payload);
+    } else if (payload != null && payload.startsWith('/medicines')) {
+      openMedicineTab(doseLogId: _extractOpenTakenDoseId(payload));
     } else if (payload == 'family') {
       openFamilyTab();
     } else if (payload == 'alerts' ||
         payload == 'missed_dose' ||
+        payload == 'dose_confirmed' ||
         payload == 'dose_taken_late' ||
         payload == 'emergency' ||
         payload == 'triage_yellow' ||
@@ -141,17 +168,34 @@ class NotificationService {
   }
 
   /// Opens the Medicine tab using the root navigator context.
-  static void openMedicineTab() {
+  static void openMedicineTab({String? doseLogId}) {
+    final trimmedDoseId = doseLogId?.trim();
+    final route = trimmedDoseId != null && trimmedDoseId.isNotEmpty
+        ? '/medicines?openTakenDoseId=${Uri.encodeComponent(trimmedDoseId)}'
+        : '/medicines';
     final context = rootNavigatorKey.currentContext;
     if (context != null) {
+      if (trimmedDoseId != null && trimmedDoseId.isNotEmpty) {
+        try {
+          ProviderScope.containerOf(context, listen: false)
+              .read(pendingTakenSheetDoseIdProvider.notifier)
+              .setPending(trimmedDoseId);
+        } catch (_) {}
+      }
       try {
-        GoRouter.of(context).go('/medicines');
+        GoRouter.of(context).go(route);
       } catch (e) {
-        debugPrint('Navigation to /medicines error: $e');
+        debugPrint('Navigation to $route error: $e');
         pendingMedicineTabNavigation = true;
+        if (trimmedDoseId != null && trimmedDoseId.isNotEmpty) {
+          pendingTakenDoseId = trimmedDoseId;
+        }
       }
     } else {
       pendingMedicineTabNavigation = true;
+      if (trimmedDoseId != null && trimmedDoseId.isNotEmpty) {
+        pendingTakenDoseId = trimmedDoseId;
+      }
     }
   }
 
@@ -238,6 +282,40 @@ class NotificationService {
     }
   }
 
+  /// Displays a local notification for patient dose pre-alert nudges.
+  Future<void> showMedicinePrealertNotification({
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    const androidDetails = AndroidNotificationDetails(
+      medicineChannelId,
+      medicineChannelName,
+      channelDescription: medicineChannelDescription,
+      importance: Importance.max,
+      priority: Priority.high,
+      icon: '@mipmap/ic_launcher',
+    );
+    const darwinDetails = DarwinNotificationDetails();
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: darwinDetails,
+    );
+
+    final id = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    try {
+      await plugin.show(
+        id: id,
+        title: title,
+        body: body,
+        notificationDetails: details,
+        payload: payload ?? '/medicines',
+      );
+    } catch (e) {
+      debugPrint('Error showing medicine pre-alert notification: $e');
+    }
+  }
+
   /// Checks if the app was launched by tapping a notification.
   Future<bool> checkAppLaunchNotification() async {
     try {
@@ -250,11 +328,17 @@ class NotificationService {
         if (payload != null && payload.startsWith('/guardian/patients/')) {
           pendingPatientDashboardRoute = payload;
           openPatientDashboard(payload);
+        } else if (payload != null && payload.startsWith('/medicines')) {
+          final doseId = _extractOpenTakenDoseId(payload);
+          pendingMedicineTabNavigation = true;
+          pendingTakenDoseId = doseId;
+          openMedicineTab(doseLogId: doseId);
         } else if (payload == 'family') {
           pendingFamilyTabNavigation = true;
           openFamilyTab();
         } else if (payload == 'alerts' ||
             payload == 'missed_dose' ||
+            payload == 'dose_confirmed' ||
             payload == 'dose_taken_late' ||
             payload == 'emergency' ||
             payload == 'triage_yellow' ||

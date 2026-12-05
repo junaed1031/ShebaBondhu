@@ -18,7 +18,10 @@ class PushNotificationHandler {
     required String? userRole,
   }) {
     final type = data['type'] as String?;
-    if (type == 'emergency' || type == 'triage_yellow') {
+    if (type == 'emergency' ||
+        type == 'triage_yellow' ||
+        type == 'dose_confirmed' ||
+        type == 'dose_taken_late') {
       if (userRole != 'guardian') {
         return null;
       }
@@ -29,7 +32,7 @@ class PushNotificationHandler {
       return '/home';
     }
 
-    if (type == 'missed_dose' || type == 'dose_taken_late') {
+    if (type == 'missed_dose') {
       if (userRole != 'guardian') {
         // If the signed-in user is not a guardian, ignore these types
         return null;
@@ -38,15 +41,25 @@ class PushNotificationHandler {
       return '/home';
     }
 
+    if (type == 'dose_prealert') {
+      if (userRole != 'patient') {
+        return null;
+      }
+      final doseLogId = (data['dose_log_id'] as String?)?.trim();
+      if (doseLogId != null && doseLogId.isNotEmpty) {
+        return '/medicines?openTakenDoseId=${Uri.encodeComponent(doseLogId)}';
+      }
+      return '/medicines';
+    }
+
     // Default: family connection push types open the Family screen
     return '/family';
   }
 
   /// Handles foreground push notifications.
-  /// If type is emergency, triage_yellow, missed_dose, or dose_taken_late,
-  /// verifies that the user is a guardian, then displays a local notification
-  /// on the high-importance 'alerts' channel.
-  /// If the user is not a guardian, the push is ignored.
+  /// Guardian alert types (`emergency`, `triage_yellow`, `missed_dose`, `dose_confirmed`,
+  /// `dose_taken_late`) show a local notification on the high-importance 'alerts' channel.
+  /// `dose_prealert` for patients shows a local notification on the medicine channel.
   Future<bool> handleForegroundMessage({
     required RemoteMessage message,
     required String? userRole,
@@ -60,7 +73,10 @@ class PushNotificationHandler {
     final body =
         message.notification?.body ?? message.data['body'] as String? ?? '';
 
-    if (type == 'emergency' || type == 'triage_yellow') {
+    if (type == 'emergency' ||
+        type == 'triage_yellow' ||
+        type == 'dose_confirmed' ||
+        type == 'dose_taken_late') {
       if (userRole != 'guardian') {
         debugPrint('Ignoring $type push because user is not a guardian');
         return false;
@@ -83,7 +99,7 @@ class PushNotificationHandler {
       return true;
     }
 
-    if (type == 'missed_dose' || type == 'dose_taken_late') {
+    if (type == 'missed_dose') {
       if (userRole != 'guardian') {
         debugPrint('Ignoring $type push because user is not a guardian');
         return false;
@@ -96,6 +112,29 @@ class PushNotificationHandler {
       );
 
       onShowBanner?.call('/home', title, body);
+      onRefresh?.call();
+      return true;
+    }
+
+    if (type == 'dose_prealert') {
+      if (userRole != 'patient') {
+        debugPrint('Ignoring $type push because user is not a patient');
+        return false;
+      }
+
+      final route = getRouteForPush(
+            data: message.data,
+            userRole: userRole,
+          ) ??
+          '/medicines';
+
+      await _notificationService.showMedicinePrealertNotification(
+        title: title,
+        body: body,
+        payload: route,
+      );
+
+      onShowBanner?.call(route, title, body);
       onRefresh?.call();
       return true;
     }

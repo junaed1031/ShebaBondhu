@@ -8,6 +8,7 @@ import 'package:sheba_bondhu/core/network/api_client.dart';
 import 'package:sheba_bondhu/features/home/widgets/medicine_card.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_repository.dart';
+import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 
 class FakeTodayDosesRepository extends MedicineRepository {
   TodayDosesResponseModel responseToReturn;
@@ -62,10 +63,14 @@ void main() {
   Widget buildTestableWidget({
     required FakeTodayDosesRepository repo,
     Locale locale = const Locale('en'),
+    DateTime? now,
   }) {
     return ProviderScope(
       overrides: [
         medicineRepositoryProvider.overrideWithValue(repo),
+        doseClockProvider.overrideWithValue(
+          () => now ?? DateTime(2026, 10, 22, 21, 0),
+        ),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -268,8 +273,10 @@ void main() {
           find.byKey(const Key('dose_taken_button_dose_pending_100'));
       expect(takenBtn, findsOneWidget);
 
-      // Tap Taken
+      // Tap Taken -> opens bottom sheet -> tap Confirm
       await tester.tap(takenBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('taken_sheet_confirm_button')));
       // Pump once to observe immediate optimistic update
       await tester.pump();
 
@@ -283,7 +290,8 @@ void main() {
 
       expect(repo.recordDoseCalled, isTrue);
       expect(repo.recordedDoseLogId, 'dose_pending_100');
-      expect(find.text('Dose marked as taken'), findsOneWidget);
+      expect(find.text('Marked as taken.'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
     });
 
     testWidgets(
@@ -325,8 +333,10 @@ void main() {
           find.byKey(const Key('dose_taken_button_dose_pending_rollback'));
       expect(takenBtn, findsOneWidget);
 
-      // Tap Taken
+      // Tap Taken -> confirm in bottom sheet
       await tester.tap(takenBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('taken_sheet_confirm_button')));
       // Pump to trigger async action
       await tester.pumpAndSettle();
 
@@ -383,8 +393,10 @@ void main() {
           find.byKey(const Key('dose_taken_button_dose_double_tap'));
       expect(takenBtn, findsOneWidget);
 
-      // Tap once
+      // Tap once -> confirm in bottom sheet
       await tester.tap(takenBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('taken_sheet_confirm_button')));
       await tester.pump();
 
       // The button is now disabled / hidden / in-flight
@@ -398,7 +410,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      expect(find.text('Dose marked as taken'), findsOneWidget);
+      expect(find.text('Marked as taken.'), findsOneWidget);
     });
 
     testWidgets(

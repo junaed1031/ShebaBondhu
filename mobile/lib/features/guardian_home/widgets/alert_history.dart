@@ -237,6 +237,7 @@ class _AlertTimelineItem extends StatelessWidget {
     final timeStr = _formatRelativeAlertTime(alert.createdAt, l10n, locale);
 
     final isMissed = alert.type == 'missed_dose';
+    final isConfirmed = alert.type == 'dose_confirmed';
     final isLate = alert.type == 'dose_taken_late';
     final isEmergency = alert.type == 'emergency';
     final isYellowTriage = alert.type == 'triage_yellow';
@@ -253,6 +254,10 @@ class _AlertTimelineItem extends StatelessWidget {
       icon = Icons.medication_liquid_rounded;
       iconColor = appColors.danger;
       badgeBgColor = appColors.dangerContainer;
+    } else if (isConfirmed) {
+      icon = Icons.check_circle_rounded;
+      iconColor = appColors.success;
+      badgeBgColor = appColors.successContainer;
     } else if (isYellowTriage) {
       icon = Icons.medical_information_outlined;
       iconColor = appColors.warning;
