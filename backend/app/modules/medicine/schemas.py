@@ -161,8 +161,13 @@ class DoseLogResponse(BaseModel):
     medicine_name: str
     scheduled_time: str
     status: str
+    available_from: str
+    can_undo: bool = False
     taken_at: str | None = None
+    recorded_at: str | None = None
+    is_late: bool = False
     taken_late: bool = False
+    recorded_after_alert: bool = False
     scheduled_date: str | None = None
     scheduled_at: str | None = None
 
@@ -175,6 +180,7 @@ class DoseSummaryResponse(BaseModel):
     missed: int
     pending: int
     due: int
+    late_count: int = 0
     adherence_pct: int | None = None
     adherence_status: str
 
@@ -200,7 +206,11 @@ class RecordDoseResponse(BaseModel):
     id: str
     status: str
     taken_at: str | None = None
+    recorded_at: str | None = None
+    is_late: bool = False
     taken_late: bool = False
+    recorded_after_alert: bool = False
+    can_undo: bool = False
 
     model_config = ConfigDict(extra="ignore")
 

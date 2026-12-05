@@ -65,6 +65,7 @@ class ReadingRepository:
                     "missed_doses": 0,
                     "pending_doses": 0,
                     "due_doses": 0,
+                    "late_count": 0,
                     "adherence_pct": None,
                     "adherence_status": "green",
                     "latest_sugar": None,

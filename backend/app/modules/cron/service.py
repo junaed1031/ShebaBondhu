@@ -1,5 +1,5 @@
 from collections import defaultdict
-from datetime import timedelta
+from datetime import datetime, timedelta
 import logging
 from typing import Any
 
@@ -7,7 +7,12 @@ from fastapi import Depends
 
 from app.agents.guardian_alert import GuardianAlertAgent, get_guardian_alert_agent
 from app.core.config import Settings, get_settings
-from app.core.datetime_utils import now_dhaka, to_iso_dhaka
+from app.core.datetime_utils import (
+    DHAKA_TZ,
+    now_dhaka,
+    parse_datetime_dhaka,
+    to_iso_dhaka,
+)
 from app.core.firebase import get_firestore_client
 from app.modules.medicine.repository import MedicineRepository, get_medicine_repository
 
@@ -57,7 +62,17 @@ class CronService:
         Returns:
           doses_marked_missed, patients_alerted, alerts_failed, skipped_no_guardians.
         """
-        now_dt = now or now_dhaka()
+        if isinstance(now, datetime):
+            now_dt = (
+                now.replace(tzinfo=DHAKA_TZ)
+                if now.tzinfo is None
+                else now.astimezone(DHAKA_TZ)
+            )
+        elif isinstance(now, str):
+            now_dt = parse_datetime_dhaka(now) or now_dhaka()
+        else:
+            now_dt = now_dhaka()
+        now_iso = to_iso_dhaka(now_dt)
         grace_minutes = self.settings.MISSED_GRACE_MINUTES
         cutoff_dt = now_dt - timedelta(minutes=grace_minutes)
         cutoff_iso = to_iso_dhaka(cutoff_dt)
@@ -87,7 +102,9 @@ class CronService:
 
             if was_marked and marked_dose:
                 doses_marked_missed += 1
-                patients_newly_missed[patient_id].append(marked_dose)
+                # Never send a second missed alert for a dose that already has missed_alert_sent_at
+                if not marked_dose.get("missed_alert_sent_at"):
+                    patients_newly_missed[patient_id].append(marked_dose)
 
         # 3. Alert active guardians grouped by patient
         patients_alerted = 0
@@ -104,6 +121,20 @@ class CronService:
                 status = alert_res.get("status")
                 if status == "alerted":
                     patients_alerted += 1
+                    for d in missed_doses:
+                        d_id = d.get("id")
+                        if d_id:
+                            try:
+                                await self.medicine_repo.set_missed_alert_sent_at(
+                                    patient_id, str(d_id), now_iso
+                                )
+                            except Exception as exc:
+                                logger.warning(
+                                    "Failed to stamp missed_alert_sent_at for %s/%s: %s",
+                                    patient_id,
+                                    d_id,
+                                    type(exc).__name__,
+                                )
                 elif status == "failed":
                     alerts_failed += 1
                 elif status == "skipped_no_guardians":

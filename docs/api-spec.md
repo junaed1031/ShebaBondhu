@@ -248,8 +248,13 @@ Version 1.0 | 22 October 2026
       "medicine_name": "Metformin",
       "scheduled_time": "08:00",
       "status": "taken",
+      "available_from": "2026-10-22T07:00:00+06:00",
+      "can_undo": false,
       "taken_at": "2026-10-22T08:25:00+06:00",
-      "taken_late": false
+      "recorded_at": "2026-10-22T08:25:05+06:00",
+      "is_late": false,
+      "taken_late": false,
+      "recorded_after_alert": false
     },
     {
       "id": "20261022_2000_med-001",
@@ -257,8 +262,13 @@ Version 1.0 | 22 October 2026
       "medicine_name": "Metformin",
       "scheduled_time": "20:00",
       "status": "pending",
+      "available_from": "2026-10-22T19:00:00+06:00",
+      "can_undo": false,
       "taken_at": null,
-      "taken_late": false
+      "recorded_at": null,
+      "is_late": false,
+      "taken_late": false,
+      "recorded_after_alert": false
     }
   ],
   "summary": {
@@ -267,14 +277,14 @@ Version 1.0 | 22 October 2026
     "missed": 0,
     "pending": 2,
     "due": 3,
+    "late_count": 0,
     "adherence_pct": 67,
     "adherence_status": "yellow"
   }
 }
 ```
 
-> **Adherence calculation:** `adherence_pct` and `adherence_status` are computed only over doses already due (taken + missed + overdue pending). `due = taken + missed + (pending doses whose scheduled_time + MISSED_GRACE_MINUTES < now)`. If nothing is due yet (e.g., early morning before first dose), `adherence_pct = 100` and `adherence_status = "green"`.
-```
+> **Adherence & dose fields:** `adherence_pct` and `adherence_status` are computed only over doses already due (taken + missed + overdue pending). `due = taken + missed + (pending doses whose scheduled_time + MISSED_GRACE_MINUTES < now)`. If nothing is due yet (e.g., early morning before first dose), `adherence_pct = 100` (or `null` before first due dose) and `adherence_status = "green"`. A `taken` dose counts as taken whether late or not (`is_late` and `late_count` are informational only; `taken_late` is kept in sync with `is_late`). `available_from` is `max(start of Asia/Dhaka day, scheduled_at - DOSE_EARLY_WINDOW_MINUTES)`. `can_undo` is `false` (filled in Part 2).
 
 ---
 
@@ -297,6 +307,11 @@ Version 1.0 | 22 October 2026
 }
 ```
 
+- `taken_at` (ISO 8601 timestamp, optional): defaults to `now` in `Asia/Dhaka`.
+- Must be on the same `Asia/Dhaka` calendar day as the scheduled dose (`422 VALIDATION_ERROR` otherwise).
+- Must not be earlier than `max(start of dose's Asia/Dhaka day, scheduled_at - DOSE_EARLY_WINDOW_MINUTES)` (`422 TOO_EARLY` with `details.available_from`).
+- Must not be later than `now + 2 minutes` (`422 FUTURE_TIME`).
+
 **Response (200):**
 
 ```json
@@ -304,21 +319,33 @@ Version 1.0 | 22 October 2026
   "id": "20261022_0800_med-001",
   "status": "taken",
   "taken_at": "2026-10-22T08:25:00+06:00",
-  "taken_late": true
+  "recorded_at": "2026-10-22T08:25:05+06:00",
+  "is_late": false,
+  "taken_late": false,
+  "recorded_after_alert": false,
+  "can_undo": false
 }
 ```
 
-**Allowed transitions:** `pending → taken`, `missed → taken`.
+**Allowed transitions:** `pending → taken`, `missed → taken`. A second request on an already `taken` dose returns `200 OK` unchanged (idempotent, no double counting or duplicate pushes).
 
-**`taken_late` (boolean):** Set to `true` if the dose was already missed (i.e., the previous status was `missed`) or if `taken_at` is more than `MISSED_GRACE_MINUTES` after the scheduled time.
+**`is_late` (boolean):** `true` when `taken_at > scheduled_at + MISSED_GRACE_MINUTES`. Lateness is computed from time only, never from whether the cron already marked the dose `missed` (`taken_late` is kept in sync with `is_late`).
+
+**`recorded_after_alert` (boolean):** `true` if a `missed_dose` alert had already been sent (`missed_alert_sent_at` is set) when the dose was recorded.
 
 **Side effects:**
-- Updates `daily_summaries/{today}`.
-- If the dose was previously `missed`: adjusts the daily summary (`missed_doses -= 1`, `taken_doses += 1`) and sends a "dose taken" push notification to all connected guardians.
+- Updates `dose_logs/{dose_log_id}` (including `status_history` capped at 10 entries of `{ status, at, by }`) and `daily_summaries/{today}` in one Firestore transaction (`taken_doses += 1`, `pending_doses -= 1` or `missed_doses -= 1` depending on previous status, `late_count += 1` when `is_late` is `true`).
+- After the transaction (errors never fail the request; push text is generic without medicine names and localized in `bn`/`en` by guardian language):
+  - `recorded_after_alert` and not `is_late`: push type `"dose_confirmed"` (`"<name> had taken the dose (recorded late)"`), creates a `"dose_confirmed"` alert and updates the related `"missed_dose"` alert.
+  - `recorded_after_alert` and `is_late`: push type `"dose_taken_late"` (`"<name> took the dose late"`), creates a `"dose_taken_late"` alert and updates the related `"missed_dose"` alert.
+  - not `recorded_after_alert` and `is_late`: push type `"dose_taken_late"` (`"<name> took the dose late"`), creates a `"dose_taken_late"` alert.
+  - not `recorded_after_alert` and not `is_late`: no push and no alert.
 
 **Errors:**
 - `404 NOT_FOUND` — Dose log not found.
-- `409 CONFLICT` — Dose is already in `taken` status.
+- `422 TOO_EARLY` — `taken_at` is before `available_from` (`details.available_from` included).
+- `422 FUTURE_TIME` — `taken_at` is more than 2 minutes in the future.
+- `422 VALIDATION_ERROR` — Invalid `taken_at`, dose not scheduled for today, or `taken_at` not on the same `Asia/Dhaka` day as the dose.
 
 ---
 
@@ -956,6 +983,20 @@ Sets `status = "revoked"`. Guardian loses access immediately.
     "total_doses": 4,
     "taken_doses": 3,
     "missed_doses": 1,
+    "pending_doses": 0,
+    "doses": [
+      {
+        "medicine_name": "Metformin",
+        "dose": "500mg",
+        "scheduled_time": "08:00",
+        "status": "taken",
+        "taken_at": "2026-10-22T08:25:00+06:00",
+        "recorded_at": "2026-10-22T08:25:05+06:00",
+        "is_late": false,
+        "taken_late": false,
+        "recorded_after_alert": false
+      }
+    ],
     "latest_sugar": { "value": 180, "unit": "mg/dL", "context": "fasting", "measured_at": "..." },
     "latest_bp": { "systolic": 140, "diastolic": 90, "measured_at": "..." },
     "has_emergency": false
@@ -964,6 +1005,8 @@ Sets `status = "revoked"`. Guardian loses access immediately.
   "whatsapp_call_url": "https://wa.me/8801712345678"
 }
 ```
+
+**Dose allowlist:** Each item in `today.doses` returns ONLY `medicine_name`, `dose`, `scheduled_time`, `status`, `taken_at`, `recorded_at`, `is_late`, `taken_late`, `recorded_after_alert`.
 
 **Privacy:** No chat content. No full medical history. Only status data.
 
@@ -994,7 +1037,7 @@ Sets `status = "revoked"`. Guardian loses access immediately.
 **Authorization:** Checks that an active `guardian_link` exists between the caller and `patient_id` (`403 FORBIDDEN` otherwise).
 
 **Response (200):** Explicit allowlist per alert type (newest first):
-- Non-emergency alert items (`missed_dose`, `dose_taken_late`, `triage_yellow`, etc.) return ONLY: `id`, `type`, `created_at`, `text`, `patient_name`, `missed_doses`.
+- Non-emergency alert items (`missed_dose`, `dose_confirmed`, `dose_taken_late`, `triage_yellow`, etc.) return ONLY: `id`, `type`, `created_at`, `text`, `patient_name`, `missed_doses`.
 - `type == "emergency"` items additionally include `location` (`{ "lat": number, "lng": number }` or `null`) and `latest_reading` (`{ "value": number | string, "unit": string, "measured_at": string }` or `null`).
 
 ```json
@@ -1255,8 +1298,8 @@ Returns curated hospitals sorted by distance. Opens Google Maps for directions.
 
 **Logic:**
 1. Collection-group query on `dose_logs`: `where status == "pending" AND scheduled_at < now - MISSED_GRACE_MINUTES`.
-2. For each result: mark dose_log as `"missed"`, update the parent user's `daily_summaries/{today}`.
-3. Group missed doses by patient, send one guardian alert per patient.
+2. For each result: mark dose_log as `"missed"` (appending `{ status: "missed", at, by: "cron" }` to `status_history`), update the parent user's `daily_summaries/{today}`.
+3. Group newly missed doses that do not already have `missed_alert_sent_at` by patient, send one generic guardian alert per patient, and stamp `missed_alert_sent_at` on those doses when alerted. Never send a second missed alert for a dose that already has `missed_alert_sent_at`.
 
 > **Required index:** Collection-group composite index on `dose_logs` with fields `status` ASC + `scheduled_at` ASC. This must be deployed to Firestore before the cron can run.
 

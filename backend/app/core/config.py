@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     CRON_SECRET: str = ""
     MISSED_GRACE_MINUTES: int = 30
+    DOSE_EARLY_WINDOW_MINUTES: int = 60
     EMERGENCY_ALERT_COOLDOWN_MINUTES: int = 10
     LLM_PROVIDER: str = ""
     LLM_API_KEY: str = ""

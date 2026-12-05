@@ -94,7 +94,10 @@ class GuardianDoseItem(BaseModel):
     scheduled_time: str
     status: Literal["pending", "taken", "missed", "skipped"]
     taken_at: str | None = None
+    recorded_at: str | None = None
+    is_late: bool = False
     taken_late: bool = False
+    recorded_after_alert: bool = False
 
     model_config = ConfigDict(extra="forbid")
 
