@@ -133,6 +133,7 @@ class ConfirmActionResponse(BaseModel):
     severity: Literal["green", "yellow", "red"] = "green"
     show_emergency_actions: bool = False
     guardian_notified: bool = False
+    has_guardians: bool = False
 
     model_config = ConfigDict(extra="ignore")
 

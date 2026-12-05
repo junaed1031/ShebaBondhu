@@ -488,6 +488,9 @@ class ChatRepository:
                 "guardian_notified": bool(
                     confirmed_meta.get("guardian_notified", False)
                 ),
+                "has_guardians": bool(
+                    confirmed_meta.get("has_guardians", False)
+                ),
             }
 
             # 2. WRITES
@@ -887,6 +890,9 @@ class ChatRepository:
                 ),
                 "guardian_notified": bool(
                     confirmed_meta.get("guardian_notified", False)
+                ),
+                "has_guardians": bool(
+                    confirmed_meta.get("has_guardians", False)
                 ),
             }
 

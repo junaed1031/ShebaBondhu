@@ -20,12 +20,14 @@ from app.agents.guardian_alert import set_guardian_alert_agent
 from app.agents.llm.factory import set_llm_provider
 from app.agents.orchestrator import set_orchestrator
 from app.agents.registry import set_tool_registry
+from app.agents.tools.medicine_tools import set_interaction_entries_provider
 from app.agents.triage import set_triage_agent
 from app.modules.chat.repository import set_chat_repository
 from app.modules.chat.service import set_chat_service
 from app.modules.guardian.repository import set_guardian_repository
 from app.modules.guardian.service import set_guardian_service
 from app.modules.medicine.repository import set_medicine_repository
+from app.modules.medicine.service import set_medicine_service
 from app.modules.notification.repository import set_fcm_token_repository
 from app.modules.notification.service import set_notification_service
 from app.modules.readings.repository import set_reading_repository
@@ -330,6 +332,7 @@ def fake_db(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeFirestore, None, N
     set_user_repository(None)
     set_fcm_token_repository(None)
     set_medicine_repository(None)
+    set_medicine_service(None)
     set_guardian_repository(None)
     set_guardian_service(None)
     set_notification_service(None)
@@ -340,6 +343,7 @@ def fake_db(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeFirestore, None, N
     set_llm_provider(None)
     set_orchestrator(None)
     set_tool_registry(None)
+    set_interaction_entries_provider(None)
     set_triage_agent(None)
     set_chat_repository(None)
     set_chat_service(None)

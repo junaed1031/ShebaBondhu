@@ -3,6 +3,8 @@ from typing import Any, Awaitable, Callable, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.agents.medicine_reads import localize_digits
+
 FORBIDDEN_LLM_ARG_FIELDS = frozenset({"user_id", "uid"})
 
 
@@ -38,6 +40,16 @@ class ToolResult:
     metadata: dict[str, Any] = field(default_factory=dict)
 
 
+@dataclass
+class PrepareWriteResult:
+    """Result of preparing/resolving a write tool call before staging a confirmation card."""
+
+    args: BaseModel | None = None
+    card: ConfirmationCard | None = None
+    clarifying_question: str | None = None
+    reason_code: str = "clarification_needed"
+
+
 @dataclass(frozen=True)
 class ToolDefinition:
     """Definition of a registered agent tool."""
@@ -49,6 +61,17 @@ class ToolDefinition:
     allowed_roles: tuple[str, ...]
     executor: Callable[..., Awaitable[ToolResult]]
     summariser: Callable[[BaseModel, str], ConfirmationCard] | None = None
+    preparer: Callable[..., Awaitable[PrepareWriteResult]] | None = None
+
+
+def get_internal_arg_fields(model: type[BaseModel]) -> frozenset[str]:
+    """Return arg field names marked json_schema_extra={'internal': True} (hidden from LLM)."""
+    internal: set[str] = set()
+    for fname, finfo in model.model_fields.items():
+        extra = finfo.json_schema_extra
+        if isinstance(extra, dict) and extra.get("internal") is True:
+            internal.add(fname)
+    return frozenset(internal)
 
 
 def _resolve_schema_refs(
@@ -86,14 +109,48 @@ def pydantic_model_to_json_schema(model: type[BaseModel]) -> dict[str, Any]:
     raw = model.model_json_schema()
     defs = raw.get("$defs") or {}
     cleaned = _resolve_schema_refs(raw, defs)
+    hidden_fields = FORBIDDEN_LLM_ARG_FIELDS | get_internal_arg_fields(model)
     props = cleaned.get("properties")
     if isinstance(props, dict):
-        for forbidden in FORBIDDEN_LLM_ARG_FIELDS:
-            props.pop(forbidden, None)
+        for hidden in hidden_fields:
+            props.pop(hidden, None)
     req = cleaned.get("required")
     if isinstance(req, list):
-        cleaned["required"] = [r for r in req if r not in FORBIDDEN_LLM_ARG_FIELDS]
+        cleaned["required"] = [r for r in req if r not in hidden_fields]
     return cleaned
+
+
+def combine_confirmation_cards(
+    cards: list[ConfirmationCard],
+    language: str = "en",
+) -> ConfirmationCard:
+    """Combine 1..5 per-item ConfirmationCards into one card."""
+    if not cards:
+        raise ValueError("Cannot build confirmation card with empty items")
+    if len(cards) == 1:
+        return cards[0]
+
+    combined_fields: list[CardField] = []
+    combined_warnings: list[str] = []
+    seen_warnings: set[str] = set()
+
+    for idx, item_card in enumerate(cards, start=1):
+        idx_label = localize_digits(str(idx), language)
+        for fld in item_card.fields:
+            combined_fields.append(
+                CardField(label=f"#{idx_label} {fld.label}", value=fld.value)
+            )
+        for warning in item_card.warnings:
+            if warning and warning not in seen_warnings:
+                seen_warnings.add(warning)
+                combined_warnings.append(warning)
+
+    count_label = localize_digits(str(len(cards)), language)
+    return ConfirmationCard(
+        title=f"{cards[0].title} ({count_label})",
+        fields=combined_fields,
+        warnings=combined_warnings,
+    )
 
 
 def build_confirmation_card(
@@ -107,29 +164,8 @@ def build_confirmation_card(
     if not validated_items:
         raise ValueError("Cannot build confirmation card with empty items")
 
-    if len(validated_items) == 1:
-        return tool_def.summariser(validated_items[0], language)
-
     cards = [tool_def.summariser(item, language) for item in validated_items]
-    combined_fields: list[CardField] = []
-    combined_warnings: list[str] = []
-    seen_warnings: set[str] = set()
-
-    for idx, item_card in enumerate(cards, start=1):
-        for fld in item_card.fields:
-            combined_fields.append(
-                CardField(label=f"#{idx} {fld.label}", value=fld.value)
-            )
-        for warning in item_card.warnings:
-            if warning and warning not in seen_warnings:
-                seen_warnings.add(warning)
-                combined_warnings.append(warning)
-
-    return ConfirmationCard(
-        title=f"{cards[0].title} ({len(validated_items)})",
-        fields=combined_fields,
-        warnings=combined_warnings,
-    )
+    return combine_confirmation_cards(cards, language)
 
 
 class ToolRegistry:
@@ -162,6 +198,7 @@ class ToolRegistry:
         kind: Literal["read", "write"],
         allowed_roles: tuple[str, ...],
         summariser: Callable[[BaseModel, str], ConfirmationCard] | None = None,
+        preparer: Callable[..., Awaitable[PrepareWriteResult]] | None = None,
     ) -> Callable[
         [Callable[..., Awaitable[ToolResult]]], Callable[..., Awaitable[ToolResult]]
     ]:
@@ -179,6 +216,7 @@ class ToolRegistry:
                     allowed_roles=allowed_roles,
                     executor=fn,
                     summariser=summariser,
+                    preparer=preparer,
                 )
             )
             return fn
@@ -269,9 +307,13 @@ def _register_reply_tool(registry: ToolRegistry) -> None:
 
 
 def create_default_registry() -> ToolRegistry:
-    """Create a ToolRegistry containing ONLY the reply tool (Part 1 of Slice 4.4)."""
+    """Create the default ToolRegistry with reply and domain tools (Medicine & Readings)."""
     registry = ToolRegistry()
     _register_reply_tool(registry)
+
+    from app.agents.tools import register_all_tools
+
+    register_all_tools(registry)
     return registry
 
 
@@ -300,6 +342,7 @@ def register_tool(
     kind: Literal["read", "write"],
     allowed_roles: tuple[str, ...],
     summariser: Callable[[BaseModel, str], ConfirmationCard] | None = None,
+    preparer: Callable[..., Awaitable[PrepareWriteResult]] | None = None,
 ) -> Callable[
     [Callable[..., Awaitable[ToolResult]]], Callable[..., Awaitable[ToolResult]]
 ]:
@@ -311,4 +354,5 @@ def register_tool(
         kind=kind,
         allowed_roles=allowed_roles,
         summariser=summariser,
+        preparer=preparer,
     )

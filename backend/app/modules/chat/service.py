@@ -708,6 +708,9 @@ class ChatService:
                 "guardian_notified": bool(
                     action_doc.get("guardian_notified", False)
                 ),
+                "has_guardians": bool(
+                    action_doc.get("has_guardians", False)
+                ),
             }
 
         # Execute tool(s) server-side using authenticated user.uid.
@@ -775,29 +778,36 @@ class ChatService:
             any(r.show_emergency_actions for r in results) or final_severity == "red"
         )
         guardian_notified = any(r.guardian_notified for r in results)
+        has_guardians = any(r.has_guardians for r in results)
 
         result_doc = {
             "message": combined_message,
             "items": combined_items,
         }
         assistant_msg_id = f"msg-{uuid.uuid4().hex[:12]}"
+        msg_metadata: dict[str, Any] = {
+            "action_id": action_id,
+            "action_status": "confirmed",
+            "tool": tool_name,
+        }
+        if final_severity == "red":
+            msg_metadata["show_emergency_actions"] = True
+            msg_metadata["guardian_notified"] = guardian_notified
+            msg_metadata["has_guardians"] = has_guardians
         assistant_msg_doc = {
             "id": assistant_msg_id,
             "role": "assistant",
             "content": combined_message,
             "language": language,
             "severity": final_severity,
-            "metadata": {
-                "action_id": action_id,
-                "action_status": "confirmed",
-                "tool": tool_name,
-            },
+            "metadata": msg_metadata,
             "created_at": now_iso,
         }
         confirmed_meta = {
             "severity": final_severity,
             "show_emergency_actions": show_emergency_actions,
             "guardian_notified": guardian_notified,
+            "has_guardians": has_guardians,
         }
 
         await self.chat_repo.complete_pending_action_confirm(
@@ -836,6 +846,7 @@ class ChatService:
             "severity": final_severity,
             "show_emergency_actions": show_emergency_actions,
             "guardian_notified": guardian_notified,
+            "has_guardians": has_guardians,
         }
 
     async def cancel_action(

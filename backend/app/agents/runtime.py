@@ -19,11 +19,14 @@ from app.agents.prompts.orchestrator_prompt import (
 from app.agents.prompts.triage_prompt import get_triage_system_prompt
 from app.agents.registry import (
     FORBIDDEN_LLM_ARG_FIELDS,
+    ConfirmationCard,
     ReplyArgs,
     ToolDefinition,
     ToolRegistry,
     ToolResult,
     build_confirmation_card,
+    combine_confirmation_cards,
+    get_internal_arg_fields,
     get_tool_registry,
 )
 from app.agents.safety_rules import RuleEvaluation, max_severity
@@ -114,13 +117,15 @@ def _sanitize_tool_name_for_log(raw: Any) -> str:
     return (cleaned or "unknown")[:48]
 
 
-def strip_forbidden_args(raw_args: Any) -> dict[str, Any]:
-    """Never allow user_id / uid arguments supplied by the LLM."""
+def strip_forbidden_args(
+    raw_args: Any,
+    extra_forbidden: frozenset[str] | tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Never allow user_id / uid or internal resolved fields supplied by the LLM."""
     if not isinstance(raw_args, dict):
         return {}
-    return {
-        k: v for k, v in raw_args.items() if k not in FORBIDDEN_LLM_ARG_FIELDS
-    }
+    blocked = FORBIDDEN_LLM_ARG_FIELDS | frozenset(extra_forbidden)
+    return {k: v for k, v in raw_args.items() if k not in blocked}
 
 
 def merge_usage(u1: TokenUsage | None, u2: TokenUsage | None) -> TokenUsage | None:
@@ -502,8 +507,13 @@ class AgentRuntime:
             has_overflow = len(same_tool_calls) > MAX_WRITE_ITEMS_PER_ACTION
             kept_calls = same_tool_calls[:MAX_WRITE_ITEMS_PER_ACTION]
 
+            internal_fields = get_internal_arg_fields(primary_tool.args_model)
             validated_items = []
-            for _, cleaned_args in kept_calls:
+            prepared_cards: list[ConfirmationCard] = []
+            for _, raw_cleaned_args in kept_calls:
+                cleaned_args = strip_forbidden_args(
+                    raw_cleaned_args, extra_forbidden=internal_fields
+                )
                 try:
                     validated = primary_tool.args_model.model_validate(cleaned_args)
                 except PydanticValidationError:
@@ -528,7 +538,43 @@ class AgentRuntime:
                         rule_eval=rule_eval,
                         usage=llm_response.usage,
                     )
-                validated_items.append(validated)
+
+                if primary_tool.preparer is not None:
+                    prep = await primary_tool.preparer(
+                        user_id=eff_user_id,
+                        args=validated,
+                        language=input.language,
+                        now=eff_now,
+                    )
+                    if prep.clarifying_question:
+                        llm_duration_ms = (time.perf_counter() - llm_start) * 1000
+                        total_duration_ms = (time.perf_counter() - t_start) * 1000
+                        logger.info(
+                            "Write tool preparation requested clarification: "
+                            "tool_name=%s reason_code=%s llm_duration_ms=%.2f total_duration_ms=%.2f",
+                            primary_tool.name,
+                            prep.reason_code,
+                            llm_duration_ms,
+                            total_duration_ms,
+                        )
+                        return self._build_output(
+                            response_text=prep.clarifying_question,
+                            severity=rule_eval.severity,
+                            reason_code=prep.reason_code,
+                            notify_guardian=rule_eval.notify_guardian,
+                            rule_eval=rule_eval,
+                            usage=llm_response.usage,
+                        )
+                    final_arg = prep.args if prep.args is not None else validated
+                    validated_items.append(final_arg)
+                    if prep.card is not None:
+                        prepared_cards.append(prep.card)
+                    elif primary_tool.summariser is not None:
+                        prepared_cards.append(
+                            primary_tool.summariser(final_arg, input.language)
+                        )
+                else:
+                    validated_items.append(validated)
 
             # Optional accompanying reply call provides text shown above the confirmation card.
             reply_text = _default_confirm_prompt(input.language)
@@ -581,8 +627,12 @@ class AgentRuntime:
             if notes:
                 reply_text = f"{reply_text}\n\n" + " ".join(notes)
 
-            card = build_confirmation_card(
-                primary_tool, validated_items, input.language
+            card = (
+                combine_confirmation_cards(prepared_cards, input.language)
+                if prepared_cards
+                else build_confirmation_card(
+                    primary_tool, validated_items, input.language
+                )
             )
             proposal = PendingActionProposal(
                 tool=primary_tool.name,

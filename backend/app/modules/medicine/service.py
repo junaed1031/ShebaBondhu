@@ -95,12 +95,12 @@ class MedicineService:
         return med
 
     async def create_medicine(
-        self, user_id: str, data: MedicineCreate
+        self, user_id: str, data: MedicineCreate, now: Any | None = None
     ) -> dict[str, Any]:
         med_id = f"med-{uuid.uuid4().hex[:8]}"
-        now = now_dhaka()
-        now_iso = to_iso_dhaka(now)
-        today_str = now.strftime("%Y-%m-%d")
+        now_dt = _normalize_now(now) if now is not None else now_dhaka()
+        now_iso = to_iso_dhaka(now_dt)
+        today_str = now_dt.strftime("%Y-%m-%d")
         start_date = data.start_date or today_str
 
         med_doc: dict[str, Any] = {
@@ -136,12 +136,16 @@ class MedicineService:
                         now_iso=now_iso,
                     )
                     await self.medicine_repo.create_dose_log(user_id, dose_data)
-            await self.recalculate_daily_summary(user_id, today_str)
+            await self.recalculate_daily_summary(user_id, today_str, now=now_dt)
 
         return med_doc
 
     async def update_medicine(
-        self, user_id: str, medicine_id: str, data: MedicineUpdate
+        self,
+        user_id: str,
+        medicine_id: str,
+        data: MedicineUpdate,
+        now: Any | None = None,
     ) -> dict[str, Any]:
         existing = await self.medicine_repo.get_medicine(user_id, medicine_id)
         if not existing:
@@ -150,9 +154,9 @@ class MedicineService:
                 error_code="NOT_FOUND",
             )
 
-        now = now_dhaka()
-        now_iso = to_iso_dhaka(now)
-        today_str = now.strftime("%Y-%m-%d")
+        now_dt = _normalize_now(now) if now is not None else now_dhaka()
+        now_iso = to_iso_dhaka(now_dt)
+        today_str = now_dt.strftime("%Y-%m-%d")
 
         update_fields: dict[str, Any] = {}
         for field in [
@@ -186,7 +190,7 @@ class MedicineService:
                 sched_dt = parse_datetime_dhaka(d.get("scheduled_at"))
                 if not sched_dt:
                     sched_dt = build_scheduled_at(today_str, d.get("scheduled_time", "00:00"))
-                if sched_dt > now:
+                if sched_dt > now_dt:
                     await self.medicine_repo.delete_dose_log(user_id, d["id"])
 
         # If medicine remains active today, create updated future pending doses
@@ -196,7 +200,7 @@ class MedicineService:
         if is_active and start_date <= today_str and (not end_date or end_date >= today_str):
             for t in updated_doc.get("times", []):
                 dose_dt = build_scheduled_at(today_str, t)
-                if dose_dt > now:
+                if dose_dt > now_dt:
                     dose_id = deterministic_dose_id(today_str, t, medicine_id)
                     existing_dose = await self.medicine_repo.get_dose_log(user_id, dose_id)
                     if not existing_dose:
@@ -211,11 +215,11 @@ class MedicineService:
                         )
                         await self.medicine_repo.create_dose_log(user_id, dose_data)
 
-        await self.recalculate_daily_summary(user_id, today_str)
+        await self.recalculate_daily_summary(user_id, today_str, now=now_dt)
         return updated_doc
 
     async def delete_medicine(
-        self, user_id: str, medicine_id: str
+        self, user_id: str, medicine_id: str, now: Any | None = None
     ) -> dict[str, Any]:
         existing = await self.medicine_repo.get_medicine(user_id, medicine_id)
         if not existing:
@@ -224,9 +228,9 @@ class MedicineService:
                 error_code="NOT_FOUND",
             )
 
-        now = now_dhaka()
-        now_iso = to_iso_dhaka(now)
-        today_str = now.strftime("%Y-%m-%d")
+        now_dt = _normalize_now(now) if now is not None else now_dhaka()
+        now_iso = to_iso_dhaka(now_dt)
+        today_str = now_dt.strftime("%Y-%m-%d")
 
         # Soft delete: sets is_active = false
         update_data = {
@@ -248,10 +252,10 @@ class MedicineService:
                 sched_dt = parse_datetime_dhaka(d.get("scheduled_at"))
                 if not sched_dt:
                     sched_dt = build_scheduled_at(today_str, d.get("scheduled_time", "00:00"))
-                if sched_dt > now:
+                if sched_dt > now_dt:
                     await self.medicine_repo.delete_dose_log(user_id, d["id"])
 
-        await self.recalculate_daily_summary(user_id, today_str)
+        await self.recalculate_daily_summary(user_id, today_str, now=now_dt)
         return updated_doc
 
     async def get_today_doses(
@@ -697,6 +701,20 @@ from fastapi import Depends
 
 
 def get_medicine_service(
-    repo: MedicineRepository = Depends(get_medicine_repository),
+    repo: MedicineRepository | None = Depends(get_medicine_repository),
 ) -> MedicineService:
-    return MedicineService(medicine_repo=repo)
+    global _medicine_service
+    if _medicine_service is not None:
+        return _medicine_service
+    resolved_repo = (
+        get_medicine_repository()
+        if repo is None or hasattr(repo, "dependency")
+        else repo
+    )
+    return MedicineService(medicine_repo=resolved_repo)
+
+
+def set_medicine_service(svc: MedicineService | None) -> None:
+    """Override MedicineService (e.g. for testing)."""
+    global _medicine_service
+    _medicine_service = svc

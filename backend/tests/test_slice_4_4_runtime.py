@@ -223,13 +223,14 @@ def _build_test_registry_with_fake_tools(
 def test_reply_tool_gives_severity_and_text(
     client: TestClient, test_app: Any, fake_db: FakeFirestore
 ) -> None:
-    """Default registry registers ONLY reply(severity, reason_code, text), and reply tool drives severity/text."""
+    """Default registry registers reply(severity, reason_code, text) and medicine/reading tools, and reply drives severity/text."""
     default_reg = get_tool_registry()
-    assert [t.name for t in default_reg.list_for_role("patient")] == ["reply"]
+    patient_tools = [t.name for t in default_reg.list_for_role("patient")]
+    assert "reply" in patient_tools
+    assert patient_tools[0] == "reply"
     patient_decls = default_reg.get_declarations("patient")
-    assert len(patient_decls) == 1
-    assert patient_decls[0]["name"] == "reply"
-    assert set(patient_decls[0]["parameters"]["properties"].keys()) == {
+    reply_decl = next(d for d in patient_decls if d["name"] == "reply")
+    assert set(reply_decl["parameters"]["properties"].keys()) == {
         "severity",
         "reason_code",
         "text",
