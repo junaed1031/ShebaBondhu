@@ -10,6 +10,7 @@ import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/theme/theme_mode_provider.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
+import 'package:sheba_bondhu/features/medicine/notifications/push_notification_handler.dart';
 import 'package:sheba_bondhu/firebase_options.dart';
 
 @pragma('vm:entry-point')
@@ -20,6 +21,13 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
     );
   } catch (_) {}
   debugPrint('FCM background message received: ${message.messageId}');
+  if (message.data['type'] == 'dose_prealert') {
+    try {
+      await handleBackgroundDosePrealert(message);
+    } catch (e) {
+      debugPrint('FCM background dose_prealert error: $e');
+    }
+  }
 }
 
 void main() async {

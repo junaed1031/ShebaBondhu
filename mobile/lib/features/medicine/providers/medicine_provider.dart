@@ -42,7 +42,13 @@ class MedicineListNotifier extends AsyncNotifier<List<MedicineModel>> {
 
   void _rescheduleReminders(List<MedicineModel> medicines) {
     try {
-      ref.read(reminderSchedulerProvider).rescheduleAll(medicines);
+      final todayDoses = ref.read(todayDosesProvider).value?.doses;
+      final languageCode = ref.read(sessionProvider).userProfile?.language;
+      ref.read(reminderSchedulerProvider).rescheduleAll(
+            medicines,
+            todayDoses: todayDoses,
+            languageCode: languageCode,
+          );
     } catch (_) {}
   }
 
@@ -114,21 +120,30 @@ class TodayDosesNotifier extends AsyncNotifier<TodayDosesResponseModel> {
   @override
   FutureOr<TodayDosesResponseModel> build() async {
     final doses = await ref.watch(medicineRepositoryProvider).getTodayDoses();
-    _rescheduleFromTodayDoses();
+    _rescheduleFromTodayDoses(doses.doses);
     return doses;
   }
 
-  void _rescheduleFromTodayDoses() {
+  void _rescheduleFromTodayDoses(List<DoseLogModel> todayDoses) {
     try {
+      final languageCode = ref.read(sessionProvider).userProfile?.language;
       final medicines = ref.read(medicineListProvider).value;
       if (medicines != null) {
-        ref.read(reminderSchedulerProvider).rescheduleAll(medicines);
+        ref.read(reminderSchedulerProvider).rescheduleAll(
+              medicines,
+              todayDoses: todayDoses,
+              languageCode: languageCode,
+            );
       } else {
         ref
             .read(medicineRepositoryProvider)
             .getMedicines(activeOnly: true)
             .then((meds) {
-          ref.read(reminderSchedulerProvider).rescheduleAll(meds);
+          ref.read(reminderSchedulerProvider).rescheduleAll(
+                meds,
+                todayDoses: todayDoses,
+                languageCode: languageCode,
+              );
         }).catchError((_) {});
       }
     } catch (_) {}
@@ -138,7 +153,7 @@ class TodayDosesNotifier extends AsyncNotifier<TodayDosesResponseModel> {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
       final doses = await ref.read(medicineRepositoryProvider).getTodayDoses();
-      _rescheduleFromTodayDoses();
+      _rescheduleFromTodayDoses(doses.doses);
       return doses;
     });
   }

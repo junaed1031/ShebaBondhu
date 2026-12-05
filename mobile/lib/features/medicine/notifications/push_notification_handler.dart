@@ -3,6 +3,36 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
 
+Future<bool> handleBackgroundDosePrealert(
+  RemoteMessage message, {
+  NotificationService? notificationService,
+  String? languageCode,
+}) async {
+  if (message.data['type'] != 'dose_prealert') {
+    return false;
+  }
+
+  final title = message.notification?.title ??
+      message.data['title'] as String? ??
+      'Medicine Reminder';
+  final body = message.notification?.body ??
+      message.data['body'] as String? ??
+      'Did you take your medicine?';
+  final doseLogId = (message.data['dose_log_id'] as String?)?.trim();
+  final payload = doseLogId != null && doseLogId.isNotEmpty
+      ? '/medicines?openTakenDoseId=${Uri.encodeComponent(doseLogId)}'
+      : '/medicines';
+
+  final service = notificationService ?? NotificationService();
+  await service.showMedicinePrealertNotification(
+    title: title,
+    body: body,
+    payload: payload,
+    languageCode: languageCode,
+  );
+  return true;
+}
+
 /// Handles push notification payload routing, foreground display, and tap actions.
 class PushNotificationHandler {
   final NotificationService _notificationService;
@@ -63,6 +93,7 @@ class PushNotificationHandler {
   Future<bool> handleForegroundMessage({
     required RemoteMessage message,
     required String? userRole,
+    String? languageCode,
     void Function(String route, String title, String body)? onShowBanner,
     VoidCallback? onRefresh,
   }) async {
@@ -132,6 +163,7 @@ class PushNotificationHandler {
         title: title,
         body: body,
         payload: route,
+        languageCode: languageCode,
       );
 
       onShowBanner?.call(route, title, body);

@@ -362,7 +362,7 @@ void main() {
   });
 
   group('ReminderScheduler.restoreReminderForDose Tests', () {
-    test('restores local reminder when scheduled time is in the future', () async {
+    test('restores primary and +15 min follow-up reminders when scheduled time is in the future', () async {
       final plugin = FakeReminderPlugin();
       final scheduler = ReminderScheduler(notificationsPlugin: plugin);
 
@@ -384,16 +384,61 @@ void main() {
       );
 
       expect(restored, isTrue);
-      expect(plugin.zonedSchedules.length, equals(1));
+      expect(plugin.zonedSchedules.length, equals(2));
       expect(
-        plugin.zonedSchedules.first['id'],
+        plugin.zonedSchedules[0]['id'],
         equals(
           generateNotificationId('med-1', '20:00', DateTime(2026, 10, 22)),
         ),
       );
+      expect(
+        plugin.zonedSchedules[1]['id'],
+        equals(
+          generateFollowupNotificationId(
+            'med-1',
+            '20:00',
+            DateTime(2026, 10, 22),
+          ),
+        ),
+      );
     });
 
-    test('does not schedule reminder when scheduled time is already in the past', () async {
+    test('restores only +15 min follow-up when scheduled time passed but follow-up is in future', () async {
+      final plugin = FakeReminderPlugin();
+      final scheduler = ReminderScheduler(notificationsPlugin: plugin);
+
+      const dose = DoseLogModel(
+        id: '20261022_2000_med-1',
+        medicineId: 'med-1',
+        medicineName: 'Metformin',
+        dose: '500mg',
+        scheduledTime: '20:00',
+        scheduledDate: '2026-10-22',
+        scheduledAt: '2026-10-22T20:00:00+06:00',
+        status: 'pending',
+      );
+
+      final restored = await scheduler.restoreReminderForDose(
+        dose,
+        languageCode: 'en',
+        referenceNow: DateTime(2026, 10, 22, 20, 5),
+      );
+
+      expect(restored, isTrue);
+      expect(plugin.zonedSchedules.length, equals(1));
+      expect(
+        plugin.zonedSchedules.first['id'],
+        equals(
+          generateFollowupNotificationId(
+            'med-1',
+            '20:00',
+            DateTime(2026, 10, 22),
+          ),
+        ),
+      );
+    });
+
+    test('does not schedule reminder when scheduled time and +15 min follow-up are both in the past', () async {
       final plugin = FakeReminderPlugin();
       final scheduler = ReminderScheduler(notificationsPlugin: plugin);
 

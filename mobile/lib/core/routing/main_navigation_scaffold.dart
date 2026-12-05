@@ -115,11 +115,13 @@ class _MainNavigationScaffoldState
       _foregroundMessageSub =
           FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
         debugPrint('FCM onMessage (foreground): ${message.messageId}');
-        final role = ref.read(sessionProvider).userProfile?.role;
+        final profile = ref.read(sessionProvider).userProfile;
+        final role = profile?.role;
 
         await pushHandler.handleForegroundMessage(
           message: message,
           userRole: role,
+          languageCode: profile?.language,
           onShowBanner: (route, title, body) {
             if (mounted) {
               final l10n = AppLocalizations.of(context);

@@ -62,11 +62,14 @@ class FakeNotificationService extends NotificationService {
     required String title,
     required String body,
     String? payload,
+    String? languageCode,
+    int? notificationId,
   }) async {
     medicinePrealertNotifications.add({
       'title': title,
       'body': body,
       'payload': payload,
+      'languageCode': languageCode,
     });
   }
 }
@@ -622,6 +625,77 @@ void main() {
       expect(details.android?.channelName, equals('Alerts'));
       expect(details.android?.importance, equals(Importance.max));
       expect(details.android?.priority, equals(Priority.high));
+    });
+
+    test('showMedicinePrealertNotification attaches background Taken action when dose_log_id is present', () async {
+      final fakePlugin = FakeLocalNotificationsPlugin();
+      final service = NotificationService(plugin: fakePlugin);
+
+      await service.showMedicinePrealertNotification(
+        title: 'Medicine Reminder',
+        body: 'Did you take your medicine?',
+        payload: '/medicines?openTakenDoseId=20261022_0800_med-1',
+        languageCode: 'en',
+      );
+
+      expect(fakePlugin.shownNotifications.length, equals(1));
+      final notif = fakePlugin.shownNotifications.first;
+      expect(notif['id'], equals(generatePrealertNotificationId('20261022_0800_med-1')));
+      final details = notif['details'] as NotificationDetails;
+      final actions = details.android?.actions;
+      expect(actions, hasLength(1));
+      expect(actions!.first.id, equals(NotificationService.takenActionId));
+      expect(actions.first.title, equals('Taken'));
+      expect(actions.first.showsUserInterface, isFalse);
+      expect(actions.first.cancelNotification, isFalse);
+    });
+
+    test('showMedicinePrealertNotification attaches open-app action when dose_log_id is absent', () async {
+      final fakePlugin = FakeLocalNotificationsPlugin();
+      final service = NotificationService(plugin: fakePlugin);
+
+      await service.showMedicinePrealertNotification(
+        title: 'Medicine Reminder',
+        body: 'Did you take your medicine?',
+        payload: '/medicines',
+        languageCode: 'bn',
+      );
+
+      expect(fakePlugin.shownNotifications.length, equals(1));
+      final details = fakePlugin.shownNotifications.first['details'] as NotificationDetails;
+      final actions = details.android?.actions;
+      expect(actions, hasLength(1));
+      expect(actions!.first.id, equals(NotificationService.openAppActionId));
+      expect(actions.first.title, equals('খেয়েছি'));
+      expect(actions.first.showsUserInterface, isTrue);
+    });
+
+    test('handleBackgroundDosePrealert displays notification only for dose_prealert', () async {
+      final fakeService = FakeNotificationService();
+
+      final ignored = await handleBackgroundDosePrealert(
+        const RemoteMessage(data: {'type': 'missed_dose'}),
+        notificationService: fakeService,
+      );
+      expect(ignored, isFalse);
+      expect(fakeService.medicinePrealertNotifications, isEmpty);
+
+      final handled = await handleBackgroundDosePrealert(
+        const RemoteMessage(
+          data: {'type': 'dose_prealert', 'dose_log_id': '20261022_0800_med-1'},
+          notification: RemoteNotification(
+            title: 'Did you take your medicine?',
+            body: 'If it is not marked soon, your guardian will be told.',
+          ),
+        ),
+        notificationService: fakeService,
+      );
+      expect(handled, isTrue);
+      expect(fakeService.medicinePrealertNotifications.length, equals(1));
+      expect(
+        fakeService.medicinePrealertNotifications.first['payload'],
+        equals('/medicines?openTakenDoseId=20261022_0800_med-1'),
+      );
     });
   });
 }
