@@ -108,6 +108,8 @@ class SendMessageResponse(BaseModel):
     assistant_message: AssistantMessageOut
     severity: Literal["green", "yellow", "red"]
     reason_code: str
+    agent: Literal["medicine", "general", "triage"] = "general"
+    suggested_action: Literal["open_medicine_tab"] | None = None
     show_emergency_actions: bool = False
     suggest_doctor: bool = False
     guardian_notified: bool = False

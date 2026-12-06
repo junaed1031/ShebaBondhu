@@ -597,7 +597,8 @@ If `session_id` is null, a new session is created.
 **Pipeline behavior (Slice 4.4):**
 - **RED safety rules run first:** Never wait for confirmation; any RED reading or symptom triggers the emergency pipeline immediately.
 - **Deterministic yes/no check:** If an unexpired `pending` action exists in the session and the message matches a curated yes/no word (`bn`/`en`/`banglish`, `confirmation_words.json`), the pending action is confirmed or cancelled immediately without an LLM call. Any other text is treated as a new message.
-- **Deterministic reads (Slice 4.3)** and **single LLM tool-calling call** (`google-genai` `FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`): ordinary replies use `reply(severity, reason_code, text)`; write tools stage a confirmation card in `pending_action` (up to 5 items as one action, 10-minute expiry, cancelling any previous pending action in the same session).
+- **Deterministic reads (Slice 4.3):** Strict whole-phrase medicine schedule/status/list queries and the fixed interaction phrase (`"Check a medicine / ওষুধ মিলিয়ে দেখুন"`) matching `medicine_intents.json` (and containing no symptom keywords or bare generic words) are answered directly via `medicine_reads.py` / `interactions.py` with zero LLM call, do not increment the 50-messages/day quota, and work even when the LLM is unavailable or not configured.
+- **Single LLM tool-calling call** (`google-genai` `FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`): ordinary replies use `reply(severity, reason_code, text)`; read tools (`get_today_doses`, `list_medicines`, `check_interactions`, `get_latest_readings`) execute via Service and format deterministically; write tools stage a confirmation card in `pending_action` (up to 5 items as one action, 10-minute expiry, cancelling any previous pending action in the same session).
 - **Voice input:** Speech-to-text transcripts use this same endpoint and may be auto-sent because writes always require explicit confirmation.
 
 **Response (200):**
@@ -626,6 +627,8 @@ If `session_id` is null, a new session is created.
   },
   "severity": "red",
   "reason_code": "sugar_high_with_symptoms",
+  "agent": "triage",
+  "suggested_action": null,
   "show_emergency_actions": true,
   "suggest_doctor": false,
   "guardian_notified": true,
@@ -652,6 +655,8 @@ When a write tool is proposed, `pending_action` contains the localized confirmat
 
 - `severity`: `"green"` | `"yellow"` | `"red"` (stored on `assistant_message.severity` and returned at the top level).
 - `reason_code`: short machine-readable classification/rule identifier.
+- `agent`: `"medicine"` | `"general"` | `"triage"` indicating which capability handled the turn.
+- `suggested_action`: `"open_medicine_tab"` or `null` (hint for the mobile UI when medicine schedule/interaction reads or actions occur).
 - `show_emergency_actions`: `true` when `severity == "red"`, otherwise `false`.
 - `suggest_doctor`: `true` when `severity == "yellow"`, otherwise `false`.
 - `guardian_notified`: `true` if at least one active guardian push was sent, otherwise `false`.
@@ -666,7 +671,7 @@ When a write tool is proposed, `pending_action` contains the localized confirmat
 
 **Errors:**
 - `429 RATE_LIMITED` — Daily message limit exceeded.
-- `503 LLM_NOT_CONFIGURED` — LLM provider settings are missing for non-RED messages. (If a deterministic RED rule matches, the emergency response is returned without calling the LLM. If the LLM is configured but unavailable at runtime, the Triage Agent falls back to rule severity and the safe fallback message from `docs/architecture.md` section 9.4 with `200 OK`.)
+- `503 LLM_NOT_CONFIGURED` — LLM provider settings are missing for messages that reach Step 4. (Deterministic RED rules, yes/no action confirmation, and the Slice 4.3 medicine read fast path all succeed without a configured LLM. If the LLM is configured but unavailable at runtime, the Triage Agent falls back to rule severity and the safe fallback message from `docs/architecture.md` section 9.4 with `200 OK`.)
 
 ---
 

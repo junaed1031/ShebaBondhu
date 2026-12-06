@@ -1,0 +1,445 @@
+{
+  "version": "1.0",
+  "review": "REVIEW: Strict whole-phrase medicine read intents, aliases, and symptom guard words (bn, en, banglish) — review before pilot.",
+  "symptom_keywords": {
+    "review": "REVIEW: Non-RED symptom keywords combined with triage_rules.json so symptom-bearing messages never hit the medicine read fast path.",
+    "bn": [
+      "জ্বর",
+      "জ্বর জ্বর",
+      "মাথা ব্যথা",
+      "মাথা ব্যাথা",
+      "মাথাব্যথা",
+      "মাথাব্যাথা",
+      "কাশি",
+      "সর্দি",
+      "গলা ব্যথা",
+      "গলা ব্যাথা",
+      "পেট ব্যথা",
+      "পেট ব্যাথা",
+      "পেট খারাপ",
+      "ডায়রিয়া",
+      "ডায়রিয়া",
+      "পাতলা পায়খানা",
+      "পাতলা পায়খানা",
+      "দুর্বল",
+      "দুর্বলতা",
+      "ব্যথা",
+      "ব্যাথা",
+      "চুলকানি",
+      "র‍্যাশ",
+      "অস্বস্তি",
+      "পার্শ্বপ্রতিক্রিয়া",
+      "পার্শ্বপ্রতিক্রিয়া",
+      "অসুস্থ",
+      "শরীর খারাপ",
+      "হজম",
+      "গ্যাস",
+      "অম্বল",
+      "বদহজম"
+    ],
+    "en": [
+      "fever",
+      "headache",
+      "cough",
+      "cold",
+      "sore throat",
+      "stomach ache",
+      "stomach pain",
+      "abdominal pain",
+      "diarrhea",
+      "loose motion",
+      "weak",
+      "weakness",
+      "fatigue",
+      "tired",
+      "pain",
+      "ache",
+      "rash",
+      "itch",
+      "itching",
+      "allergy",
+      "allergic",
+      "side effect",
+      "side effects",
+      "sick",
+      "unwell",
+      "nausea",
+      "swelling",
+      "palpitation",
+      "palpitations",
+      "heartburn",
+      "acidity",
+      "indigestion"
+    ],
+    "banglish": [
+      "jor",
+      "jwor",
+      "matha betha",
+      "matha batha",
+      "matha byatha",
+      "kashi",
+      "kasi",
+      "sordi",
+      "shordi",
+      "gola betha",
+      "gola batha",
+      "pet betha",
+      "pet batha",
+      "pet kharap",
+      "patla paykhana",
+      "diarrhea",
+      "durbol",
+      "durbolota",
+      "betha",
+      "batha",
+      "chulkani",
+      "oshosti",
+      "osustho",
+      "shorir kharap",
+      "side effect",
+      "parshoprotikriya"
+    ]
+  },
+  "medicine_aliases": {
+    "review": "REVIEW: Cross-language medicine name aliases (bn, en, banglish) for deterministic matching and interaction lookup.",
+    "groups": [
+      {
+        "canonical": "Metformin",
+        "aliases": ["metformin", "মেটফরমিন", "মেটফর্মিন", "comet", "কমেট", "metfomin"]
+      },
+      {
+        "canonical": "Paracetamol",
+        "aliases": ["paracetamol", "প্যারাসিটামল", "napa", "নাপা", "ace", "এস"]
+      },
+      {
+        "canonical": "Amlodipine",
+        "aliases": ["amlodipine", "অ্যামলোডিপিন", "এমলোডিপিন", "amlocard", "camlo"]
+      },
+      {
+        "canonical": "Losartan",
+        "aliases": ["losartan", "লোসার্টান", "লসার্টান", "angilock", "osartan"]
+      },
+      {
+        "canonical": "Atorvastatin",
+        "aliases": ["atorvastatin", "এটরভাস্ট্যাটিন", "অ্যাটরভাস্ট্যাটিন", "atorva", "atova"]
+      },
+      {
+        "canonical": "Omeprazole",
+        "aliases": ["omeprazole", "ওমিপ্রাজল", "ওমেপ্রাজল", "seclo", "সেকলো", "losectil"]
+      },
+      {
+        "canonical": "Esomeprazole",
+        "aliases": ["esomeprazole", "ইসোমিপ্রাজল", "এসোমিপ্রাজল", "sergel", "সারজেল", "maxpro", "ম্যাক্সপ্রো"]
+      },
+      {
+        "canonical": "Aspirin",
+        "aliases": ["aspirin", "অ্যাসপিরিন", "এসপিরিন", "ecosprin", "ইকোস্প্রিন"]
+      },
+      {
+        "canonical": "Warfarin",
+        "aliases": ["warfarin", "ওয়ারফারিন", "ওয়ারফারিন", "warf", "warfarine"]
+      },
+      {
+        "canonical": "Insulin",
+        "aliases": ["insulin", "ইনসুলিন", "insuline"]
+      },
+      {
+        "canonical": "Glimepiride",
+        "aliases": ["glimepiride", "গ্লিমেপিরাইড", "amaryl", "secmarid"]
+      },
+      {
+        "canonical": "Gliclazide",
+        "aliases": ["gliclazide", "গ্লিক্লাজাইড", "diamicron", "glizid"]
+      },
+      {
+        "canonical": "Calcium",
+        "aliases": ["calcium", "ক্যালসিয়াম", "ক্যালসিয়াম", "calbo", "ostocal"]
+      },
+      {
+        "canonical": "Vitamin",
+        "aliases": ["vitamin", "ভিটামিন", "bextram", "neurobion"]
+      }
+    ]
+  },
+  "intents": {
+    "schedule_today": {
+      "review": "REVIEW: Strict whole-message phrases for today's medicine dose schedule.",
+      "bn": [
+        "আজকের ওষুধের সময়",
+        "আজকের ওষুধের সময়",
+        "আজকের ডোজ কী কী",
+        "আজকের ডোজ কি কি",
+        "আজকে কী কী ওষুধ খেতে হবে",
+        "আজকে কি কি ওষুধ খেতে হবে",
+        "আজকে কোন কোন ওষুধ খাব",
+        "আজকে কোন কোন ওষুধ খাবো",
+        "আজকের ওষুধের তালিকা দেখাও",
+        "আজ আমার কী কী ওষুধ আছে",
+        "আজ আমার কি কি ওষুধ আছে",
+        "আজ কখন কোন ওষুধ খাব",
+        "আজ কখন কোন ওষুধ খাবো",
+        "আজকের ওষুধ দেখাও",
+        "আজকের ডোজ দেখাও"
+      ],
+      "en": [
+        "what are my medicines today",
+        "what medicines do i take today",
+        "what are my doses today",
+        "my doses today",
+        "todays doses",
+        "today s doses",
+        "today doses",
+        "todays medicine schedule",
+        "today s medicine schedule",
+        "today medicine schedule",
+        "show my doses today",
+        "show todays doses",
+        "show today s doses",
+        "what is my medicine schedule today",
+        "what is my schedule today"
+      ],
+      "banglish": [
+        "ajker oshudher somoy",
+        "ajker oshudher shomoy",
+        "ajker osudher somoy",
+        "ajker oshudher time",
+        "ajker dose ki ki",
+        "ajker doses ki ki",
+        "ajke ki ki oshudh khete hobe",
+        "ajke ki ki osudh khete hobe",
+        "ajke kon kon oshudh khabo",
+        "ajke kon kon osudh khabo",
+        "aj amar ki ki oshudh ache",
+        "aj amar ki ki oshudh ase",
+        "aj kokhon kon oshudh khabo",
+        "ajker oshudh dekhao",
+        "ajker dose dekhao"
+      ]
+    },
+    "next_dose": {
+      "review": "REVIEW: Strict whole-message phrases for the next pending dose.",
+      "bn": [
+        "পরের ডোজ কখন",
+        "পরের ওষুধ কখন",
+        "পরবর্তী ডোজ কখন",
+        "পরবর্তী ওষুধ কখন",
+        "এরপরের ওষুধ কখন",
+        "এর পরের ওষুধ কখন",
+        "এখন কোন ওষুধ খাব",
+        "এখন কোন ওষুধ খাবো",
+        "পরের ডোজ কী",
+        "পরের ডোজ কি",
+        "পরবর্তী ডোজ কী",
+        "পরবর্তী ডোজ কি",
+        "আর কোন ডোজ বাকি আছে"
+      ],
+      "en": [
+        "when is my next dose",
+        "what is my next dose",
+        "whats my next dose",
+        "what s my next dose",
+        "next dose",
+        "next medicine",
+        "when is my next medicine",
+        "what medicine do i take next",
+        "which dose is next",
+        "next pending dose"
+      ],
+      "banglish": [
+        "porer dose kokhon",
+        "porer oshudh kokhon",
+        "porer osudh kokhon",
+        "poroborti dose kokhon",
+        "poroborti oshudh kokhon",
+        "er porer oshudh kokhon",
+        "ekhon kon oshudh khabo",
+        "ekhon kon osudh khabo",
+        "porer dose ki",
+        "poroborti dose ki",
+        "ar kon dose baki ache",
+        "ar kon dose baki ase"
+      ]
+    },
+    "medicine_list": {
+      "review": "REVIEW: Strict whole-message phrases for listing active medicines.",
+      "bn": [
+        "আমার ওষুধের তালিকা",
+        "আমার ওষুধের তালিকা দেখাও",
+        "আমার ওষুধের লিস্ট",
+        "আমার ওষুধের লিস্ট দেখাও",
+        "আমার কী কী ওষুধ চলছে",
+        "আমার কি কি ওষুধ চলছে",
+        "আমি কী কী ওষুধ খাই",
+        "আমি কি কি ওষুধ খাই",
+        "আমার সব ওষুধ দেখাও",
+        "আমার ওষুধগুলো দেখাও",
+        "সক্রিয় ওষুধের তালিকা",
+        "সক্রিয় ওষুধের তালিকা"
+      ],
+      "en": [
+        "my medicines",
+        "my medicine list",
+        "list my medicines",
+        "show my medicines",
+        "show my medicine list",
+        "what medicines am i taking",
+        "what are my active medicines",
+        "what medicines do i take",
+        "active medicines"
+      ],
+      "banglish": [
+        "amar oshudher talika",
+        "amar osudher talika",
+        "amar oshudher list",
+        "amar osudher list",
+        "amar oshudher list dekhao",
+        "amar ki ki oshudh cholche",
+        "amar ki ki oshudh cholse",
+        "ami ki ki oshudh khai",
+        "ami ki ki osudh khai",
+        "amar sob oshudh dekhao",
+        "amar shob oshudh dekhao",
+        "amar oshudhgulo dekhao"
+      ]
+    },
+    "dose_status": {
+      "review": "REVIEW: Strict whole-message templates with {medicine} placeholder for checking if a named medicine was taken today.",
+      "generic_stop_targets": [
+        "medicine",
+        "medicines",
+        "med",
+        "meds",
+        "dose",
+        "doses",
+        "pill",
+        "pills",
+        "tablet",
+        "tablets",
+        "it",
+        "that",
+        "this",
+        "ওষুধ",
+        "ওষুধটা",
+        "ওষুধটি",
+        "ডোজ",
+        "ডোজটা",
+        "বড়ি",
+        "ট্যাবলেট",
+        "oshudh",
+        "osudh",
+        "oshudhta",
+        "dose ta"
+      ],
+      "blocked_target_words": [
+        "yesterday",
+        "tomorrow",
+        "last night",
+        "last week",
+        "গতকাল",
+        "আগামীকাল",
+        "গত রাতে",
+        "gotokal",
+        "agamikal",
+        "kal",
+        "kalke"
+      ],
+      "templates": {
+        "bn": [
+          "আমি কি আজকে {medicine} খেয়েছি",
+          "আমি কি আজকে {medicine} খেয়েছি",
+          "আমি কি আজ {medicine} খেয়েছি",
+          "আমি কি আজ {medicine} খেয়েছি",
+          "আমি কি {medicine} খেয়েছি",
+          "আমি কি {medicine} খেয়েছি",
+          "আজ কি {medicine} খেয়েছি",
+          "আজ কি {medicine} খেয়েছি",
+          "আজকে কি {medicine} খেয়েছি",
+          "আজকে কি {medicine} খেয়েছি",
+          "আজকে {medicine} খেয়েছি কি",
+          "আজকে {medicine} খেয়েছি কি",
+          "{medicine} কি আজ নেওয়া হয়েছে",
+          "{medicine} কি আজ নেওয়া হয়েছে",
+          "{medicine} কি খেয়েছি",
+          "{medicine} কি খেয়েছি",
+          "{medicine} খেয়েছি কি",
+          "{medicine} খেয়েছি কি",
+          "{medicine} কি নেওয়া হয়েছে",
+          "{medicine} কি নেওয়া হয়েছে",
+          "আজকের {medicine} ডোজ নেওয়া হয়েছে কি",
+          "আজকের {medicine} ডোজ নেওয়া হয়েছে কি",
+          "আজ {medicine} নেওয়া হয়েছে কি"
+        ],
+        "en": [
+          "did i take my {medicine} today",
+          "did i take {medicine} today",
+          "did i take my {medicine}",
+          "did i take {medicine}",
+          "have i taken my {medicine} today",
+          "have i taken {medicine} today",
+          "have i taken my {medicine}",
+          "have i taken {medicine}",
+          "did i already take {medicine}",
+          "did i already take my {medicine}",
+          "was {medicine} taken today",
+          "status of {medicine} today",
+          "check {medicine} dose today"
+        ],
+        "banglish": [
+          "ami ki ajke {medicine} kheyechi",
+          "ami ki ajke {medicine} kheyesi",
+          "ami ki aj {medicine} kheyechi",
+          "ami ki aj {medicine} kheyesi",
+          "ami ki {medicine} kheyechi",
+          "ami ki {medicine} kheyesi",
+          "aj ki {medicine} kheyechi",
+          "aj ki {medicine} kheyesi",
+          "ajke ki {medicine} kheyechi",
+          "ajke ki {medicine} kheyesi",
+          "{medicine} ki aj neoa hoyeche",
+          "{medicine} ki kheyechi",
+          "{medicine} ki kheyesi",
+          "{medicine} kheyechi ki",
+          "{medicine} kheyesi ki",
+          "{medicine} ki neoa hoyeche",
+          "{medicine} ki neya hoyeche"
+        ]
+      }
+    },
+    "check_interactions": {
+      "review": "REVIEW: Fixed phrases and templates for checking drug interactions without calling an LLM.",
+      "exact_no_medicine": {
+        "bn": [
+          "ওষুধ মিলিয়ে দেখুন",
+          "ওষুধ মিলিয়ে দেখুন"
+        ],
+        "en": [
+          "check a medicine"
+        ],
+        "banglish": [
+          "oshudh miliye dekhun",
+          "osudh miliye dekhun"
+        ]
+      },
+      "templates": {
+        "bn": [
+          "ওষুধ মিলিয়ে দেখুন {medicine}",
+          "ওষুধ মিলিয়ে দেখুন {medicine}",
+          "{medicine} ওষুধ মিলিয়ে দেখুন",
+          "{medicine} ওষুধ মিলিয়ে দেখুন",
+          "{medicine} মিলিয়ে দেখুন",
+          "{medicine} মিলিয়ে দেখুন"
+        ],
+        "en": [
+          "check a medicine {medicine}",
+          "check medicine {medicine}"
+        ],
+        "banglish": [
+          "oshudh miliye dekhun {medicine}",
+          "osudh miliye dekhun {medicine}",
+          "{medicine} oshudh miliye dekhun",
+          "{medicine} osudh miliye dekhun"
+        ]
+      }
+    }
+  }
+}

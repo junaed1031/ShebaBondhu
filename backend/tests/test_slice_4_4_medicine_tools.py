@@ -909,12 +909,12 @@ def test_read_tools_need_no_confirmation_and_no_second_llm_call(
     with _as_user(test_app, "patient-1", FIXED_NOW):
         r_doses = client.post(
             "/chat/messages",
-            json={"message": "আজকের ডোজ কী কী?"},
+            json={"message": "আজকে সকাল থেকে আমার সব ডোজের অবস্থা একটু বিস্তারিত বলো তো?"},
             headers=_headers("patient-1"),
         )
         r_meds = client.post(
             "/chat/messages",
-            json={"message": "আমার ওষুধের তালিকা দেখাও"},
+            json={"message": "ডাক্তারকে দেখানোর জন্য আমার চালু ওষুধগুলো একটু দেখে বলো তো?"},
             headers=_headers("patient-1"),
         )
         r_read = client.post(
