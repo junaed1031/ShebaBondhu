@@ -2387,7 +2387,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatInputHint.
   ///
   /// In en, this message translates to:
-  /// **'Type your health question...'**
+  /// **'Ask or try: \"My fasting sugar is 7.2 mmol/L\"'**
   String get chatInputHint;
 
   /// No description provided for @chatSendTooltip.
@@ -2435,32 +2435,56 @@ abstract class AppLocalizations {
   /// No description provided for @chatExamplePromptsHeader.
   ///
   /// In en, this message translates to:
-  /// **'Suggested questions'**
+  /// **'Quick actions'**
   String get chatExamplePromptsHeader;
 
-  /// No description provided for @chatExamplePrompt1.
+  /// No description provided for @chatQuickActionAddMedicine.
   ///
   /// In en, this message translates to:
-  /// **'What is a normal fasting blood sugar level?'**
-  String get chatExamplePrompt1;
+  /// **'Add a medicine'**
+  String get chatQuickActionAddMedicine;
 
-  /// No description provided for @chatExamplePrompt2.
+  /// No description provided for @chatQuickActionAddMedicineExample.
   ///
   /// In en, this message translates to:
-  /// **'What should I eat if my blood pressure is slightly high?'**
-  String get chatExamplePrompt2;
+  /// **'Add Metformin 500mg at 8:00 AM and 9:00 PM after meal'**
+  String get chatQuickActionAddMedicineExample;
 
-  /// No description provided for @chatExamplePrompt3.
+  /// No description provided for @chatQuickActionRecordSugar.
   ///
   /// In en, this message translates to:
-  /// **'I feel slightly dizzy, what should I do right now?'**
-  String get chatExamplePrompt3;
+  /// **'Record sugar'**
+  String get chatQuickActionRecordSugar;
 
-  /// No description provided for @chatExamplePrompt4.
+  /// No description provided for @chatQuickActionRecordSugarExample.
   ///
   /// In en, this message translates to:
-  /// **'What should I do if I miss a dose of my medicine?'**
-  String get chatExamplePrompt4;
+  /// **'My fasting sugar is 7.2 mmol/L'**
+  String get chatQuickActionRecordSugarExample;
+
+  /// No description provided for @chatQuickActionTookMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'I took my medicine'**
+  String get chatQuickActionTookMedicine;
+
+  /// No description provided for @chatQuickActionTookMedicineExample.
+  ///
+  /// In en, this message translates to:
+  /// **'I took my morning medicine'**
+  String get chatQuickActionTookMedicineExample;
+
+  /// No description provided for @chatQuickActionTodayMedicines.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s medicines'**
+  String get chatQuickActionTodayMedicines;
+
+  /// No description provided for @chatQuickActionTodayMedicinesQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'What are my medicines for today?'**
+  String get chatQuickActionTodayMedicinesQuery;
 
   /// No description provided for @chatLoadingMessages.
   ///
@@ -3421,6 +3445,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'More actions'**
   String get doseMoreActionsTooltip;
+
+  /// No description provided for @actionConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get actionConfirmButton;
+
+  /// No description provided for @actionEditButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get actionEditButton;
+
+  /// No description provided for @actionCancelButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get actionCancelButton;
+
+  /// No description provided for @actionConfirmingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get actionConfirmingLabel;
+
+  /// No description provided for @actionCancellingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling...'**
+  String get actionCancellingLabel;
+
+  /// No description provided for @actionYesNoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also say yes or no'**
+  String get actionYesNoHint;
+
+  /// No description provided for @actionTimeLeftMinutesSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m {seconds}s left'**
+  String actionTimeLeftMinutesSeconds(String minutes, String seconds);
+
+  /// No description provided for @actionTimeLeftSeconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s left'**
+  String actionTimeLeftSeconds(String seconds);
+
+  /// No description provided for @actionStatusConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get actionStatusConfirmed;
+
+  /// No description provided for @actionStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get actionStatusCancelled;
+
+  /// No description provided for @actionStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This confirmation has expired. Please ask again if you still want to make this change.'**
+  String get actionStatusExpired;
+
+  /// No description provided for @actionStatusAlreadyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'This action has already been completed or cancelled.'**
+  String get actionStatusAlreadyDone;
+
+  /// No description provided for @actionErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete this action. Please try again.'**
+  String get actionErrorGeneric;
+
+  /// No description provided for @actionCardSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Action confirmation: {title}'**
+  String actionCardSemanticLabel(String title);
+
+  /// No description provided for @actionConfirmSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm {title}'**
+  String actionConfirmSemanticLabel(String title);
+
+  /// No description provided for @actionEditSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {title}'**
+  String actionEditSemanticLabel(String title);
+
+  /// No description provided for @actionCancelSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel {title}'**
+  String actionCancelSemanticLabel(String title);
+
+  /// No description provided for @actionWarningSemanticLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Important note'**
+  String get actionWarningSemanticLabel;
+
+  /// No description provided for @voiceSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get voiceSection;
+
+  /// No description provided for @voiceAutoSendSettingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send voice messages automatically'**
+  String get voiceAutoSendSettingTitle;
+
+  /// No description provided for @voiceAutoSendSettingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait 3 seconds after speaking, then send automatically. Actions still require your confirmation.'**
+  String get voiceAutoSendSettingSubtitle;
+
+  /// No description provided for @voiceAutoSendingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending… ({seconds}s)'**
+  String voiceAutoSendingLabel(String seconds);
+
+  /// No description provided for @voiceAutoSendCancelSemantic.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel automatic sending'**
+  String get voiceAutoSendCancelSemantic;
 }
 
 class _AppLocalizationsDelegate

@@ -498,3 +498,23 @@ class WeeklyAdherenceResponseModel {
   }
 }
 
+class MedicineFormPrefill {
+  final String? name;
+  final String? dose;
+  final String? frequency;
+  final List<String> times;
+  final String? instructions;
+  final String? startDate;
+  final String? endDate;
+
+  const MedicineFormPrefill({
+    this.name,
+    this.dose,
+    this.frequency,
+    this.times = const [],
+    this.instructions,
+    this.startDate,
+    this.endDate,
+  });
+}
+

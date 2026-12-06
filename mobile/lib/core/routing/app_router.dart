@@ -213,7 +213,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/medicine/add',
         name: 'add-medicine',
-        builder: (context, state) => const AddMedicineScreen(),
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is AddMedicineRouteArgs) {
+            return AddMedicineScreen(
+              medicineToEdit: extra.medicineToEdit,
+              prefill: extra.prefill,
+              onSaved: extra.onSaved,
+            );
+          }
+          return const AddMedicineScreen();
+        },
       ),
       GoRoute(
         path: '/medicines/add',
@@ -223,7 +233,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/medicine/edit',
         name: 'edit-medicine',
         builder: (context, state) {
-          final medicine = state.extra as MedicineModel?;
+          final extra = state.extra;
+          if (extra is AddMedicineRouteArgs) {
+            return AddMedicineScreen(
+              medicineToEdit: extra.medicineToEdit,
+              prefill: extra.prefill,
+              onSaved: extra.onSaved,
+            );
+          }
+          final medicine = extra as MedicineModel?;
           return AddMedicineScreen(medicineToEdit: medicine);
         },
       ),
@@ -244,9 +262,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/readings/add',
         name: 'add-reading',
-        builder: (context, state) => AddReadingScreen(
-          initialType: state.uri.queryParameters['type'],
-        ),
+        builder: (context, state) {
+          final extra = state.extra;
+          if (extra is AddReadingRouteArgs) {
+            return AddReadingScreen(
+              initialType:
+                  extra.initialType ?? state.uri.queryParameters['type'],
+              prefill: extra.prefill,
+              onSaved: extra.onSaved,
+            );
+          }
+          return AddReadingScreen(
+            initialType: state.uri.queryParameters['type'],
+          );
+        },
       ),
       GoRoute(
         path: '/login',

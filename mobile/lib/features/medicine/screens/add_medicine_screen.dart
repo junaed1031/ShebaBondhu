@@ -12,12 +12,28 @@ import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/primary_button.dart';
 import 'package:sheba_bondhu/shared/widgets/section_header.dart';
 
+class AddMedicineRouteArgs {
+  final MedicineModel? medicineToEdit;
+  final MedicineFormPrefill? prefill;
+  final VoidCallback? onSaved;
+
+  const AddMedicineRouteArgs({
+    this.medicineToEdit,
+    this.prefill,
+    this.onSaved,
+  });
+}
+
 class AddMedicineScreen extends ConsumerStatefulWidget {
   final MedicineModel? medicineToEdit;
+  final MedicineFormPrefill? prefill;
+  final VoidCallback? onSaved;
 
   const AddMedicineScreen({
     super.key,
     this.medicineToEdit,
+    this.prefill,
+    this.onSaved,
   });
 
   @override
@@ -48,24 +64,41 @@ class _AddMedicineScreenState extends ConsumerState<AddMedicineScreen> {
   void initState() {
     super.initState();
     final edit = widget.medicineToEdit;
+    final prefill = widget.prefill;
 
-    _nameController = TextEditingController(text: edit?.name ?? '');
-    _doseController = TextEditingController(text: edit?.dose ?? '');
-    _instructionsController =
-        TextEditingController(text: edit?.instructions ?? '');
+    _nameController =
+        TextEditingController(text: edit?.name ?? prefill?.name ?? '');
+    _doseController =
+        TextEditingController(text: edit?.dose ?? prefill?.dose ?? '');
+    _instructionsController = TextEditingController(
+      text: edit?.instructions ?? prefill?.instructions ?? '',
+    );
 
-    _selectedFrequency = edit?.frequency ?? 'once';
-    _selectedTimes = edit?.times != null && edit!.times.isNotEmpty
-        ? List<String>.from(edit.times)
-        : ['08:00'];
-
-    if (edit?.startDate != null) {
-      _startDate = parseDateString(edit!.startDate) ?? DateTime.now();
+    if (edit != null) {
+      _selectedFrequency = edit.frequency;
+      _selectedTimes = edit.times.isNotEmpty
+          ? List<String>.from(edit.times)
+          : ['08:00'];
+      _startDate = parseDateString(edit.startDate) ?? DateTime.now();
+      _endDate = parseDateString(edit.endDate);
+    } else if (prefill != null) {
+      _selectedTimes = prefill.times.isNotEmpty
+          ? List<String>.from(prefill.times)
+          : ['08:00'];
+      _selectedFrequency = prefill.frequency ??
+          (_selectedTimes.length == 1
+              ? 'once'
+              : (_selectedTimes.length == 2
+                  ? 'twice'
+                  : (_selectedTimes.length == 3 ? 'thrice' : 'custom')));
+      _startDate = parseDateString(prefill.startDate) ?? DateTime.now();
+      _endDate = parseDateString(prefill.endDate);
     } else {
+      _selectedFrequency = 'once';
+      _selectedTimes = ['08:00'];
       _startDate = DateTime.now();
+      _endDate = null;
     }
-
-    _endDate = parseDateString(edit?.endDate);
   }
 
   @override
@@ -232,13 +265,20 @@ class _AddMedicineScreenState extends ConsumerState<AddMedicineScreen> {
         await notifier.addMedicine(payload);
       }
 
+      widget.onSaved?.call();
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(l10n.medicineSaved),
           ),
         );
-        context.pop();
+        final router = GoRouter.maybeOf(context);
+        if (router != null && router.canPop()) {
+          router.pop(true);
+        } else {
+          Navigator.of(context).maybePop(true);
+        }
       }
     } catch (e) {
       if (mounted) {

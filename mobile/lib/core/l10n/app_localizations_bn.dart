@@ -1230,7 +1230,8 @@ class AppLocalizationsBn extends AppLocalizations {
       'এটি স্বাস্থ্য পরামর্শ, রোগ নির্ণয় নয়। জরুরি অবস্থায় ৯৯৯ নম্বরে কল করুন।';
 
   @override
-  String get chatInputHint => 'আপনার স্বাস্থ্য বিষয়ক প্রশ্ন লিখুন...';
+  String get chatInputHint =>
+      'জিজ্ঞাসা করুন বা লিখুন: \"আমার খালি পেটে সুগার ৭.২ mmol/L\"';
 
   @override
   String get chatSendTooltip => 'পাঠান';
@@ -1257,20 +1258,34 @@ class AppLocalizationsBn extends AppLocalizations {
       'বাংলা বা ইংরেজিতে আপনার স্বাস্থ্য বা লক্ষণ সম্পর্কে প্রশ্ন করুন।';
 
   @override
-  String get chatExamplePromptsHeader => 'কিছু সাধারণ প্রশ্ন';
+  String get chatExamplePromptsHeader => 'দ্রুত কাজ';
 
   @override
-  String get chatExamplePrompt1 =>
-      'সকালে খালি পেটে রক্তে সুগার কত থাকা স্বাভাবিক?';
+  String get chatQuickActionAddMedicine => 'ওষুধ যোগ করুন';
 
   @override
-  String get chatExamplePrompt2 => 'রক্তচাপ একটু বেশি থাকলে কী খাওয়া উচিত?';
+  String get chatQuickActionAddMedicineExample =>
+      'মেটফরমিন ৫০০মিগ্রা সকাল ৮:০০ AM ও রাত ৯:০০ PM খাওয়ার পর যোগ করুন';
 
   @override
-  String get chatExamplePrompt3 => 'আমার হালকা মাথা ঘুরছে, এখন কী করতে পারি?';
+  String get chatQuickActionRecordSugar => 'সুগার লিখুন';
 
   @override
-  String get chatExamplePrompt4 => 'ওষুধ খাওয়ার সময় ভুলে গেলে কী করব?';
+  String get chatQuickActionRecordSugarExample =>
+      'আমার খালি পেটে সুগার ৭.২ mmol/L';
+
+  @override
+  String get chatQuickActionTookMedicine => 'ওষুধ খেয়েছি';
+
+  @override
+  String get chatQuickActionTookMedicineExample => 'আমি সকালের ওষুধ খেয়েছি';
+
+  @override
+  String get chatQuickActionTodayMedicines => 'আজকের ওষুধ';
+
+  @override
+  String get chatQuickActionTodayMedicinesQuery =>
+      'আজকে আমার কোন কোন ওষুধ আছে?';
 
   @override
   String get chatLoadingMessages => 'কথোপকথন লোড হচ্ছে...';
@@ -1828,4 +1843,92 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get doseMoreActionsTooltip => 'আরও অপশন';
+
+  @override
+  String get actionConfirmButton => 'নিশ্চিত করুন';
+
+  @override
+  String get actionEditButton => 'সম্পাদনা';
+
+  @override
+  String get actionCancelButton => 'বাতিল';
+
+  @override
+  String get actionConfirmingLabel => 'সংরক্ষণ হচ্ছে...';
+
+  @override
+  String get actionCancellingLabel => 'বাতিল হচ্ছে...';
+
+  @override
+  String get actionYesNoHint => 'আপনি হ্যাঁ বা না বলেও উত্তর দিতে পারেন';
+
+  @override
+  String actionTimeLeftMinutesSeconds(String minutes, String seconds) {
+    return 'বাকি $minutes মি $seconds সে';
+  }
+
+  @override
+  String actionTimeLeftSeconds(String seconds) {
+    return 'বাকি $seconds সে';
+  }
+
+  @override
+  String get actionStatusConfirmed => 'নিশ্চিত হয়েছে';
+
+  @override
+  String get actionStatusCancelled => 'বাতিল করা হয়েছে';
+
+  @override
+  String get actionStatusExpired =>
+      'এই নিশ্চয়তার সময় শেষ হয়ে গেছে। পরিবর্তনটি করতে চাইলে অনুগ্রহ করে আবার বলুন।';
+
+  @override
+  String get actionStatusAlreadyDone =>
+      'এই কাজটি ইতিমধ্যেই সম্পন্ন বা বাতিল হয়ে গেছে।';
+
+  @override
+  String get actionErrorGeneric =>
+      'কাজটি সম্পন্ন করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।';
+
+  @override
+  String actionCardSemanticLabel(String title) {
+    return 'কাজের নিশ্চয়তা: $title';
+  }
+
+  @override
+  String actionConfirmSemanticLabel(String title) {
+    return 'নিশ্চিত করুন: $title';
+  }
+
+  @override
+  String actionEditSemanticLabel(String title) {
+    return 'সম্পাদনা করুন: $title';
+  }
+
+  @override
+  String actionCancelSemanticLabel(String title) {
+    return 'বাতিল করুন: $title';
+  }
+
+  @override
+  String get actionWarningSemanticLabel => 'গুরুত্বপূর্ণ তথ্য';
+
+  @override
+  String get voiceSection => 'ভয়েস';
+
+  @override
+  String get voiceAutoSendSettingTitle => 'ভয়েস বার্তা স্বয়ংক্রিয়ভাবে পাঠান';
+
+  @override
+  String get voiceAutoSendSettingSubtitle =>
+      'কথা বলা শেষ হলে ৩ সেকেন্ড পর স্বয়ংক্রিয়ভাবে পাঠানো হবে। যেকোনো কাজের জন্য আপনার নিশ্চয়তা লাগবেই।';
+
+  @override
+  String voiceAutoSendingLabel(String seconds) {
+    return 'পাঠানো হচ্ছে… ($seconds সে.)';
+  }
+
+  @override
+  String get voiceAutoSendCancelSemantic =>
+      'স্বয়ংক্রিয়ভাবে পাঠানো বাতিল করুন';
 }

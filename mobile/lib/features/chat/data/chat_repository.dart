@@ -104,6 +104,34 @@ class ChatRepository {
 
     return all;
   }
+
+  Future<ConfirmActionResponseModel> confirmAction(String actionId) async {
+    try {
+      final response = await apiClient.post(
+        '/chat/actions/$actionId/confirm',
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
+      );
+      return ConfirmActionResponseModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  Future<CancelActionResponseModel> cancelAction(String actionId) async {
+    try {
+      final response = await apiClient.post(
+        '/chat/actions/$actionId/cancel',
+        options: Options(receiveTimeout: const Duration(seconds: 30)),
+      );
+      return CancelActionResponseModel.fromJson(
+        response.data as Map<String, dynamic>,
+      );
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    }
+  }
 }
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
