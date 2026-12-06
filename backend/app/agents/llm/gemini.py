@@ -7,7 +7,12 @@ from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 
-from app.agents.llm.base import LLMProvider, LLMResponse, TokenUsage
+from app.agents.llm.base import (
+    LLMProvider,
+    LLMResponse,
+    LLMToolResponse,
+    TokenUsage,
+)
 from app.core.errors import LLMError, LLMNotConfiguredError
 
 logger = logging.getLogger(__name__)
@@ -155,3 +160,125 @@ class GeminiProvider(LLMProvider):
             )
 
         return LLMResponse(text=text, usage=_extract_usage(response))
+
+    async def generate_with_tools(
+        self,
+        system_prompt: str,
+        messages: list[dict[str, str]],
+        tools: list[dict[str, Any]],
+        mode: str = "ANY",
+        max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
+    ) -> LLMToolResponse:
+        contents = _build_contents(messages)
+        declarations = [
+            types.FunctionDeclaration(
+                name=str(t["name"]),
+                description=str(t.get("description") or ""),
+                parameters_json_schema=t["parameters"],
+            )
+            for t in tools
+        ]
+        mode_key = (mode or "ANY").strip().upper()
+        fc_mode = getattr(
+            types.FunctionCallingConfigMode,
+            mode_key,
+            types.FunctionCallingConfigMode.ANY,
+        )
+
+        config_kwargs: dict[str, Any] = {
+            "system_instruction": system_prompt,
+            "max_output_tokens": max_output_tokens,
+            "temperature": self._temperature,
+            "tool_config": types.ToolConfig(
+                function_calling_config=types.FunctionCallingConfig(mode=fc_mode)
+            ),
+            "automatic_function_calling": types.AutomaticFunctionCallingConfig(
+                disable=True
+            ),
+        }
+        if declarations:
+            config_kwargs["tools"] = [types.Tool(function_declarations=declarations)]
+
+        config = types.GenerateContentConfig(**config_kwargs)
+
+        start = time.perf_counter()
+        try:
+            response = await asyncio.wait_for(
+                self._client.aio.models.generate_content(
+                    model=self._model,
+                    contents=contents,
+                    config=config,
+                ),
+                timeout=self._timeout_seconds,
+            )
+        except LLMNotConfiguredError:
+            raise
+        except (asyncio.TimeoutError, TimeoutError) as exc:
+            duration_ms = (time.perf_counter() - start) * 1000
+            logger.warning(
+                "Gemini generate_with_tools timed out: error_type=%s duration_ms=%.2f",
+                type(exc).__name__,
+                duration_ms,
+            )
+            raise LLMError(
+                message="AI assistant is temporarily unavailable. Please try again later.",
+                error_code="LLM_UNAVAILABLE",
+            ) from exc
+        except genai_errors.APIError as exc:
+            duration_ms = (time.perf_counter() - start) * 1000
+            logger.warning(
+                "Gemini API error in generate_with_tools: error_type=%s status_code=%s duration_ms=%.2f",
+                type(exc).__name__,
+                getattr(exc, "code", None),
+                duration_ms,
+            )
+            raise LLMError(
+                message="AI assistant is temporarily unavailable. Please try again later.",
+                error_code="LLM_UNAVAILABLE",
+            ) from exc
+        except Exception as exc:
+            duration_ms = (time.perf_counter() - start) * 1000
+            logger.warning(
+                "Gemini generate_with_tools failed: error_type=%s duration_ms=%.2f",
+                type(exc).__name__,
+                duration_ms,
+            )
+            raise LLMError(
+                message="AI assistant is temporarily unavailable. Please try again later.",
+                error_code="LLM_UNAVAILABLE",
+            ) from exc
+
+        tool_calls: list[dict[str, Any]] = []
+        raw_calls = getattr(response, "function_calls", None) or []
+        for fc in raw_calls:
+            fc_name = getattr(fc, "name", None)
+            if isinstance(fc_name, str) and fc_name.strip():
+                raw_args = getattr(fc, "args", None)
+                args_dict = dict(raw_args) if isinstance(raw_args, dict) else {}
+                tool_calls.append({"name": fc_name.strip(), "args": args_dict})
+
+        text = _extract_text_safely(response)
+        return LLMToolResponse(
+            text=text,
+            tool_calls=tool_calls,
+            usage=_extract_usage(response),
+        )
+
+
+def _extract_text_safely(response: Any) -> str:
+    """Extract text parts without triggering non-text-part warnings on function_call responses."""
+    candidates = getattr(response, "candidates", None)
+    if candidates and isinstance(candidates, list) and len(candidates) > 0:
+        content = getattr(candidates[0], "content", None)
+        parts = getattr(content, "parts", None) if content is not None else None
+        if parts:
+            chunks = [
+                part.text
+                for part in parts
+                if isinstance(getattr(part, "text", None), str)
+                and not getattr(part, "thought", False)
+            ]
+            return "".join(chunks).strip()
+        return ""
+    raw_text = getattr(response, "text", None)
+    return raw_text.strip() if isinstance(raw_text, str) else ""

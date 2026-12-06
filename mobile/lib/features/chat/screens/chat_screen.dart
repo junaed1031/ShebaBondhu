@@ -7,15 +7,23 @@ import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/utils/location_service.dart';
+import 'package:sheba_bondhu/features/chat/data/action_card_prefill.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 import 'package:sheba_bondhu/features/chat/providers/chat_provider.dart';
 import 'package:sheba_bondhu/features/chat/providers/voice_input_provider.dart';
+import 'package:sheba_bondhu/features/chat/providers/voice_settings_provider.dart';
 import 'package:sheba_bondhu/features/chat/screens/chat_sessions_screen.dart';
+import 'package:sheba_bondhu/features/chat/widgets/action_confirmation_card.dart';
 import 'package:sheba_bondhu/features/chat/widgets/emergency_card.dart';
 import 'package:sheba_bondhu/features/chat/widgets/message_bubble.dart';
 import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
 import 'package:sheba_bondhu/features/chat/widgets/voice_input_button.dart';
+import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
+import 'package:sheba_bondhu/features/medicine/data/medicine_repository.dart';
+import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
+import 'package:sheba_bondhu/features/medicine/screens/add_medicine_screen.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
+import 'package:sheba_bondhu/features/readings/screens/add_reading_screen.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
 import 'package:sheba_bondhu/shared/widgets/state_views.dart';
 
@@ -38,6 +46,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   String _voiceBaseText = '';
   bool _applyingVoiceText = false;
   double _lastViewInsetsBottom = 0;
+  Timer? _autoSendTimer;
+  int? _autoSendSecondsLeft;
 
   @override
   void initState() {
@@ -58,6 +68,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   void dispose() {
+    _autoSendTimer?.cancel();
+    _autoSendTimer = null;
     _inputController.removeListener(_onInputChanged);
     _inputController.dispose();
     _scrollController.dispose();
@@ -67,10 +79,70 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   void _onInputChanged() {
     if (!mounted) return;
+    if (!_applyingVoiceText && _autoSendSecondsLeft != null) {
+      _cancelAutoSendCountdown(updateState: false);
+    }
     if (!_applyingVoiceText && ref.read(voiceInputProvider).isListening) {
       _voiceBaseText = _inputController.text;
     }
     setState(() {});
+  }
+
+  void _cancelAutoSendCountdown({bool updateState = true}) {
+    _autoSendTimer?.cancel();
+    _autoSendTimer = null;
+    if (_autoSendSecondsLeft != null) {
+      if (updateState && mounted) {
+        setState(() {
+          _autoSendSecondsLeft = null;
+        });
+      } else {
+        _autoSendSecondsLeft = null;
+      }
+    }
+  }
+
+  void _startAutoSendCountdown() {
+    if (!mounted) return;
+    if (!ref.read(voiceAutoSendProvider)) return;
+    final chatState = ref.read(chatProvider).value;
+    final now = ref.read(chatClockProvider)();
+    final text = _inputController.text.trim();
+    if (chatState == null ||
+        chatState.isSending ||
+        chatState.isRateLimitedAt(now) ||
+        text.isEmpty ||
+        _inputController.text.characters.length > kMaxChatMessageLength) {
+      return;
+    }
+
+    _autoSendTimer?.cancel();
+    setState(() {
+      _autoSendSecondsLeft = 3;
+    });
+    _autoSendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      final currentLeft = _autoSendSecondsLeft;
+      if (currentLeft == null) {
+        timer.cancel();
+        return;
+      }
+      if (currentLeft <= 1) {
+        timer.cancel();
+        _autoSendTimer = null;
+        setState(() {
+          _autoSendSecondsLeft = null;
+        });
+        unawaited(_handleSend());
+      } else {
+        setState(() {
+          _autoSendSecondsLeft = currentLeft - 1;
+        });
+      }
+    });
   }
 
   void _scrollToBottom({bool animated = true}) {
@@ -126,6 +198,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   Future<void> _handleVoiceToggle(String appLanguage) async {
+    _cancelAutoSendCountdown();
     final voiceState = ref.read(voiceInputProvider);
     if (!voiceState.isListening) {
       _voiceBaseText = _inputController.text;
@@ -138,18 +211,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               _inputFocusNode.requestFocus();
             }
           },
+          onFinished: _startAutoSendCountdown,
         );
   }
 
-  Future<void> _handleSend() async {
+  Future<void> _sendMessageText(
+    String rawText, {
+    bool clearInputOnSuccess = false,
+  }) async {
+    _cancelAutoSendCountdown();
     final chatState = ref.read(chatProvider).value;
     final now = ref.read(chatClockProvider)();
-    final text = _inputController.text;
     if (chatState == null ||
         chatState.isSending ||
         chatState.isRateLimitedAt(now) ||
-        text.trim().isEmpty ||
-        text.characters.length > kMaxChatMessageLength) {
+        rawText.trim().isEmpty ||
+        rawText.characters.length > kMaxChatMessageLength) {
       return;
     }
 
@@ -168,10 +245,127 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final sent = await ref
         .read(chatProvider.notifier)
-        .sendMessage(text, location: location);
+        .sendMessage(rawText, location: location);
     if (!mounted) return;
-    if (sent) {
+    if (sent && clearInputOnSuccess) {
       _inputController.clear();
+    }
+  }
+
+  Future<void> _handleSend() async {
+    await _sendMessageText(
+      _inputController.text,
+      clearInputOnSuccess: true,
+    );
+  }
+
+  Future<void> _openEditForAction(PendingActionModel action) async {
+    _cancelAutoSendCountdown();
+    void onSaved() {
+      unawaited(
+        ref.read(chatProvider.notifier).cancelPendingActionAfterEdit(action.id),
+      );
+    }
+
+    if (action.tool == 'add_medicine') {
+      final prefill = parseMedicinePrefillFromCard(action);
+      final router = GoRouter.maybeOf(context);
+      if (router != null) {
+        await router.push(
+          '/medicine/add',
+          extra: AddMedicineRouteArgs(prefill: prefill, onSaved: onSaved),
+        );
+      } else {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => AddMedicineScreen(
+              prefill: prefill,
+              onSaved: onSaved,
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    if (action.tool == 'update_medicine') {
+      final prefill = parseMedicinePrefillFromCard(action);
+      List<MedicineModel> activeMeds =
+          ref.read(medicineListProvider).value ?? const [];
+      if (activeMeds.isEmpty) {
+        try {
+          activeMeds = await ref
+              .read(medicineRepositoryProvider)
+              .getMedicines(activeOnly: true);
+        } catch (_) {
+          activeMeds = const [];
+        }
+      }
+      if (!mounted) return;
+      final merged = mergeMedicineUpdatePrefill(prefill, activeMeds);
+      final router = GoRouter.maybeOf(context);
+      if (merged != null) {
+        if (router != null) {
+          await router.push(
+            '/medicine/edit',
+            extra: AddMedicineRouteArgs(
+              medicineToEdit: merged,
+              onSaved: onSaved,
+            ),
+          );
+        } else {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => AddMedicineScreen(
+                medicineToEdit: merged,
+                onSaved: onSaved,
+              ),
+            ),
+          );
+        }
+      } else {
+        if (router != null) {
+          await router.push(
+            '/medicine/add',
+            extra: AddMedicineRouteArgs(prefill: prefill, onSaved: onSaved),
+          );
+        } else {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => AddMedicineScreen(
+                prefill: prefill,
+                onSaved: onSaved,
+              ),
+            ),
+          );
+        }
+      }
+      return;
+    }
+
+    if (action.tool == 'record_reading') {
+      final prefill = parseReadingPrefillFromCard(action);
+      final router = GoRouter.maybeOf(context);
+      if (router != null) {
+        await router.push(
+          '/readings/add',
+          extra: AddReadingRouteArgs(
+            initialType: prefill.type,
+            prefill: prefill,
+            onSaved: onSaved,
+          ),
+        );
+      } else {
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => AddReadingScreen(
+              initialType: prefill.type,
+              prefill: prefill,
+              onSaved: onSaved,
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -204,9 +398,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (nextData == null) return;
 
       if (prevData != null &&
-          prevData.activeSessionId != nextData.activeSessionId &&
-          ref.read(voiceInputProvider).isListening) {
-        unawaited(ref.read(voiceInputProvider.notifier).stopListening());
+          prevData.activeSessionId != nextData.activeSessionId) {
+        _cancelAutoSendCountdown();
+        if (ref.read(voiceInputProvider).isListening) {
+          unawaited(ref.read(voiceInputProvider.notifier).stopListening());
+        }
       }
 
       final loadedInitially = prevData == null && nextData.messages.isNotEmpty;
@@ -215,12 +411,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           nextData.messages.isNotEmpty;
       final appendedMessages = prevData != null &&
           nextData.messages.length > prevData.messages.length;
+      final addedPendingAction = prevData != null &&
+          nextData.pendingActionsByMessageId.length >
+              prevData.pendingActionsByMessageId.length;
       final startedTyping =
           prevData != null && !prevData.isSending && nextData.isSending;
 
       if (loadedInitially || switchedSession) {
         _scrollToBottom(animated: false);
-      } else if (appendedMessages || startedTyping) {
+      } else if (appendedMessages || addedPendingAction || startedTyping) {
         _scrollToBottom(animated: true);
       }
     });
@@ -285,14 +484,39 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       title: resolvedL10n.chatEmptyTitle,
                       subtitle: resolvedL10n.chatEmptySubtitle,
                       promptsHeader: resolvedL10n.chatExamplePromptsHeader,
-                      examplePrompts: [
-                        resolvedL10n.chatExamplePrompt1,
-                        resolvedL10n.chatExamplePrompt2,
-                        resolvedL10n.chatExamplePrompt3,
-                        resolvedL10n.chatExamplePrompt4,
+                      quickChips: [
+                        _ChatQuickChipItem(
+                          label: resolvedL10n.chatQuickActionAddMedicine,
+                          icon: Icons.add_circle_outline_rounded,
+                          onTap: () => _fillExamplePrompt(
+                            resolvedL10n.chatQuickActionAddMedicineExample,
+                          ),
+                        ),
+                        _ChatQuickChipItem(
+                          label: resolvedL10n.chatQuickActionRecordSugar,
+                          icon: Icons.water_drop_outlined,
+                          onTap: () => _fillExamplePrompt(
+                            resolvedL10n.chatQuickActionRecordSugarExample,
+                          ),
+                        ),
+                        _ChatQuickChipItem(
+                          label: resolvedL10n.chatQuickActionTookMedicine,
+                          icon: Icons.check_circle_outline_rounded,
+                          onTap: () => _fillExamplePrompt(
+                            resolvedL10n.chatQuickActionTookMedicineExample,
+                          ),
+                        ),
+                        _ChatQuickChipItem(
+                          label: resolvedL10n.chatQuickActionTodayMedicines,
+                          icon: Icons.medication_outlined,
+                          onTap: () => unawaited(
+                            _sendMessageText(
+                              resolvedL10n.chatQuickActionTodayMedicinesQuery,
+                            ),
+                          ),
+                        ),
                       ],
                       enabled: canType,
-                      onSelectPrompt: _fillExamplePrompt,
                     );
                   }
 
@@ -322,6 +546,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               metadata: msg.metadata,
                             )
                           : const SeverityCardResolution.none();
+                      final trackedAction =
+                          data.pendingActionsByMessageId[msg.id];
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: MainAxisSize.min,
@@ -335,6 +561,32 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           if (yellowResolution.kind == SeverityCardKind.yellow)
                             YellowDoctorCard(
                               key: Key('yellow_card_${msg.id}'),
+                            ),
+                          if (trackedAction != null)
+                            ActionConfirmationCard(
+                              tracked: trackedAction,
+                              locale: locale,
+                              clock: ref.read(chatClockProvider),
+                              onConfirm: () => ref
+                                  .read(chatProvider.notifier)
+                                  .confirmPendingAction(
+                                    trackedAction.action.id,
+                                  ),
+                              onEdit: trackedAction.action.supportsEdit
+                                  ? () => _openEditForAction(
+                                        trackedAction.action,
+                                      )
+                                  : null,
+                              onCancel: () => ref
+                                  .read(chatProvider.notifier)
+                                  .cancelPendingAction(
+                                    trackedAction.action.id,
+                                  ),
+                              onExpired: () => ref
+                                  .read(chatProvider.notifier)
+                                  .markPendingActionExpired(
+                                    trackedAction.action.id,
+                                  ),
                             ),
                         ],
                       );
@@ -361,6 +613,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ref.read(voiceInputProvider.notifier).openSettings(),
                 onDismiss: () =>
                     ref.read(voiceInputProvider.notifier).dismissFeedback(),
+              ),
+            if (_autoSendSecondsLeft != null)
+              _VoiceAutoSendBar(
+                secondsLeft: _autoSendSecondsLeft!,
+                locale: locale,
+                l10n: resolvedL10n,
+                onCancel: _cancelAutoSendCountdown,
               ),
             _ChatInputBar(
               controller: _inputController,
@@ -439,21 +698,31 @@ class _DisclaimerBanner extends StatelessWidget {
   }
 }
 
+class _ChatQuickChipItem {
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _ChatQuickChipItem({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+}
+
 class _ChatEmptyView extends StatelessWidget {
   final String title;
   final String subtitle;
   final String promptsHeader;
-  final List<String> examplePrompts;
+  final List<_ChatQuickChipItem> quickChips;
   final bool enabled;
-  final ValueChanged<String> onSelectPrompt;
 
   const _ChatEmptyView({
     required this.title,
     required this.subtitle,
     required this.promptsHeader,
-    required this.examplePrompts,
+    required this.quickChips,
     required this.enabled,
-    required this.onSelectPrompt,
   });
 
   @override
@@ -509,58 +778,146 @@ class _ChatEmptyView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
-              for (int i = 0; i < examplePrompts.length; i++) ...[
-                if (i > 0) const SizedBox(height: AppSpacing.sm),
-                Material(
-                  color: theme.cardTheme.color ??
-                      theme.colorScheme.surfaceContainerLow,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: AppRadius.buttonBorder,
-                    side: BorderSide(
-                      color: theme.colorScheme.outlineVariant,
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    key: Key('chat_example_prompt_$i'),
-                    onTap: enabled
-                        ? () => onSelectPrompt(examplePrompts[i])
-                        : null,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.md,
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (int i = 0; i < quickChips.length; i++)
+                    Semantics(
+                      button: true,
+                      enabled: enabled,
+                      label: quickChips[i].label,
+                      child: Material(
+                        color: theme.cardTheme.color ??
+                            theme.colorScheme.surfaceContainerLow,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: AppRadius.buttonBorder,
+                          side: BorderSide(
+                            color: theme.colorScheme.outlineVariant,
+                          ),
                         ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                examplePrompts[i],
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  height: 1.45,
-                                  color: enabled
-                                      ? theme.colorScheme.onSurface
-                                      : theme.colorScheme.onSurfaceVariant,
-                                ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          key: Key('chat_quick_chip_$i'),
+                          onTap: enabled ? quickChips[i].onTap : null,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 48),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: AppSpacing.lg,
+                                vertical: AppSpacing.md,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    quickChips[i].icon,
+                                    size: 18,
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: AppSpacing.sm),
+                                  Flexible(
+                                    child: Text(
+                                      quickChips[i].label,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: enabled
+                                            ? theme.colorScheme.onSurface
+                                            : theme
+                                                .colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Icon(
-                              Icons.north_west_rounded,
-                              size: 18,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _VoiceAutoSendBar extends StatelessWidget {
+  final int secondsLeft;
+  final String locale;
+  final AppLocalizations l10n;
+  final VoidCallback onCancel;
+
+  const _VoiceAutoSendBar({
+    required this.secondsLeft,
+    required this.locale,
+    required this.l10n,
+    required this.onCancel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = context.appColors;
+    final localizedSeconds = localizeDigits('$secondsLeft', locale);
+
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        key: const Key('voice_auto_send_bar'),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: colors.infoContainer,
+          border: Border(
+            top: BorderSide(
+              color: colors.info.withValues(alpha: 0.45),
+            ),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.schedule_send_rounded,
+              size: 20,
+              color: colors.onInfoContainer,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                l10n.voiceAutoSendingLabel(localizedSeconds),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: colors.onInfoContainer,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Semantics(
+              button: true,
+              label: l10n.voiceAutoSendCancelSemantic,
+              child: OutlinedButton(
+                key: const Key('voice_auto_send_cancel_button'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(88, 48),
+                  foregroundColor: colors.onInfoContainer,
+                  side: BorderSide(color: colors.info),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                ),
+                onPressed: onCancel,
+                child: Text(l10n.actionCancelButton),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -360,6 +360,45 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
 
 ---
 
+### Slice 4.4 — Agent runtime (tool calling + confirmation)
+
+**Effort:** 🟡 M (4 days)
+
+**What to build:**
+- **Backend:**
+  - Tool registry (`backend/app/agents/registry.py`): each tool defines `name`, `description`, Pydantic `args_model`, `kind` (`read` | `write`), `allowed_roles`, `executor` (calls the **same** service functions as REST endpoints — same validation, authorization, and hooks like reading triage and dose rules), and `summariser` (builds confirmation card in `bn` and `en`). Doctor (Phase 5), family (Phase 6), and records (Phase 2+) tools will register into this same registry in later slices.
+  - Agent runtime (`backend/app/agents/runtime.py`): one LLM call per user message, preserving the pipeline order: RED triage rules first (never waits for confirmation) → deterministic yes/no confirmation check (only when a pending action exists, using `backend/app/agents/confirmation_words.json` marked `REVIEW`) → deterministic read answers (Slice 4.3) → single `google-genai` tool-calling call (`FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`, `reply(severity, reason_code, text)` replacing Slice 4.2's JSON-schema mode + action tools; up to 5 write calls of the same tool grouped into ONE pending action + optional `reply`, or up to 3 read calls; mixed write tools keep only the first group).
+  - Pending action store (`users/{uid}/pending_actions/{id}`): write tools never execute directly; backend validates args and stages up to 5 items as ONE pending action (10-minute `expires_at`, 1 pending action per session — a new proposal cancels the old one). Unknown tools and invalid args turn into a friendly clarifying question; `user_id` is never an LLM argument.
+  - Endpoints: `POST /chat/actions/{id}/confirm`, `POST /chat/actions/{id}/cancel` (`patient` only, own actions only, idempotent, `409 ACTION_EXPIRED` / `ACTION_ALREADY_DONE`), and optional `pending_action` in `POST /chat/messages` response; confirmed action stores its result message in the chat session.
+  - Medicine Agent v2 & health tracking tools:
+    - Write tools: `add_medicine`, `update_medicine`, `deactivate_medicine`, `record_reading`, `mark_dose_taken`, `undo_dose`.
+    - Read tools: `get_today_doses`, `list_medicines`, `get_latest_readings`.
+    - Vague time words (`সকাল` → `08:00`, `দুপুর` → `13:00`, `বিকাল` → `17:00`, `রাত` → `21:00`) in `backend/app/agents/time_words.json` marked `REVIEW`, shown on the confirmation card as `"suggested time"`.
+    - Never invent a dose strength (ask a clarifying question if missing); include `"Change only if your doctor told you to"` on dose-change cards; show interaction warnings from verified entries only on `add_medicine`.
+- **Flutter:**
+  - Confirmation card widget (`action_confirmation_card.dart`) in chat displaying `title`, `fields`, `warnings`, and Confirm / Cancel buttons.
+  - Voice auto-send support: speech-to-text transcripts go through `POST /chat/messages` and may be auto-sent because writes always require confirmation.
+
+**Acceptance criteria:**
+- [ ] Ordinary answers return via `reply(severity, reason_code, text)` in a single LLM call (with `AutomaticFunctionCallingConfig(disable=True)` and `FunctionCallingConfigMode.ANY`)
+- [ ] Write tools never execute directly; they return a localized (`bn`/`en`) `pending_action` card (max 5 items per action, 10-min expiry)
+- [ ] Proposing a new write action cancels any existing `pending` action in the same session
+- [ ] User can confirm or cancel via card buttons (`POST /chat/actions/{id}/confirm`, `POST /chat/actions/{id}/cancel`) or deterministic yes/no words (`bn`/`en`/`banglish`) without an LLM call
+- [ ] Repeat confirm/cancel is idempotent (`200`), expired actions return `409 ACTION_EXPIRED`, and mismatched terminal states return `409 ACTION_ALREADY_DONE`
+- [ ] `record_reading` confirmation triggers the `raise_reading_event` RED triage hook; `mark_dose_taken` / `undo_dose` enforce REST dose rules
+- [ ] RED symptom/reading in chat bypasses confirmation and triggers emergency pipeline immediately
+- [ ] Vague time words map via `time_words.json` and appear on the card as `"suggested time"`
+- [ ] Missing dose strength, unknown tools, and invalid args produce a friendly clarifying question (never invented values)
+- [ ] `update_medicine` dose/schedule changes display `"Change only if your doctor told you to"`; `add_medicine` surfaces verified-only interaction warnings
+- [ ] Prompt injection cannot modify data without explicit user confirmation on the card showing exact values
+- [ ] Voice messages auto-send safely through the same pipeline
+
+**Tests:**
+- Backend: `test_tool_registry_rbac`, `test_runtime_requires_function_call`, `test_yes_no_confirmation_words`, `test_confirm_cancel_idempotency_and_409`, `test_pending_action_expiry_and_single_per_session`, `test_red_rule_bypasses_pending_confirmation`, `test_medicine_tools_v2_validation_and_warnings`, `test_reading_tool_triggers_triage_hook`, `test_prompt_injection_cannot_write`
+- Flutter: Widget test for confirmation card and voice auto-send
+
+---
+
 ## Phase 5: Doctor & Appointments
 
 ### Slice 5.1 — Doctor search + profiles
@@ -423,7 +462,7 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
 
 **What to build:**
 - **Backend:**
-  - Doctor Match Agent (suggests doctors based on conditions + triage)
+  - Doctor Match Agent (suggests doctors based on conditions + triage) — registers doctor tools into the Slice 4.4 Tool Registry
   - `GET /doctors/suggestions` — AI-powered recommendations
   - `GET /pdf/doctor-summary` — generate PDF for patient
   - `GET /pdf/doctor-summary/{patient_id}` — doctor views (with permission)
@@ -447,6 +486,8 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
 ---
 
 ## Phase 6: Guardian System
+
+> **Note:** Any family/guardian chat tools added in Phase 6 (and future records tools) register into the Slice 4.4 Tool Registry.
 
 ### Slice 6.1 — Guardian connection flow
 
@@ -642,7 +683,7 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
 
 **What to build:**
 - **Backend:**
-  - `DELETE /me` — account deletion with cascade (deletes all subcollections: medicines, dose_logs, readings, chat_sessions, daily_summaries, usage; revokes guardian links; deletes FCM tokens; deletes Firebase Auth user)
+  - `DELETE /me` — account deletion with cascade (deletes all subcollections: medicines, dose_logs, readings, chat_sessions, pending_actions, daily_summaries, usage; revokes guardian links; deletes FCM tokens; deletes Firebase Auth user)
 - **Flutter:**
   - "Delete my account" button in settings with confirmation dialog
 
@@ -670,12 +711,12 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
 | **6: Guardian (dashboard)** | 6.2 | 3 days | 31 days |
 | **4: Sheba AI** | 4.1, 4.2 | 10 days | 41 days |
 | **Milestone M1** | — | — | **41 days** |
-| **4: Sheba AI (cont.)** | 4.3 | 2 days | 43 days |
-| **5: Doctor** | 5.1, 5.2, 5.3 | 11 days | 54 days |
-| **7: Emergency & Admin** | 7.1, 7.2 | 4 days | 58 days |
-| **8: Polish** | 8.1, 8.2, 8.3, 8.4 | 9 days | 67 days |
+| **4: Sheba AI (cont.)** | 4.3, 4.4 | 6 days | 47 days |
+| **5: Doctor** | 5.1, 5.2, 5.3 | 11 days | 58 days |
+| **7: Emergency & Admin** | 7.1, 7.2 | 4 days | 62 days |
+| **8: Polish** | 8.1, 8.2, 8.3, 8.4 | 9 days | 71 days |
 
-**Total estimated effort: ~67 working days (~3.5 months at 3–4 hours/day)**
+**Total estimated effort: ~71 working days (~3.5–4 months at 3–4 hours/day)**
 
 > **Note:** This is an optimistic estimate for a solo developer. Add 20–30% buffer for unknowns, debugging, and learning curves. Realistic timeline: **4–5 months**.
 
@@ -695,7 +736,7 @@ The recommended build order interleaves guardian and medicine features so that g
           → 6.2 (guardian dashboard)
             → 4.1 (chat + LLM) → 4.2 (triage + safety)
               ─── Milestone M1 ───
-              → 4.3 (medicine agent)
+              → 4.3 (medicine agent) → 4.4 (agent runtime: tool calling + confirmation)
               → 5.1 (doctor search) → 5.2 (appointments) → 5.3 (doctor match + PDF)
               → 7.1 (emergency) → 7.2 (admin panel)
               → 8.1 (notifications polish) → 8.2 (l10n + UI) → 8.3 (testing + deploy) → 8.4 (account deletion)

@@ -1,30 +1,64 @@
+from typing import Awaitable, Callable
+
 from app.agents.base import AgentInput, AgentOutput, BaseAgent
 from app.agents.llm.base import LLMProvider
 from app.agents.llm.factory import get_llm_provider
+from app.agents.registry import ToolRegistry
+from app.agents.safety_rules import RuleEvaluation
 from app.agents.triage import TriageAgent, get_triage_agent
+
+ReadFastPathHook = Callable[[AgentInput], Awaitable[AgentOutput | None]]
 
 
 class AgentOrchestrator(BaseAgent):
     """
-    Slice 4.2 Part 1 Orchestrator:
-    Routes every chat message through the TriageAgent (deterministic safety rules
-    first, then structured LLM triage classification when no RED rule fires).
+    Slice 4.4 Orchestrator:
+    Pipeline order:
+    1. Triage RED safety rules (handled before yes/no confirmation check in ChatService)
+    2. Deterministic yes/no confirmation check (in ChatService when a pending action exists)
+    3. Pluggable deterministic read fast-path hook (Slice 4.3 placeholder, no-op by default)
+    4. Single LLM tool-calling turn via AgentRuntime (reply + action tools)
     """
 
     def __init__(
         self,
         llm_provider: LLMProvider | None = None,
         triage_agent: TriageAgent | None = None,
+        registry: ToolRegistry | None = None,
+        read_fast_path: ReadFastPathHook | None = None,
     ) -> None:
         self._llm_provider = llm_provider
         self._triage_agent = triage_agent
+        self._registry = registry
+        self._read_fast_path = read_fast_path
 
     def _resolve_triage_agent(self) -> TriageAgent:
         if self._triage_agent is not None:
             return self._triage_agent
-        if self._llm_provider is not None:
-            return TriageAgent(llm_provider=self._llm_provider)
+        if self._llm_provider is not None or self._registry is not None:
+            return TriageAgent(
+                llm_provider=self._llm_provider,
+                registry=self._registry,
+            )
         return get_triage_agent()
+
+    def set_read_fast_path(self, hook: ReadFastPathHook | None) -> None:
+        """Configure or clear the deterministic read fast-path hook (Slice 4.3)."""
+        self._read_fast_path = hook
+
+    def evaluate_rules(self, input: AgentInput) -> RuleEvaluation:
+        """Run deterministic triage safety rules without calling any LLM."""
+        return self._resolve_triage_agent().evaluate_rules(input)
+
+    def build_red_output(self, rule_eval: RuleEvaluation) -> AgentOutput:
+        """Construct the deterministic RED output without calling any LLM."""
+        return self._resolve_triage_agent().build_red_output(rule_eval)
+
+    async def try_read_fast_path(self, input: AgentInput) -> AgentOutput | None:
+        """Run the pluggable deterministic read fast-path hook (no-op by default)."""
+        if self._read_fast_path is None:
+            return None
+        return await self._read_fast_path(input)
 
     def ensure_configured(self) -> None:
         """Verify an LLM provider is configured."""
@@ -48,6 +82,14 @@ class AgentOrchestrator(BaseAgent):
 
     async def handle(self, input: AgentInput) -> AgentOutput:
         triage = self._resolve_triage_agent()
+        rule_eval = triage.evaluate_rules(input)
+        if rule_eval.severity == "red":
+            return await triage.handle(input)
+
+        fast_output = await self.try_read_fast_path(input)
+        if fast_output is not None:
+            return fast_output
+
         return await triage.handle(input)
 
 

@@ -594,6 +594,12 @@ If `session_id` is null, a new session is created.
 
 `location` is optional. If provided, the coordinates are validated and preserved for emergency alert handling.
 
+**Pipeline behavior (Slice 4.4):**
+- **RED safety rules run first:** Never wait for confirmation; any RED reading or symptom triggers the emergency pipeline immediately.
+- **Deterministic yes/no check:** If an unexpired `pending` action exists in the session and the message matches a curated yes/no word (`bn`/`en`/`banglish`, `confirmation_words.json`), the pending action is confirmed or cancelled immediately without an LLM call. Any other text is treated as a new message.
+- **Deterministic reads (Slice 4.3)** and **single LLM tool-calling call** (`google-genai` `FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`): ordinary replies use `reply(severity, reason_code, text)`; write tools stage a confirmation card in `pending_action` (up to 5 items as one action, 10-minute expiry, cancelling any previous pending action in the same session).
+- **Voice input:** Speech-to-text transcripts use this same endpoint and may be auto-sent because writes always require explicit confirmation.
+
 **Response (200):**
 
 ```json
@@ -623,7 +629,24 @@ If `session_id` is null, a new session is created.
   "show_emergency_actions": true,
   "suggest_doctor": false,
   "guardian_notified": true,
-  "has_guardians": true
+  "has_guardians": true,
+  "pending_action": null
+}
+```
+
+When a write tool is proposed, `pending_action` contains the localized confirmation card:
+
+```json
+{
+  "id": "act-001",
+  "title": "Add Medicine",
+  "fields": [
+    { "label": "Name", "value": "Metformin" },
+    { "label": "Dose", "value": "500mg" },
+    { "label": "Times", "value": "08:00 (suggested time), 21:00 (suggested time)" }
+  ],
+  "warnings": [],
+  "expires_at": "2026-10-22T14:10:00+06:00"
 }
 ```
 
@@ -633,6 +656,7 @@ If `session_id` is null, a new session is created.
 - `suggest_doctor`: `true` when `severity == "yellow"`, otherwise `false`.
 - `guardian_notified`: `true` if at least one active guardian push was sent, otherwise `false`.
 - `has_guardians`: `true` if the patient has at least one active guardian link, otherwise `false`.
+- `pending_action`: optional object `{ id, title, fields, warnings, expires_at }` (`null` when no write action is awaiting confirmation). `fields` is a list of `{ label, value }` pairs; `warnings` is a list of warning strings (e.g., `"Change only if your doctor told you to"` on dose changes, or verified drug interaction warnings on `add_medicine`).
 
 **Side effects:**
 - `RED` with `notify_guardian == true`: creates an `"emergency"` alert (`patient_id`, `created_at`, `source: "chat"`, optional `location`, `latest_reading` snapshot `{ value, unit, measured_at }`, `severity: "red"`), marks `has_emergency = true` on today's `daily_summaries/{today}`, and sends one generic lock-screen push (`title: "<patient name> may need urgent help"`, `body: "Open ShebaBondhu for details"`, `data: { "type": "emergency", "patient_id": ..., "alert_id": ... }`) to all active guardians, subject to `EMERGENCY_ALERT_COOLDOWN_MINUTES` (default `10` minutes) per-patient cooldown. No symptoms, chat text, or medicine names are included in the push or stored in any alert field.
@@ -683,6 +707,111 @@ If `session_id` is null, a new session is created.
 | **Roles** | `patient` |
 | **Screen** | Chat screen (message history) |
 | **Query params** | `?limit=50&cursor=<id>` |
+
+---
+
+### 5.4 Confirm pending action
+
+| | |
+|---|---|
+| **Method** | `POST` |
+| **Path** | `/chat/actions/{action_id}/confirm` |
+| **Roles** | `patient` (own actions only) |
+| **Screen** | Sheba AI chat screen (confirmation card "Confirm" button) |
+| **Description** | Executes a staged `pending` action through the same service functions as the REST API, stores the result message in the chat session, and returns the result. |
+
+**Request body:** empty (no body required).
+
+**Behavior:**
+- **Idempotent:** If `status == "confirmed"`, returns `200 OK` with the previously stored `result` and `assistant_message` without re-executing the write.
+- **Expiry check:** If `status == "pending"` and `now > expires_at` (10 minutes), marks the action `status = "expired"` and returns `409 ACTION_EXPIRED`.
+- **Service execution:** Runs the registered tool executor(s) for all items in the action using the authenticated patient's `uid` (same validation, transactions, dose rules, and hooks—such as `raise_reading_event` on `record_reading`).
+- **Session persistence:** Saves the confirmation result as an assistant message in `chat_sessions/{session_id}/messages` and updates `pending_actions/{action_id}` with `status = "confirmed"`, `result`, and `confirmed_at`.
+- If execution fails due to a service/domain error, marks `status = "failed"` and returns the error.
+
+**Response (200):**
+
+```json
+{
+  "action_id": "act-001",
+  "status": "confirmed",
+  "session_id": "session-001",
+  "result": {
+    "message": "Metformin (500mg) added at 08:00 and 21:00.",
+    "items": [
+      { "medicine_id": "med-001", "name": "Metformin" }
+    ]
+  },
+  "assistant_message": {
+    "id": "msg-003",
+    "role": "assistant",
+    "content": "Metformin (500mg) added at 08:00 and 21:00.",
+    "severity": "green",
+    "metadata": {
+      "action_id": "act-001",
+      "action_status": "confirmed",
+      "tool": "add_medicine"
+    },
+    "created_at": "2026-10-22T14:01:00+06:00"
+  },
+  "severity": "green",
+  "show_emergency_actions": false,
+  "guardian_notified": false
+}
+```
+
+**Errors:**
+- `403 FORBIDDEN` — Caller does not have the `patient` role.
+- `404 NOT_FOUND` — Pending action does not exist for this user.
+- `409 ACTION_EXPIRED` — Action has passed its 10-minute `expires_at` window (or already has `status == "expired"`).
+- `409 ACTION_ALREADY_DONE` — Action is already `cancelled` or `failed`.
+
+---
+
+### 5.5 Cancel pending action
+
+| | |
+|---|---|
+| **Method** | `POST` |
+| **Path** | `/chat/actions/{action_id}/cancel` |
+| **Roles** | `patient` (own actions only) |
+| **Screen** | Sheba AI chat screen (confirmation card "Cancel" button) |
+| **Description** | Cancels a staged `pending` action without modifying domain data and stores a cancellation note in the chat session. |
+
+**Request body:** empty (no body required).
+
+**Behavior:**
+- **Idempotent:** If `status == "cancelled"`, returns `200 OK` with the stored cancellation state without adding duplicate messages.
+- **Expiry check:** If `status == "pending"` and `now > expires_at`, marks `status = "expired"` and returns `409 ACTION_EXPIRED`.
+- Marks `status = "cancelled"` and saves an assistant cancellation message in `chat_sessions/{session_id}/messages`.
+
+**Response (200):**
+
+```json
+{
+  "action_id": "act-001",
+  "status": "cancelled",
+  "session_id": "session-001",
+  "assistant_message": {
+    "id": "msg-003",
+    "role": "assistant",
+    "content": "Okay, I cancelled that change.",
+    "severity": "green",
+    "metadata": {
+      "action_id": "act-001",
+      "action_status": "cancelled",
+      "tool": "add_medicine"
+    },
+    "created_at": "2026-10-22T14:01:00+06:00"
+  }
+}
+```
+
+**Errors:**
+- `403 FORBIDDEN` — Caller does not have the `patient` role.
+- `404 NOT_FOUND` — Pending action does not exist for this user.
+- `409 ACTION_EXPIRED` — Action has passed `expires_at` (or has `status == "expired"`).
+- `409 ACTION_ALREADY_DONE` — Action is already `confirmed` or `failed`.
 
 ---
 
@@ -1427,36 +1556,38 @@ Used by Render health checks and uptime monitoring.
 | 16 | POST | `/chat/messages` | patient | Chat |
 | 17 | GET | `/chat/sessions` | patient | Chat |
 | 18 | GET | `/chat/sessions/{id}/messages` | patient | Chat |
-| 19 | GET | `/doctors/search` | patient, guardian | Doctor |
-| 20 | GET | `/doctors/{id}` | patient, guardian | Doctor |
-| 21 | PATCH | `/doctors/me` | doctor | Doctor |
-| 22 | GET | `/doctors/suggestions` | patient | Doctor |
-| 23 | POST | `/appointments` | patient | Appointment |
-| 24 | GET | `/appointments` | patient, doctor | Appointment |
-| 25 | PATCH | `/appointments/{id}` | patient, doctor | Appointment |
-| 26 | POST | `/appointments/{id}/prescription` | doctor | Appointment |
-| 27 | POST | `/appointments/{id}/prescription/confirm` | patient | Appointment |
-| 28 | POST | `/guardian/invite-code` | patient | Guardian |
-| 29 | POST | `/guardian/connect` | guardian | Guardian |
-| 30 | PATCH | `/guardian/links/{id}` | patient | Guardian |
-| 31 | DELETE | `/guardian/links/{id}` | patient | Guardian |
-| 32 | GET | `/guardian/my-guardians` | patient | Guardian |
-| 33 | GET | `/guardian/my-patients` | guardian | Guardian |
-| 34 | GET | `/guardian/patients/{id}/status` | guardian | Guardian |
-| 35 | GET | `/guardian/patients/{id}/readings` | guardian | Guardian |
-| 36 | GET | `/guardian/alerts` | guardian | Guardian |
-| 37 | PUT | `/notifications/fcm-token` | all roles | Notification |
-| 38 | GET | `/notifications` | all roles | Notification |
-| 39 | PATCH | `/notifications/{id}/read` | all roles | Notification |
-| 40 | GET | `/pdf/doctor-summary` | patient | PDF |
-| 41 | GET | `/pdf/doctor-summary/{patient_id}` | doctor | PDF |
-| 42 | GET | `/admin/doctors/pending` | admin | Admin |
-| 43 | PATCH | `/admin/doctors/{id}/verify` | admin | Admin |
-| 44 | GET | `/admin/users` | admin | Admin |
-| 45 | GET | `/emergency/hospitals` | patient | Emergency |
-| 46 | POST | `/emergency/alert` | patient | Emergency |
-| 47 | POST | `/internal/cron/missed-doses` | cron | Cron |
-| 48 | POST | `/internal/cron/generate-doses` | cron | Cron |
-| 49 | GET | `/health` | public | Health |
+| 19 | POST | `/chat/actions/{id}/confirm` | patient | Chat |
+| 20 | POST | `/chat/actions/{id}/cancel` | patient | Chat |
+| 21 | GET | `/doctors/search` | patient, guardian | Doctor |
+| 22 | GET | `/doctors/{id}` | patient, guardian | Doctor |
+| 23 | PATCH | `/doctors/me` | doctor | Doctor |
+| 24 | GET | `/doctors/suggestions` | patient | Doctor |
+| 25 | POST | `/appointments` | patient | Appointment |
+| 26 | GET | `/appointments` | patient, doctor | Appointment |
+| 27 | PATCH | `/appointments/{id}` | patient, doctor | Appointment |
+| 28 | POST | `/appointments/{id}/prescription` | doctor | Appointment |
+| 29 | POST | `/appointments/{id}/prescription/confirm` | patient | Appointment |
+| 30 | POST | `/guardian/invite-code` | patient | Guardian |
+| 31 | POST | `/guardian/connect` | guardian | Guardian |
+| 32 | PATCH | `/guardian/links/{id}` | patient | Guardian |
+| 33 | DELETE | `/guardian/links/{id}` | patient | Guardian |
+| 34 | GET | `/guardian/my-guardians` | patient | Guardian |
+| 35 | GET | `/guardian/my-patients` | guardian | Guardian |
+| 36 | GET | `/guardian/patients/{id}/status` | guardian | Guardian |
+| 37 | GET | `/guardian/patients/{id}/readings` | guardian | Guardian |
+| 38 | GET | `/guardian/alerts` | guardian | Guardian |
+| 39 | PUT | `/notifications/fcm-token` | all roles | Notification |
+| 40 | GET | `/notifications` | all roles | Notification |
+| 41 | PATCH | `/notifications/{id}/read` | all roles | Notification |
+| 42 | GET | `/pdf/doctor-summary` | patient | PDF |
+| 43 | GET | `/pdf/doctor-summary/{patient_id}` | doctor | PDF |
+| 44 | GET | `/admin/doctors/pending` | admin | Admin |
+| 45 | PATCH | `/admin/doctors/{id}/verify` | admin | Admin |
+| 46 | GET | `/admin/users` | admin | Admin |
+| 47 | GET | `/emergency/hospitals` | patient | Emergency |
+| 48 | POST | `/emergency/alert` | patient | Emergency |
+| 49 | POST | `/internal/cron/missed-doses` | cron | Cron |
+| 50 | POST | `/internal/cron/generate-doses` | cron | Cron |
+| 51 | GET | `/health` | public | Health |
 
-**Total: 49 endpoints**
+**Total: 51 endpoints**

@@ -177,3 +177,25 @@ class ReadingDayGroup {
     required this.readings,
   });
 }
+
+class ReadingFormPrefill {
+  final String type; // 'sugar' | 'bp'
+  final String? sugarValue;
+  final String? sugarUnit;
+  final String? context;
+  final String? systolic;
+  final String? diastolic;
+  final DateTime? measuredAt;
+  final String? notes;
+
+  const ReadingFormPrefill({
+    required this.type,
+    this.sugarValue,
+    this.sugarUnit,
+    this.context,
+    this.systolic,
+    this.diastolic,
+    this.measuredAt,
+    this.notes,
+  });
+}

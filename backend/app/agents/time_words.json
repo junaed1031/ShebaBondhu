@@ -1,0 +1,40 @@
+{
+  "review": "REVIEW: Default 24-hour HH:MM mappings for vague time words (bn, en, banglish) — review before pilot. Always marked as suggested on confirmation cards.",
+  "entries": [
+    {
+      "key": "morning",
+      "time": "08:00",
+      "bn": ["সকাল", "সকালে", "সকালবেলা", "ভোর", "ভোরে"],
+      "en": ["morning", "in the morning", "breakfast", "at breakfast"],
+      "banglish": ["sokal", "sokale", "shokal", "shokale", "bhor", "bhore"]
+    },
+    {
+      "key": "noon",
+      "time": "13:00",
+      "bn": ["দুপুর", "দুপুরে", "দুপুরবেলা", "মধ্যাহ্ন"],
+      "en": ["noon", "midday", "lunch", "at lunch", "lunchtime"],
+      "banglish": ["dupur", "dupure", "dupurela"]
+    },
+    {
+      "key": "afternoon",
+      "time": "17:00",
+      "bn": ["বিকাল", "বিকালে", "বিকেল", "বিকেলে", "বিকালবেলা"],
+      "en": ["afternoon", "in the afternoon"],
+      "banglish": ["bikal", "bikale", "bikel", "bikele"]
+    },
+    {
+      "key": "evening",
+      "time": "19:00",
+      "bn": ["সন্ধ্যা", "সন্ধ্যায়", "সন্ধ্যায়", "সন্ধে", "সন্ধেবেলা"],
+      "en": ["evening", "in the evening"],
+      "banglish": ["sondha", "sondhay", "shondha", "shondhay"]
+    },
+    {
+      "key": "night",
+      "time": "21:00",
+      "bn": ["রাত", "রাতে", "রাত্রি", "রাতবেলা", "ঘুমানোর আগে"],
+      "en": ["night", "at night", "bedtime", "before bed", "before sleep", "dinner"],
+      "banglish": ["rat", "rate", "raat", "raate", "ratre", "ghumanor age"]
+    }
+  ]
+}

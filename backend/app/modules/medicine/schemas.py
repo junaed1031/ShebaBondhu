@@ -10,7 +10,10 @@ from app.core.datetime_utils import (
 
 class MedicineCreate(BaseModel):
     name: str = Field(..., min_length=1, description="Medicine name")
-    dose: str = Field(..., min_length=1, description="Dosage (e.g. 500mg)")
+    dose: str = Field(
+        default="",
+        description="Dosage (e.g. 500mg); may be empty if not specified",
+    )
     frequency: str = Field(..., min_length=1, description="Frequency (e.g. once, twice, thrice, custom)")
     times: list[str] = Field(..., min_length=1, description="Scheduled times in HH:MM format")
     instructions: str | None = Field(default=None, description="e.g. After meals")
@@ -20,13 +23,22 @@ class MedicineCreate(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    @field_validator("name", "dose", "frequency")
+    @field_validator("name", "frequency")
     @classmethod
     def validate_non_empty(cls, v: str) -> str:
         s = v.strip()
         if not s:
             raise ValueError("Field cannot be empty or blank")
         return s
+
+    @field_validator("dose", mode="before")
+    @classmethod
+    def normalize_dose(cls, v: Any) -> str:
+        if v is None:
+            return ""
+        if isinstance(v, str):
+            return v.strip()
+        return str(v).strip()
 
     @field_validator("times")
     @classmethod
@@ -137,7 +149,7 @@ class MedicineUpdate(BaseModel):
 class MedicineResponse(BaseModel):
     id: str
     name: str
-    dose: str
+    dose: str = ""
     frequency: str
     times: list[str]
     instructions: str | None = None

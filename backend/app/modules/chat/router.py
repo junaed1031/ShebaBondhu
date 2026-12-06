@@ -5,8 +5,10 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.core.security import User, require_role
 from app.modules.chat.schemas import (
+    CancelActionResponse,
     ChatMessageListResponse,
     ChatSessionListResponse,
+    ConfirmActionResponse,
     SendMessageRequest,
     SendMessageResponse,
 )
@@ -79,4 +81,44 @@ async def list_session_messages(
         session_id=session_id,
         limit=limit,
         cursor=cursor,
+    )
+
+
+@router.post(
+    "/actions/{action_id}/confirm",
+    response_model=ConfirmActionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Confirm and execute a pending chat action (patient only)",
+)
+async def confirm_action(
+    action_id: str,
+    current_user: User = Depends(require_role("patient")),
+    chat_service: ChatService = Depends(get_chat_service),
+    now: datetime | None = Depends(get_now),
+) -> Any:
+    """Execute a staged pending action once (idempotent) and store the result in the session."""
+    return await chat_service.confirm_action(
+        user=current_user,
+        action_id=action_id,
+        now=now,
+    )
+
+
+@router.post(
+    "/actions/{action_id}/cancel",
+    response_model=CancelActionResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Cancel a pending chat action (patient only)",
+)
+async def cancel_action(
+    action_id: str,
+    current_user: User = Depends(require_role("patient")),
+    chat_service: ChatService = Depends(get_chat_service),
+    now: datetime | None = Depends(get_now),
+) -> Any:
+    """Cancel a staged pending action (idempotent) without modifying domain data."""
+    return await chat_service.cancel_action(
+        user=current_user,
+        action_id=action_id,
+        now=now,
     )

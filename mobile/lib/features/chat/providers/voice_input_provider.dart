@@ -322,9 +322,11 @@ class VoiceInputState {
 class VoiceInputNotifier extends Notifier<VoiceInputState> {
   bool _stoppedByUser = false;
   bool _receivedAnyWords = false;
+  bool _finishedNotified = false;
   String _activeAppLanguage = 'en';
   void Function(String recognizedWords)? _activeOnWords;
   VoidCallback? _activeFallbackToTyping;
+  VoidCallback? _activeOnFinished;
 
   SpeechEngine get _engine => ref.read(speechEngineProvider);
 
@@ -334,15 +336,25 @@ class VoiceInputNotifier extends Notifier<VoiceInputState> {
     ref.onDispose(() {
       _activeOnWords = null;
       _activeFallbackToTyping = null;
+      _activeOnFinished = null;
       unawaited(engine.cancel());
     });
     return const VoiceInputState();
+  }
+
+  void _notifyFinishedIfEligible() {
+    if (_finishedNotified || _stoppedByUser || !_receivedAnyWords) {
+      return;
+    }
+    _finishedNotified = true;
+    _activeOnFinished?.call();
   }
 
   Future<void> toggleListening({
     required String appLanguage,
     required void Function(String recognizedWords) onWords,
     required VoidCallback onFallbackToTyping,
+    VoidCallback? onFinished,
   }) async {
     if (state.isInitializing) {
       return;
@@ -354,9 +366,11 @@ class VoiceInputNotifier extends Notifier<VoiceInputState> {
 
     _stoppedByUser = false;
     _receivedAnyWords = false;
+    _finishedNotified = false;
     _activeAppLanguage = appLanguage;
     _activeOnWords = onWords;
     _activeFallbackToTyping = onFallbackToTyping;
+    _activeOnFinished = onFinished;
 
     state = const VoiceInputState(
       isListening: false,
@@ -441,6 +455,7 @@ class VoiceInputNotifier extends Notifier<VoiceInputState> {
             isListening: false,
             isInitializing: false,
           );
+          _notifyFinishedIfEligible();
         }
       },
     );
@@ -546,6 +561,7 @@ class VoiceInputNotifier extends Notifier<VoiceInputState> {
           isListening: false,
           isInitializing: false,
         );
+        _notifyFinishedIfEligible();
       }
     } else if (status == SpeechToText.notListeningStatus) {
       state = state.copyWith(

@@ -8,17 +8,34 @@ import 'package:sheba_bondhu/core/utils/location_service.dart';
 import 'package:sheba_bondhu/core/utils/time_format.dart';
 import 'package:sheba_bondhu/features/chat/widgets/emergency_card.dart';
 import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
+import 'package:sheba_bondhu/features/readings/data/reading_models.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/features/readings/providers/reading_provider.dart';
 import 'package:sheba_bondhu/shared/widgets/primary_button.dart';
 
+class AddReadingRouteArgs {
+  final String? initialType;
+  final ReadingFormPrefill? prefill;
+  final VoidCallback? onSaved;
+
+  const AddReadingRouteArgs({
+    this.initialType,
+    this.prefill,
+    this.onSaved,
+  });
+}
+
 class AddReadingScreen extends ConsumerStatefulWidget {
   final String? initialType;
+  final ReadingFormPrefill? prefill;
+  final VoidCallback? onSaved;
   final EmergencyUrlLauncher? urlLauncher;
 
   const AddReadingScreen({
     super.key,
     this.initialType,
+    this.prefill,
+    this.onSaved,
     this.urlLauncher,
   });
 
@@ -48,9 +65,29 @@ class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedType = widget.initialType == 'bp' ? 'bp' : 'sugar';
-    _selectedSugarUnit = ref.read(lastSugarUnitProvider);
-    _measuredAt = DateTime.now();
+    final prefill = widget.prefill;
+    if (prefill != null) {
+      _selectedType = prefill.type == 'bp' ? 'bp' : 'sugar';
+      _selectedSugarUnit = prefill.sugarUnit ?? ref.read(lastSugarUnitProvider);
+      if (prefill.sugarValue != null && prefill.sugarValue!.isNotEmpty) {
+        _sugarValueController.text = prefill.sugarValue!;
+      }
+      if (prefill.systolic != null && prefill.systolic!.isNotEmpty) {
+        _systolicController.text = prefill.systolic!;
+      }
+      if (prefill.diastolic != null && prefill.diastolic!.isNotEmpty) {
+        _diastolicController.text = prefill.diastolic!;
+      }
+      _selectedContext = prefill.context;
+      _measuredAt = prefill.measuredAt ?? DateTime.now();
+      if (prefill.notes != null && prefill.notes!.isNotEmpty) {
+        _notesController.text = prefill.notes!;
+      }
+    } else {
+      _selectedType = widget.initialType == 'bp' ? 'bp' : 'sugar';
+      _selectedSugarUnit = ref.read(lastSugarUnitProvider);
+      _measuredAt = DateTime.now();
+    }
   }
 
   @override
@@ -205,6 +242,8 @@ class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
           .submitReading(fullPayload);
       if (!mounted) return;
 
+      widget.onSaved?.call();
+
       final resolution = mapSeverityToCard(
         severity: created.severity,
         guardianNotified: created.guardianNotified,
@@ -221,12 +260,12 @@ class _AddReadingScreenState extends ConsumerState<AddReadingScreen> {
       if (resolution.kind == SeverityCardKind.none) {
         try {
           if (context.canPop()) {
-            context.pop();
+            context.pop(true);
           } else {
             context.go('/home');
           }
         } catch (_) {
-          Navigator.of(context).maybePop();
+          Navigator.of(context).maybePop(true);
         }
       } else {
         setState(() {

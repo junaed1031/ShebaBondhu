@@ -9,6 +9,8 @@ import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_repository.dart';
 import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
+import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
+import 'package:sheba_bondhu/features/readings/providers/reading_provider.dart';
 
 typedef ClockFn = DateTime Function();
 
@@ -54,6 +56,69 @@ ChatSendErrorKind classifyChatSendError(Object err) {
   return ChatSendErrorKind.llmUnavailable;
 }
 
+String? _extractApiErrorCode(Object err) {
+  if (err is ApiException) {
+    return err.code;
+  }
+  if (err is DioException) {
+    return ApiException.fromDioException(err).code;
+  }
+  return null;
+}
+
+enum PendingActionUiStatus {
+  pending,
+  confirming,
+  cancelling,
+  confirmed,
+  cancelled,
+  expired,
+  alreadyDone,
+}
+
+enum PendingActionErrorKind {
+  expired,
+  alreadyDone,
+  failed,
+}
+
+class TrackedPendingAction {
+  final PendingActionModel action;
+  final String anchorMessageId;
+  final PendingActionUiStatus status;
+  final PendingActionErrorKind? errorKind;
+
+  const TrackedPendingAction({
+    required this.action,
+    required this.anchorMessageId,
+    this.status = PendingActionUiStatus.pending,
+    this.errorKind,
+  });
+
+  bool get isTerminal =>
+      status == PendingActionUiStatus.confirmed ||
+      status == PendingActionUiStatus.cancelled ||
+      status == PendingActionUiStatus.expired ||
+      status == PendingActionUiStatus.alreadyDone;
+
+  bool get isBusy =>
+      status == PendingActionUiStatus.confirming ||
+      status == PendingActionUiStatus.cancelling;
+
+  TrackedPendingAction copyWith({
+    PendingActionUiStatus? status,
+    PendingActionErrorKind? errorKind,
+    bool clearErrorKind = false,
+  }) {
+    return TrackedPendingAction(
+      action: action,
+      anchorMessageId: anchorMessageId,
+      status: status ?? this.status,
+      errorKind: clearErrorKind ? null : (errorKind ?? this.errorKind),
+    );
+  }
+}
+
 class ChatViewState {
   final String? activeSessionId;
   final List<ChatMessageModel> messages;
@@ -62,6 +127,7 @@ class ChatViewState {
   final DateTime? rateLimitedUntilUtc;
   final SeverityCardResolution? activeEmergency;
   final LocationCoordinates? lastLocation;
+  final Map<String, TrackedPendingAction> pendingActionsByMessageId;
 
   const ChatViewState({
     required this.activeSessionId,
@@ -71,6 +137,7 @@ class ChatViewState {
     this.rateLimitedUntilUtc,
     this.activeEmergency,
     this.lastLocation,
+    this.pendingActionsByMessageId = const {},
   });
 
   bool isRateLimitedAt(DateTime now) {
@@ -96,6 +163,7 @@ class ChatViewState {
     bool clearActiveEmergency = false,
     LocationCoordinates? lastLocation,
     bool clearLastLocation = false,
+    Map<String, TrackedPendingAction>? pendingActionsByMessageId,
   }) {
     return ChatViewState(
       activeSessionId: clearActiveSessionId
@@ -112,6 +180,8 @@ class ChatViewState {
           : (activeEmergency ?? this.activeEmergency),
       lastLocation:
           clearLastLocation ? null : (lastLocation ?? this.lastLocation),
+      pendingActionsByMessageId:
+          pendingActionsByMessageId ?? this.pendingActionsByMessageId,
     );
   }
 }
@@ -279,6 +349,43 @@ class ChatNotifier extends AsyncNotifier<ChatViewState> {
           ? resolution
           : current.activeEmergency;
 
+      final updatedPendingActions = Map<String, TrackedPendingAction>.from(
+        current.pendingActionsByMessageId,
+      );
+      final actionStatusMeta =
+          res.assistantMessage.metadata['action_status']?.toString();
+      final resolvedActionId =
+          res.assistantMessage.metadata['action_id']?.toString();
+
+      if (res.reasonCode == 'action_confirmed' ||
+          actionStatusMeta == 'confirmed') {
+        _markTrackedActions(
+          updatedPendingActions,
+          actionId: resolvedActionId,
+          status: PendingActionUiStatus.confirmed,
+        );
+        _refreshDomainProviders();
+      } else if (res.reasonCode == 'action_cancelled' ||
+          actionStatusMeta == 'cancelled') {
+        _markTrackedActions(
+          updatedPendingActions,
+          actionId: resolvedActionId,
+          status: PendingActionUiStatus.cancelled,
+        );
+      }
+
+      if (res.pendingAction != null) {
+        _markTrackedActions(
+          updatedPendingActions,
+          status: PendingActionUiStatus.cancelled,
+        );
+        updatedPendingActions[res.assistantMessage.id] = TrackedPendingAction(
+          action: res.pendingAction!,
+          anchorMessageId: res.assistantMessage.id,
+          status: PendingActionUiStatus.pending,
+        );
+      }
+
       state = AsyncValue.data(
         current.copyWith(
           activeSessionId: res.sessionId,
@@ -287,6 +394,7 @@ class ChatNotifier extends AsyncNotifier<ChatViewState> {
           clearSendError: true,
           activeEmergency: nextEmergency,
           lastLocation: location ?? current.lastLocation,
+          pendingActionsByMessageId: updatedPendingActions,
         ),
       );
       ref.invalidate(chatSessionsProvider);
@@ -314,6 +422,262 @@ class ChatNotifier extends AsyncNotifier<ChatViewState> {
       }
       return false;
     }
+  }
+
+  void _refreshDomainProviders() {
+    ref.invalidate(medicineListProvider);
+    ref.invalidate(todayDosesProvider);
+    ref.invalidate(weeklyAdherenceProvider);
+    ref.invalidate(healthSnapshotProvider);
+    ref.invalidate(readingHistoryProvider);
+    ref.invalidate(chatSessionsProvider);
+  }
+
+  void _markTrackedActions(
+    Map<String, TrackedPendingAction> map, {
+    String? actionId,
+    required PendingActionUiStatus status,
+  }) {
+    for (final entry in map.entries.toList()) {
+      final matches = actionId != null && actionId.isNotEmpty
+          ? entry.value.action.id == actionId
+          : entry.value.status == PendingActionUiStatus.pending;
+      if (matches && !entry.value.isTerminal) {
+        map[entry.key] = entry.value.copyWith(
+          status: status,
+          clearErrorKind: true,
+        );
+      }
+    }
+  }
+
+  TrackedPendingAction? _findTrackedAction(
+    ChatViewState chatState,
+    String actionId,
+  ) {
+    for (final entry in chatState.pendingActionsByMessageId.values) {
+      if (entry.action.id == actionId) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
+  void _updateTrackedAction(
+    String anchorMessageId,
+    TrackedPendingAction updated,
+  ) {
+    final current = state.value;
+    if (current == null) return;
+    final nextMap = Map<String, TrackedPendingAction>.from(
+      current.pendingActionsByMessageId,
+    );
+    nextMap[anchorMessageId] = updated;
+    state = AsyncValue.data(
+      current.copyWith(pendingActionsByMessageId: nextMap),
+    );
+  }
+
+  Future<void> confirmPendingAction(String actionId) async {
+    final current = state.value;
+    if (current == null) return;
+    final tracked = _findTrackedAction(current, actionId);
+    if (tracked == null || tracked.isTerminal || tracked.isBusy) return;
+
+    _updateTrackedAction(
+      tracked.anchorMessageId,
+      tracked.copyWith(
+        status: PendingActionUiStatus.confirming,
+        clearErrorKind: true,
+      ),
+    );
+
+    try {
+      final res =
+          await ref.read(chatRepositoryProvider).confirmAction(actionId);
+      if (!ref.mounted) return;
+      final latest = state.value;
+      if (latest == null) return;
+
+      final existingIds = latest.messages
+          .map((m) => m.id)
+          .where((id) => id.isNotEmpty)
+          .toSet();
+      final updatedMessages = List<ChatMessageModel>.from(latest.messages);
+      if (res.assistantMessage.id.isEmpty ||
+          existingIds.add(res.assistantMessage.id)) {
+        updatedMessages.add(res.assistantMessage);
+      }
+
+      final resolution = mapSeverityToCard(
+        severity: res.severity,
+        metadata: res.assistantMessage.metadata,
+        guardianNotified: res.guardianNotified,
+        hasGuardians: res.hasGuardians,
+      );
+      final nextEmergency = (resolution.kind == SeverityCardKind.red ||
+              resolution.kind == SeverityCardKind.selfHarm)
+          ? resolution
+          : latest.activeEmergency;
+
+      final nextMap = Map<String, TrackedPendingAction>.from(
+        latest.pendingActionsByMessageId,
+      );
+      nextMap[tracked.anchorMessageId] = tracked.copyWith(
+        status: PendingActionUiStatus.confirmed,
+        clearErrorKind: true,
+      );
+
+      state = AsyncValue.data(
+        latest.copyWith(
+          messages: updatedMessages,
+          activeEmergency: nextEmergency,
+          pendingActionsByMessageId: nextMap,
+        ),
+      );
+      _refreshDomainProviders();
+    } catch (e) {
+      if (!ref.mounted) return;
+      final code = _extractApiErrorCode(e);
+      if (code == 'ACTION_EXPIRED') {
+        _updateTrackedAction(
+          tracked.anchorMessageId,
+          tracked.copyWith(
+            status: PendingActionUiStatus.expired,
+            errorKind: PendingActionErrorKind.expired,
+          ),
+        );
+      } else if (code == 'ACTION_ALREADY_DONE') {
+        _updateTrackedAction(
+          tracked.anchorMessageId,
+          tracked.copyWith(
+            status: PendingActionUiStatus.alreadyDone,
+            errorKind: PendingActionErrorKind.alreadyDone,
+          ),
+        );
+      } else {
+        _updateTrackedAction(
+          tracked.anchorMessageId,
+          tracked.copyWith(
+            status: PendingActionUiStatus.pending,
+            errorKind: PendingActionErrorKind.failed,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> cancelPendingAction(String actionId) async {
+    final current = state.value;
+    if (current == null) return;
+    final tracked = _findTrackedAction(current, actionId);
+    if (tracked == null || tracked.isTerminal || tracked.isBusy) return;
+
+    _updateTrackedAction(
+      tracked.anchorMessageId,
+      tracked.copyWith(
+        status: PendingActionUiStatus.cancelling,
+        clearErrorKind: true,
+      ),
+    );
+
+    try {
+      final res = await ref.read(chatRepositoryProvider).cancelAction(actionId);
+      if (!ref.mounted) return;
+      final latest = state.value;
+      if (latest == null) return;
+
+      final existingIds = latest.messages
+          .map((m) => m.id)
+          .where((id) => id.isNotEmpty)
+          .toSet();
+      final updatedMessages = List<ChatMessageModel>.from(latest.messages);
+      if (res.assistantMessage.id.isEmpty ||
+          existingIds.add(res.assistantMessage.id)) {
+        updatedMessages.add(res.assistantMessage);
+      }
+
+      final nextMap = Map<String, TrackedPendingAction>.from(
+        latest.pendingActionsByMessageId,
+      );
+      nextMap[tracked.anchorMessageId] = tracked.copyWith(
+        status: PendingActionUiStatus.cancelled,
+        clearErrorKind: true,
+      );
+
+      state = AsyncValue.data(
+        latest.copyWith(
+          messages: updatedMessages,
+          pendingActionsByMessageId: nextMap,
+        ),
+      );
+      ref.invalidate(chatSessionsProvider);
+    } catch (e) {
+      if (!ref.mounted) return;
+      final code = _extractApiErrorCode(e);
+      if (code == 'ACTION_EXPIRED') {
+        _updateTrackedAction(
+          tracked.anchorMessageId,
+          tracked.copyWith(
+            status: PendingActionUiStatus.expired,
+            errorKind: PendingActionErrorKind.expired,
+          ),
+        );
+      } else if (code == 'ACTION_ALREADY_DONE') {
+        _updateTrackedAction(
+          tracked.anchorMessageId,
+          tracked.copyWith(
+            status: PendingActionUiStatus.alreadyDone,
+            errorKind: PendingActionErrorKind.alreadyDone,
+          ),
+        );
+      } else {
+        _updateTrackedAction(
+          tracked.anchorMessageId,
+          tracked.copyWith(
+            status: PendingActionUiStatus.pending,
+            errorKind: PendingActionErrorKind.failed,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> cancelPendingActionAfterEdit(String actionId) async {
+    final current = state.value;
+    if (current == null) return;
+    final tracked = _findTrackedAction(current, actionId);
+    if (tracked != null && !tracked.isTerminal) {
+      _updateTrackedAction(
+        tracked.anchorMessageId,
+        tracked.copyWith(
+          status: PendingActionUiStatus.cancelled,
+          clearErrorKind: true,
+        ),
+      );
+    }
+    try {
+      await ref.read(chatRepositoryProvider).cancelAction(actionId);
+      if (ref.mounted) {
+        ref.invalidate(chatSessionsProvider);
+      }
+    } catch (_) {
+      // Saving through the normal REST API already succeeded; ignore cancel errors.
+    }
+  }
+
+  void markPendingActionExpired(String actionId) {
+    final current = state.value;
+    if (current == null) return;
+    final tracked = _findTrackedAction(current, actionId);
+    if (tracked == null || tracked.isTerminal) return;
+    _updateTrackedAction(
+      tracked.anchorMessageId,
+      tracked.copyWith(
+        status: PendingActionUiStatus.expired,
+        errorKind: PendingActionErrorKind.expired,
+      ),
+    );
   }
 }
 

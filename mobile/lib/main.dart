@@ -9,6 +9,7 @@ import 'package:sheba_bondhu/core/routing/app_router.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/theme/theme_mode_provider.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/chat/providers/voice_settings_provider.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/push_notification_handler.dart';
 import 'package:sheba_bondhu/firebase_options.dart';
@@ -55,9 +56,11 @@ void main() async {
   }
 
   ThemeMode initialThemeMode = ThemeMode.system;
+  bool initialVoiceAutoSend = true;
   try {
     final prefs = await SharedPreferences.getInstance();
     initialThemeMode = themeModeFromStorage(prefs.getString(kThemeModePrefsKey));
+    initialVoiceAutoSend = prefs.getBool(kVoiceAutoSendPrefsKey) ?? true;
   } catch (e) {
     debugPrint('Theme mode preference load notice: $e');
   }
@@ -66,6 +69,7 @@ void main() async {
     ProviderScope(
       overrides: [
         initialThemeModeProvider.overrideWithValue(initialThemeMode),
+        initialVoiceAutoSendProvider.overrideWithValue(initialVoiceAutoSend),
       ],
       child: const ShebaBondhuApp(),
     ),

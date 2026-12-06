@@ -51,6 +51,177 @@ class ChatMessageModel {
   }
 }
 
+class PendingActionFieldModel {
+  final String label;
+  final String value;
+
+  const PendingActionFieldModel({
+    required this.label,
+    required this.value,
+  });
+
+  factory PendingActionFieldModel.fromJson(Map<String, dynamic> json) {
+    return PendingActionFieldModel(
+      label: json['label']?.toString() ?? '',
+      value: json['value']?.toString() ?? '',
+    );
+  }
+}
+
+class PendingActionModel {
+  final String id;
+  final String title;
+  final List<PendingActionFieldModel> fields;
+  final List<String> warnings;
+  final String expiresAt;
+  final String? tool;
+
+  const PendingActionModel({
+    required this.id,
+    required this.title,
+    this.fields = const [],
+    this.warnings = const [],
+    required this.expiresAt,
+    this.tool,
+  });
+
+  DateTime? get expiresAtUtc => DateTime.tryParse(expiresAt.trim())?.toUtc();
+
+  bool get supportsEdit =>
+      tool == 'add_medicine' ||
+      tool == 'update_medicine' ||
+      tool == 'record_reading';
+
+  factory PendingActionModel.fromJson(
+    Map<String, dynamic> json, {
+    String? fallbackTool,
+  }) {
+    final rawFields = json['fields'] as List<dynamic>? ?? const [];
+    final rawWarnings = json['warnings'] as List<dynamic>? ?? const [];
+    final parsedTool = json['tool']?.toString().trim();
+    final effectiveTool = (parsedTool != null && parsedTool.isNotEmpty)
+        ? parsedTool
+        : (fallbackTool != null && fallbackTool.trim().isNotEmpty
+            ? fallbackTool.trim()
+            : null);
+
+    return PendingActionModel(
+      id: json['id']?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      fields: rawFields
+          .whereType<Map<String, dynamic>>()
+          .map(PendingActionFieldModel.fromJson)
+          .toList(),
+      warnings: rawWarnings
+          .map((e) => e.toString())
+          .where((s) => s.trim().isNotEmpty)
+          .toList(),
+      expiresAt: json['expires_at']?.toString() ?? '',
+      tool: effectiveTool,
+    );
+  }
+}
+
+class ActionResultModel {
+  final String message;
+  final List<Map<String, dynamic>> items;
+
+  const ActionResultModel({
+    required this.message,
+    this.items = const [],
+  });
+
+  factory ActionResultModel.fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'] as List<dynamic>? ?? const [];
+    return ActionResultModel(
+      message: json['message']?.toString() ?? '',
+      items: rawItems
+          .whereType<Map<String, dynamic>>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList(),
+    );
+  }
+}
+
+class ConfirmActionResponseModel {
+  final String actionId;
+  final String status;
+  final String sessionId;
+  final ActionResultModel result;
+  final ChatMessageModel assistantMessage;
+  final String severity;
+  final bool showEmergencyActions;
+  final bool guardianNotified;
+  final bool hasGuardians;
+
+  const ConfirmActionResponseModel({
+    required this.actionId,
+    required this.status,
+    required this.sessionId,
+    required this.result,
+    required this.assistantMessage,
+    this.severity = 'green',
+    this.showEmergencyActions = false,
+    this.guardianNotified = false,
+    this.hasGuardians = false,
+  });
+
+  factory ConfirmActionResponseModel.fromJson(Map<String, dynamic> json) {
+    final rawAssistant = ChatMessageModel.fromJson(
+      json['assistant_message'] is Map<String, dynamic>
+          ? json['assistant_message'] as Map<String, dynamic>
+          : const {},
+    );
+    final severity =
+        json['severity']?.toString() ?? rawAssistant.severity ?? 'green';
+    return ConfirmActionResponseModel(
+      actionId: json['action_id']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'confirmed',
+      sessionId: json['session_id']?.toString() ?? '',
+      result: ActionResultModel.fromJson(
+        json['result'] is Map<String, dynamic>
+            ? json['result'] as Map<String, dynamic>
+            : const {},
+      ),
+      assistantMessage: rawAssistant.copyWith(
+        severity: rawAssistant.severity ?? severity,
+      ),
+      severity: severity,
+      showEmergencyActions:
+          json['show_emergency_actions'] as bool? ?? (severity == 'red'),
+      guardianNotified: json['guardian_notified'] as bool? ?? false,
+      hasGuardians: json['has_guardians'] as bool? ?? false,
+    );
+  }
+}
+
+class CancelActionResponseModel {
+  final String actionId;
+  final String status;
+  final String sessionId;
+  final ChatMessageModel assistantMessage;
+
+  const CancelActionResponseModel({
+    required this.actionId,
+    required this.status,
+    required this.sessionId,
+    required this.assistantMessage,
+  });
+
+  factory CancelActionResponseModel.fromJson(Map<String, dynamic> json) {
+    return CancelActionResponseModel(
+      actionId: json['action_id']?.toString() ?? '',
+      status: json['status']?.toString() ?? 'cancelled',
+      sessionId: json['session_id']?.toString() ?? '',
+      assistantMessage: ChatMessageModel.fromJson(
+        json['assistant_message'] is Map<String, dynamic>
+            ? json['assistant_message'] as Map<String, dynamic>
+            : const {},
+      ),
+    );
+  }
+}
+
 class SendMessageResponseModel {
   final String sessionId;
   final ChatMessageModel userMessage;
@@ -61,6 +232,7 @@ class SendMessageResponseModel {
   final bool suggestDoctor;
   final bool guardianNotified;
   final bool hasGuardians;
+  final PendingActionModel? pendingAction;
 
   const SendMessageResponseModel({
     required this.sessionId,
@@ -72,6 +244,7 @@ class SendMessageResponseModel {
     this.suggestDoctor = false,
     this.guardianNotified = false,
     this.hasGuardians = false,
+    this.pendingAction,
   });
 
   factory SendMessageResponseModel.fromJson(Map<String, dynamic> json) {
@@ -90,6 +263,14 @@ class SendMessageResponseModel {
     if (reasonCode.isNotEmpty && !mergedMeta.containsKey('reason_code')) {
       mergedMeta['reason_code'] = reasonCode;
     }
+
+    final rawPending = json['pending_action'];
+    final pendingAction = rawPending is Map<String, dynamic>
+        ? PendingActionModel.fromJson(
+            rawPending,
+            fallbackTool: mergedMeta['pending_tool']?.toString(),
+          )
+        : null;
 
     return SendMessageResponseModel(
       sessionId: json['session_id']?.toString() ?? '',
@@ -110,6 +291,7 @@ class SendMessageResponseModel {
           json['suggest_doctor'] as bool? ?? (severity == 'yellow'),
       guardianNotified: json['guardian_notified'] as bool? ?? false,
       hasGuardians: json['has_guardians'] as bool? ?? false,
+      pendingAction: pendingAction,
     );
   }
 }

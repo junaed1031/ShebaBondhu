@@ -9,6 +9,7 @@ import 'package:sheba_bondhu/core/network/api_client.dart';
 import 'package:sheba_bondhu/core/theme/theme_mode_provider.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/chat/providers/voice_settings_provider.dart';
 import 'package:sheba_bondhu/features/home/home_screen.dart';
 import 'package:sheba_bondhu/features/profile/data/profile_repository.dart';
 import 'package:sheba_bondhu/features/profile/screens/profile_screen.dart';
@@ -269,6 +270,55 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(container.read(themeModeProvider), ThemeMode.dark);
+    });
+
+    testWidgets(
+        'voice auto-send switch defaults to ON and updates voiceAutoSendProvider + SharedPreferences',
+        (WidgetTester tester) async {
+      setPhoneViewport(tester);
+      SharedPreferences.setMockInitialValues({});
+
+      const profile = UserModel(
+        uid: 'uid-patient-1',
+        name: 'Rahela Begum',
+        email: 'rahela@example.com',
+        role: 'patient',
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          profileRepositoryProvider.overrideWithValue(fakeRepo),
+          sessionProvider
+              .overrideWith(() => FakeProfileSessionNotifier(profile)),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: Locale('en'),
+            home: ProfileScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(container.read(voiceAutoSendProvider), isTrue);
+      final switchFinder =
+          find.byKey(const Key('profile_voice_auto_send_switch'));
+      await tester.ensureVisible(switchFinder);
+      expect(find.text('Send voice messages automatically'), findsOneWidget);
+
+      await tester.tap(switchFinder);
+      await tester.pumpAndSettle();
+
+      expect(container.read(voiceAutoSendProvider), isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(kVoiceAutoSendPrefsKey), isFalse);
     });
   });
 

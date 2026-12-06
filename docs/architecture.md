@@ -58,8 +58,9 @@ Version 1.0 | 22 October 2026
 │                             │                                        │
 │  ┌──────────────────────────┴─────────────────────────────────────┐  │
 │  │                   Agent Layer                                   │  │
-│  │  Orchestrator → Triage │ Medicine │ Guardian Alert │            │  │
-│  │                 Doctor Match (+ PDF generation)                 │  │
+│  │  Runtime (Tool Calling + Confirmation) → Tool Registry          │  │
+│  │  • Safety Rules (RED)   • Medicine & Health Tracking Tools      │  │
+│  │  • Guardian Alert Hook  • Doctor / Family / Records (future)    │  │
 │  │  ┌──────────────┐                                               │  │
 │  │  │ LLM Wrapper  │ (provider-agnostic: Gemini / Claude / GPT)   │  │
 │  │  └──────────────┘                                               │  │
@@ -100,8 +101,8 @@ External trigger:
 |-------|---------------|-------|
 | **Middleware** | Auth verification, RBAC, rate limiting, CORS, logging | No business logic. Every request gets a correlation ID. |
 | **Router / API** | HTTP endpoint definitions, request validation (Pydantic), response serialization | Thin. Calls service layer. Never touches Firestore directly. |
-| **Service** | Business logic, orchestration between repos and agents | May call multiple repos in a single operation. Raises domain exceptions. |
-| **Agent** | AI agent logic: orchestration, triage rules, medicine logic, guardian alerts, doctor matching, PDF generation | Accesses LLM wrapper for AI calls. Uses repos for data. |
+| **Service** | Business logic, validation, authorization, side-effect hooks, orchestration between repos and agents | May call multiple repos in a single operation. Raises domain exceptions. Reused directly by Agent tool executors. |
+| **Agent** | Single tool-calling runtime (`google-genai` function calling with a tool group + policy), deterministic RED safety rules, deterministic yes/no confirmation check, and shared Tool Registry | Agents are an LLM + tool group + policy, not separate services. Tools call the same Service functions as REST endpoints. Accesses LLM Wrapper for AI calls. |
 | **Repository** | Firestore CRUD, query building, denormalization writes | Only layer that imports `google-cloud-firestore`. One repo class per collection family. |
 | **LLM Wrapper** | Provider-agnostic interface for language model calls | Abstracts model selection, prompt formatting, token limits, retries, caching. |
 
@@ -114,8 +115,8 @@ Router → Service → Agent → LLM Wrapper
 ```
 
 - Routers depend on Services, never on Repos.
-- Services depend on Repos and may invoke Agents.
-- Agents depend on Repos (for data) and LLM Wrapper (for AI).
+- Services depend on Repos and may invoke the Agent runtime.
+- Agent tool executors call the **same** Service functions used by REST routers (sharing validation, authorization, and hooks like reading triage and dose rules); read/safety helpers may also read via Repos and call LLM Wrapper.
 - Repos depend only on the Firestore SDK.
 - No circular dependencies. No layer skipping.
 
@@ -305,102 +306,129 @@ async def list_patients(user = Depends(require_role("guardian"))):
 
 ---
 
-## 6. Agent Orchestration Flow
+## 6. Agent Runtime & Orchestration Flow (Slice 4.4)
 
-### 6.1 Architecture
+### 6.1 Core model
 
-```
-                   ┌─────────────────┐
-  Chat message ──▶ │  Orchestrator   │
-  System event ──▶ │                 │
-                   └───────┬─────────┘
-                           │ routes to
-              ┌────────────┼────────────────┐
-              ▼            ▼                ▼
-     ┌──────────────┐ ┌──────────┐  ┌─────────────┐
-     │ Triage Agent │ │ Medicine │  │ Doctor Match │
-     │              │ │  Agent   │  │    Agent     │
-     └──────┬───────┘ └────┬─────┘  └──────┬──────┘
-            │              │               │
-            ▼              ▼               ▼
-     ┌─────────────────────────────────────────────┐
-     │          Guardian Alert Agent                │
-     │  (triggered by events from other agents)     │
-     └─────────────────────────────────────────────┘
-```
-
-### 6.2 Chat message flow
+Agents are **an LLM with a tool group and a policy**, not separate microservices or separate agent classes. Each user chat message (including transcribed voice messages) triggers **at most one LLM call**.
 
 ```
-1. User sends message via POST /chat/messages
-2. ChatService saves user message to Firestore
-3. ChatService calls Orchestrator.handle(message, context)
-4. Orchestrator classifies intent:
-   a. Symptom/health concern → Triage Agent
-   b. Medicine question → Medicine Agent
-   c. Doctor/appointment request → Doctor Match Agent
-   d. General health question → Direct LLM call with safety prompt
-5. Selected agent processes:
-   - Triage: safety rules first → if ambiguous → LLM → severity (green/yellow/red)
-   - If RED: agent raises EmergencyEvent
-   - If YELLOW: agent returns doctor recommendation context
-6. Orchestrator collects agent response
-7. If EmergencyEvent raised → Guardian Alert Agent fires
-8. ChatService saves assistant message to Firestore
-9. Response returned to Flutter → displayed in chat
+User message (text or voice STT)
+       │
+       ▼
+  1. Triage safety rules (RED)        ──match──▶ Immediate RED emergency pipeline
+       │ (no match)                              (no confirmation wait, no LLM needed)
+       ▼
+  2. Deterministic yes/no check       ──match──▶ Confirm or cancel active pending_action
+       │ (only if pending_action                 (no LLM call)
+       │  exists; else treat as new msg)
+       ▼
+  3. Deterministic read answers       ──match──▶ Direct schedule / interaction response
+       │ (Slice 4.3 fast path)                   (no LLM call)
+       ▼
+  4. Single LLM tool-calling call     ──▶ FunctionCallingConfigMode.ANY (required call)
+       │                                  AutomaticFunctionCallingConfig(disable=True)
+       ├── reply(severity, reason_code, text)  ──▶ Ordinary answer (replaces JSON schema)
+       ├── read tool(s) (max 3 calls)          ──▶ Execute via Service → deterministic format
+       └── write tool(s) (≤5 same-tool calls)  ──▶ Validate → stage pending_action card (+ optional reply)
 ```
 
-### 6.3 Agent interface
+### 6.2 Chat message pipeline
+
+1. User sends a message via `POST /chat/messages` (or voice STT output auto-sent to the same endpoint).
+2. `ChatService` persists the user message in `chat_sessions/{session_id}/messages`.
+3. **Step 1 — RED safety rules first (Slice 4.2, unchanged):** Deterministic `RED_RULES` run before any confirmation check or LLM call. A RED symptom or reading in the message never waits for a pending action confirmation: it immediately triggers `GuardianAlertAgent` (if `notify_guardian` is true), marks `daily_summaries/{today}.has_emergency = true`, and returns `severity: "red"` with `show_emergency_actions: true`.
+4. **Step 2 — Deterministic yes/no confirmation check:** Only when an active, unexpired `pending` action exists in `users/{uid}/pending_actions` for this `session_id`, the runtime checks the normalized message against curated word lists in `backend/app/agents/confirmation_words.json` (marked `REVIEW`):
+   - **Yes words** (`bn`, `en`, `banglish` — e.g., `হ্যাঁ`, `ঠিক আছে`, `করো`, `yes`, `ok`, `haan`, `thik ache`, ...) → execute the pending action immediately via `POST /chat/actions/{id}/confirm` logic (no LLM call) and store the result message in the session.
+   - **No words** (e.g., `না`, `বাদ দাও`, `cancel`, `no`, `na`, ...) → cancel the pending action (no LLM call) and store the cancellation message in the session.
+   - **Anything else** → treat as a new message and continue to Step 3.
+5. **Step 3 — Deterministic read answers (Slice 4.3):** Existing deterministic medicine schedule/interaction reads answer directly without an LLM call.
+6. **Step 4 — Single LLM tool-calling call:**
+   - Uses `google-genai` function calling with `FunctionCallingConfig(mode=FunctionCallingConfigMode.ANY)` so the model is **required** to emit a function call, and `AutomaticFunctionCallingConfig(disable=True)` so the backend executes tools itself.
+   - One declared function is `reply(severity, reason_code, text)` for ordinary conversational or triage answers (green/yellow/red), replacing the `response_mime_type="application/json"` + `response_schema` approach from Slice 4.2.
+   - All other declared functions are action tools from the Tool Registry filtered by the caller's role.
+   - Tool call limits per LLM response: up to **3 read tool calls**, or up to **5 write tool calls of the same tool** grouped into **ONE** `pending_actions/{id}` document (an accompanying `reply` call may provide text shown above the card). If the model mixes different write tools in one response, only the group of the **first** write tool is kept and the user is asked to do the rest in a separate message; any write calls beyond 5 are ignored with a note that only the first 5 were used.
+   - Read tools execute immediately through the Service layer and their result is formatted deterministically into the assistant reply (preserving the **one LLM call per user message** invariant).
+   - Write tools **never** execute directly: the backend validates all args with the tool's Pydantic model, builds the localized confirmation card (`bn` / `en`), cancels any older `pending` action in the same session, and stores a `pending_actions/{id}` document (10-minute expiry).
+   - Unknown tool names or invalid tool arguments are rejected and turned into a friendly clarifying question in the user's language rather than failing or guessing.
+7. `ChatService` persists the assistant message (and returns optional `pending_action` card metadata) to Flutter.
+
+### 6.3 Tool Registry & Confirmation Lifecycle
+
+Every tool registered in `backend/app/agents/registry.py` declares:
 
 ```python
-# All agents implement this interface
-class BaseAgent(ABC):
-    @abstractmethod
-    async def handle(self, input: AgentInput) -> AgentOutput:
-        """Process input, return output with optional events."""
-        pass
-
-@dataclass
-class AgentInput:
-    user_id: str
-    message: str          # may be empty for system events
-    context: dict         # user profile, recent readings, medicines
-    conversation_id: str
-
-@dataclass
-class AgentOutput:
-    response_text: str
-    severity: str | None          # green / yellow / red
-    events: list[AgentEvent]      # e.g., EmergencyEvent, DoctorRecommendEvent
-    metadata: dict                # extra data for the UI
+@dataclass(frozen=True)
+class ToolDefinition:
+    name: str
+    description: str
+    args_model: type[BaseModel]          # Same validation constraints as REST schemas
+    kind: Literal["read", "write"]
+    allowed_roles: tuple[str, ...]       # e.g. ("patient",)
+    executor: Callable[..., Awaitable[ToolResult]]  # Calls REST Service functions
+    summariser: Callable[[BaseModel, str], ConfirmationCard] | None  # bn / en card
 ```
+
+- **Shared service execution:** Every `executor` calls the **same** Service functions used by the REST API (`MedicineService`, `ReadingService`, etc.), inheriting all REST validation, role/ownership checks, transactions, and side-effect hooks (such as `raise_reading_event` on `record_reading` and early/late/undo rules on dose tools).
+- **One pending action per session:** Creating a new pending action atomically cancels any existing `pending` action in that `session_id`.
+- **Multi-item batching:** A single user message may propose up to **5 items** (e.g., adding multiple medicines from one message) staged as **one** `pending_actions/{id}` document.
+- **Confirmation & expiry:** Pending actions expire after **10 minutes** (`expires_at`). Users confirm or cancel either by tapping the card's Confirm/Cancel button (`POST /chat/actions/{id}/confirm` or `POST /chat/actions/{id}/cancel`) or by replying with a yes/no word in chat.
+- **Later slices:** Doctor tools (Phase 5), family/guardian tools (Phase 6), and records tools (Phase 2+) will register into this **same** Tool Registry without introducing separate agent services.
+
+#### Medicine Agent v2 & Health Tracking Tools
+
+| Tool | Kind | Role | Notes & Validation |
+|------|------|------|--------------------|
+| `get_today_doses` | `read` | `patient` | Reads today's schedule/status via `MedicineService` |
+| `list_medicines` | `read` | `patient` | Lists active/all medicines via `MedicineService` |
+| `get_latest_readings` | `read` | `patient` | Fetches recent sugar/BP readings via `ReadingService` |
+| `add_medicine` | `write` | `patient` | Requires medicine `name` and explicit `dose` strength (never invented by LLM); maps vague time words via `backend/app/agents/time_words.json` (`REVIEW`) labeled `"suggested time"` on card; runs verified-only drug interaction warnings on `add_medicine` |
+| `update_medicine` | `write` | `patient` | Partial update validated like `PATCH /medicines/{id}`; includes card warning `"Change only if your doctor told you to"` (`bn`/`en`) whenever dose or schedule changes |
+| `deactivate_medicine` | `write` | `patient` | Soft-delete (`is_active = false`) confirmation card |
+| `record_reading` | `write` | `patient` | Validates sugar (`mg/dL` or `mmol/L`) and BP (`systolic > diastolic`) exactly like `POST /readings`; on confirm, runs `raise_reading_event` triage hook |
+| `mark_dose_taken` | `write` | `patient` | Enforces same-day, `DOSE_EARLY_WINDOW_MINUTES`, and `FUTURE_TIME` rules via `MedicineService` |
+| `undo_dose` | `write` | `patient` | Enforces today-only and `undo_count < 3` via `MedicineService` |
+
+- **Vague time words (`backend/app/agents/time_words.json`, marked `REVIEW`):** `সকাল` → `08:00`, `দুপুর` → `13:00`, `বিকাল` → `17:00`, `রাত` → `21:00`. When any time is inferred from a vague word, the confirmation card explicitly marks it as `"suggested time"` (localized `bn`/`en`).
+- **No invented dose strength:** If the user asks to add or change a medicine without stating a dose strength (e.g., `"500mg"`), the runtime rejects/withholds the write and asks a clarifying question instead of guessing.
+- **Dose change safety note:** Any `update_medicine` confirmation card changing `dose`, `frequency`, or `times` carries the warning `"Change only if your doctor told you to"` (localized `bn`/`en`).
+- **Verified interaction warnings:** On `add_medicine`, interaction warnings are surfaced only from verified interaction entries (never hallucinated).
 
 ### 6.4 LLM Wrapper interface
 
 ```python
 class LLMProvider(ABC):
     @abstractmethod
-    async def generate(self, prompt: str, system_prompt: str,
-                       max_tokens: int = 500) -> str:
+    async def generate(
+        self,
+        system_prompt: str,
+        messages: list[dict[str, str]],
+        max_output_tokens: int = 500,
+        response_mime_type: str | None = None,
+        response_schema: dict[str, Any] | None = None,
+    ) -> LLMResponse:
+        pass
+
+    @abstractmethod
+    async def generate_with_tools(
+        self,
+        system_prompt: str,
+        messages: list[dict[str, str]],
+        tools: list[dict[str, Any]],
+        mode: str = "ANY",
+        max_output_tokens: int = 500,
+    ) -> LLMToolResponse:
+        """Uses FunctionCallingConfigMode.ANY and AutomaticFunctionCallingConfig(disable=True)."""
         pass
 
 class GeminiProvider(LLMProvider):
-    """Google Gemini Flash implementation (default)."""
+    """Google Gemini implementation via google-genai (automatic function execution disabled)."""
     ...
-
-class ClaudeProvider(LLMProvider):
-    """Anthropic Claude Haiku implementation."""
-    ...
-
-# Factory
-def get_llm_provider(config: Settings) -> LLMProvider:
-    providers = {"gemini": GeminiProvider, "claude": ClaudeProvider}
-    return providers[config.LLM_PROVIDER](api_key=config.LLM_API_KEY)
 ```
 
-### 6.5 Triage Agent safety rules (rule-based layer)
+### 6.5 Triage Agent safety rules & Voice input
 
-Before any LLM call, a deterministic rule engine checks for emergencies:
+Before any confirmation check or LLM call, a deterministic rule engine (`backend/app/agents/triage_rules.json`) checks for emergencies:
 
 ```python
 RED_RULES = [
@@ -410,26 +438,19 @@ RED_RULES = [
     ("keywords: chest pain, breathing difficulty, unconscious, seizure", "Acute emergency"),
     ("sugar > 300 AND symptoms: dizzy/vomiting/blurred vision", "DKA risk"),
 ]
-# If any rule matches → RED immediately, no LLM needed
-# If no rule matches → LLM classifies as green/yellow/red with structured output
+# If any rule matches → RED immediately, no LLM needed, never waits for confirmation
+# If no rule matches → LLM tool-calling classifies via reply(severity, reason_code, text) or proposes a tool call
 ```
 
-### 6.6 Phase 2 extension points
+**Voice input:** Speech-to-text transcripts from Flutter go through the exact same `POST /chat/messages` pipeline. Voice messages may be auto-sent without an extra send tap because all write operations still require explicit confirmation via the confirmation card or a follow-up yes/no confirmation.
 
-```python
-# Stub agents registered but not implemented
-class RecordsAgent(BaseAgent):
-    async def handle(self, input: AgentInput) -> AgentOutput:
-        raise NotImplementedError("Phase 2: Records processing")
+### 6.6 Security & Prompt-Injection Controls
 
-class IntakeAgent(BaseAgent):
-    async def handle(self, input: AgentInput) -> AgentOutput:
-        raise NotImplementedError("Phase 2: Intake extraction")
-
-class LifestyleAgent(BaseAgent):
-    async def handle(self, input: AgentInput) -> AgentOutput:
-        raise NotImplementedError("Phase 2: Lifestyle tips")
-```
+- **`user_id` is never an LLM argument:** The authenticated `uid` and `role` come solely from Firebase Auth middleware and are injected server-side into tool executors.
+- **Strict argument & tool validation:** Unknown tool names and invalid Pydantic arguments are rejected and converted into a friendly clarifying question.
+- **Tool call cap:** Up to **3 read tool calls** per LLM response, or up to **5 write tool calls of the same tool** grouped into **ONE** pending action (max 5 items; mixed write tools keep only the first group and ask the user to send the rest separately).
+- **Prompt injection cannot write state:** Even if untrusted text tricks the LLM into emitting a write tool call, writes never execute automatically—the user sees the exact validated fields and warnings on the confirmation card and must confirm explicitly.
+- **Privacy:** Request bodies, chat transcripts, and health data are never written to application logs.
 
 ---
 
@@ -595,6 +616,10 @@ class NotFoundError(ShebaBondhuError):
 class ValidationError(ShebaBondhuError):
     status_code = 422
     error_code = "VALIDATION_ERROR"
+
+class ConflictError(ShebaBondhuError):
+    status_code = 409
+    error_code = "CONFLICT"  # e.g. ACTION_EXPIRED, ACTION_ALREADY_DONE
 
 class RateLimitError(ShebaBondhuError):
     status_code = 429

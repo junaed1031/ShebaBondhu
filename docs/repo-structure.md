@@ -90,12 +90,12 @@ ShebaBondhu/
 │   │   │   │   ├── schemas.py               # ReadingCreate, ReadingTrend
 │   │   │   │   └── repository.py            # Readings subcollection CRUD
 │   │   │   │
-│   │   │   ├── chat/                        # Sheba AI conversations
+│   │   │   ├── chat/                        # Sheba AI conversations & action confirmations
 │   │   │   │   ├── __init__.py
-│   │   │   │   ├── router.py                # POST message, GET history
-│   │   │   │   ├── service.py               # Message handling, orchestrator invocation
-│   │   │   │   ├── schemas.py               # ChatMessage, ChatResponse
-│   │   │   │   └── repository.py            # Chat session + message docs
+│   │   │   │   ├── router.py                # POST message, GET history, POST actions/{id}/confirm|cancel
+│   │   │   │   ├── service.py               # Message handling, runtime invocation, action confirm/cancel
+│   │   │   │   ├── schemas.py               # ChatMessage, ChatResponse, PendingActionCard
+│   │   │   │   └── repository.py            # Chat session, message, and pending_actions docs
 │   │   │   │
 │   │   │   ├── doctor/                      # Doctor profiles and search
 │   │   │   │   ├── __init__.py
@@ -151,14 +151,24 @@ ShebaBondhu/
 │   │   │       └── fonts/                   # Embedded Noto Sans Bengali font
 │   │   │           └── NotoSansBengali.ttf
 │   │   │
-│   │   └── agents/                          # AI agent system
+│   │   └── agents/                          # AI agent runtime & tool registry
 │   │       ├── __init__.py
 │   │       ├── base.py                      # BaseAgent ABC, AgentInput, AgentOutput
-│   │       ├── orchestrator.py              # Routes messages to the right agent
-│   │       ├── triage.py                    # Safety rules + LLM symptom classification
-│   │       ├── medicine.py                  # Medicine interaction checks, advice
+│   │       ├── registry.py                  # ToolDefinition & shared Tool Registry
+│   │       ├── runtime.py                   # Single-call tool-calling runner, arg validation, pending action staging
+│   │       ├── confirmation.py              # Deterministic yes/no confirmation matcher
+│   │       ├── confirmation_words.json      # Curated yes/no words (bn/en/banglish) [REVIEW]
+│   │       ├── time_words.json              # Vague time words -> HH:MM mapping [REVIEW]
+│   │       ├── orchestrator.py              # Pipeline entry (RED rules -> yes/no -> deterministic reads -> runtime)
+│   │       ├── triage.py                    # Safety rules + triage metadata helpers
+│   │       ├── triage_rules.json            # Deterministic RED safety rules [REVIEW]
+│   │       ├── medicine.py                  # Deterministic medicine schedule/interaction helpers (Slice 4.3)
 │   │       ├── guardian_alert.py            # Decides and sends guardian notifications
-│   │       ├── doctor_match.py              # Doctor suggestions, PDF trigger
+│   │       ├── doctor_match.py              # Doctor suggestions, PDF trigger (Phase 5)
+│   │       ├── tools/                       # Domain tools registered into Tool Registry
+│   │       │   ├── __init__.py              # Registers tools (doctor/family/records tools added in later slices)
+│   │       │   ├── medicine_tools.py        # Medicine Agent v2 tools (add/update/deactivate/list/doses/undo)
+│   │       │   └── reading_tools.py         # Health tracking tools (record_reading, get_latest_readings)
 │   │       ├── prompts/                     # System prompts and prompt templates
 │   │       │   ├── triage_prompt.py         # Triage classification prompt
 │   │       │   ├── orchestrator_prompt.py   # Intent classification prompt
@@ -166,8 +176,8 @@ ShebaBondhu/
 │   │       ├── safety_rules.py              # Deterministic red/yellow rules
 │   │       ├── llm/                         # Provider-agnostic LLM wrapper
 │   │       │   ├── __init__.py
-│   │       │   ├── base.py                  # LLMProvider ABC
-│   │       │   ├── gemini.py                # Google Gemini implementation
+│   │       │   ├── base.py                  # LLMProvider ABC (generate + generate_with_tools)
+│   │       │   ├── gemini.py                # Google Gemini implementation (google-genai)
 │   │       │   ├── claude.py                # Anthropic Claude implementation
 │   │       │   └── factory.py               # Provider factory from config
 │   │       └── stubs/                       # Phase 2 agent stubs
@@ -259,6 +269,7 @@ ShebaBondhu/
 │   │   │   │   │   └── chat_screen.dart       # Sheba AI chat interface
 │   │   │   │   └── widgets/
 │   │   │   │       ├── message_bubble.dart     # Chat message display
+│   │   │   │       ├── action_confirmation_card.dart # Pending write action confirm/cancel card
 │   │   │   │       ├── voice_input_button.dart # Bangla/English STT
 │   │   │   │       ├── severity_banner.dart    # Green/yellow/red indicator
 │   │   │   │       └── emergency_card.dart     # Hospital list + 999

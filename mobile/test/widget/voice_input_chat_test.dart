@@ -11,6 +11,7 @@ import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_repository.dart';
 import 'package:sheba_bondhu/features/chat/providers/voice_input_provider.dart';
+import 'package:sheba_bondhu/features/chat/providers/voice_settings_provider.dart';
 import 'package:sheba_bondhu/features/chat/screens/chat_screen.dart';
 
 class _FakeVoiceUser extends Fake implements User {
@@ -188,6 +189,7 @@ void main() {
     required _FakeVoiceChatRepository repo,
     Locale locale = const Locale('en'),
     String? sessionLanguage,
+    bool autoSendEnabled = false,
   }) {
     return ProviderScope(
       overrides: [
@@ -198,6 +200,7 @@ void main() {
         ),
         chatRepositoryProvider.overrideWithValue(repo),
         speechEngineProvider.overrideWithValue(engine),
+        initialVoiceAutoSendProvider.overrideWithValue(autoSendEnabled),
       ],
       child: MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

@@ -1229,7 +1229,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'This is guidance, not a diagnosis. In an emergency call 999.';
 
   @override
-  String get chatInputHint => 'Type your health question...';
+  String get chatInputHint => 'Ask or try: \"My fasting sugar is 7.2 mmol/L\"';
 
   @override
   String get chatSendTooltip => 'Send message';
@@ -1256,23 +1256,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Ask a question about your health or symptoms in Bangla or English.';
 
   @override
-  String get chatExamplePromptsHeader => 'Suggested questions';
+  String get chatExamplePromptsHeader => 'Quick actions';
 
   @override
-  String get chatExamplePrompt1 =>
-      'What is a normal fasting blood sugar level?';
+  String get chatQuickActionAddMedicine => 'Add a medicine';
 
   @override
-  String get chatExamplePrompt2 =>
-      'What should I eat if my blood pressure is slightly high?';
+  String get chatQuickActionAddMedicineExample =>
+      'Add Metformin 500mg at 8:00 AM and 9:00 PM after meal';
 
   @override
-  String get chatExamplePrompt3 =>
-      'I feel slightly dizzy, what should I do right now?';
+  String get chatQuickActionRecordSugar => 'Record sugar';
 
   @override
-  String get chatExamplePrompt4 =>
-      'What should I do if I miss a dose of my medicine?';
+  String get chatQuickActionRecordSugarExample =>
+      'My fasting sugar is 7.2 mmol/L';
+
+  @override
+  String get chatQuickActionTookMedicine => 'I took my medicine';
+
+  @override
+  String get chatQuickActionTookMedicineExample => 'I took my morning medicine';
+
+  @override
+  String get chatQuickActionTodayMedicines => 'Today\'s medicines';
+
+  @override
+  String get chatQuickActionTodayMedicinesQuery =>
+      'What are my medicines for today?';
 
   @override
   String get chatLoadingMessages => 'Loading conversation...';
@@ -1825,4 +1836,91 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get doseMoreActionsTooltip => 'More actions';
+
+  @override
+  String get actionConfirmButton => 'Confirm';
+
+  @override
+  String get actionEditButton => 'Edit';
+
+  @override
+  String get actionCancelButton => 'Cancel';
+
+  @override
+  String get actionConfirmingLabel => 'Saving...';
+
+  @override
+  String get actionCancellingLabel => 'Cancelling...';
+
+  @override
+  String get actionYesNoHint => 'You can also say yes or no';
+
+  @override
+  String actionTimeLeftMinutesSeconds(String minutes, String seconds) {
+    return '${minutes}m ${seconds}s left';
+  }
+
+  @override
+  String actionTimeLeftSeconds(String seconds) {
+    return '${seconds}s left';
+  }
+
+  @override
+  String get actionStatusConfirmed => 'Confirmed';
+
+  @override
+  String get actionStatusCancelled => 'Cancelled';
+
+  @override
+  String get actionStatusExpired =>
+      'This confirmation has expired. Please ask again if you still want to make this change.';
+
+  @override
+  String get actionStatusAlreadyDone =>
+      'This action has already been completed or cancelled.';
+
+  @override
+  String get actionErrorGeneric =>
+      'Could not complete this action. Please try again.';
+
+  @override
+  String actionCardSemanticLabel(String title) {
+    return 'Action confirmation: $title';
+  }
+
+  @override
+  String actionConfirmSemanticLabel(String title) {
+    return 'Confirm $title';
+  }
+
+  @override
+  String actionEditSemanticLabel(String title) {
+    return 'Edit $title';
+  }
+
+  @override
+  String actionCancelSemanticLabel(String title) {
+    return 'Cancel $title';
+  }
+
+  @override
+  String get actionWarningSemanticLabel => 'Important note';
+
+  @override
+  String get voiceSection => 'Voice';
+
+  @override
+  String get voiceAutoSendSettingTitle => 'Send voice messages automatically';
+
+  @override
+  String get voiceAutoSendSettingSubtitle =>
+      'Wait 3 seconds after speaking, then send automatically. Actions still require your confirmation.';
+
+  @override
+  String voiceAutoSendingLabel(String seconds) {
+    return 'Sending… (${seconds}s)';
+  }
+
+  @override
+  String get voiceAutoSendCancelSemantic => 'Cancel automatic sending';
 }

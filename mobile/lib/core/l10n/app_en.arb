@@ -539,7 +539,7 @@
   "accessRemovedByPatient": "Access removed by the patient",
 
   "chatDisclaimer": "This is guidance, not a diagnosis. In an emergency call 999.",
-  "chatInputHint": "Type your health question...",
+  "chatInputHint": "Ask or try: \"My fasting sugar is 7.2 mmol/L\"",
   "chatSendTooltip": "Send message",
   "chatCharCounter": "{count}/{max}",
   "@chatCharCounter": {
@@ -557,11 +557,15 @@
   "chatCopyTooltip": "Long press to copy message",
   "chatEmptyTitle": "Ask Sheba AI",
   "chatEmptySubtitle": "Ask a question about your health or symptoms in Bangla or English.",
-  "chatExamplePromptsHeader": "Suggested questions",
-  "chatExamplePrompt1": "What is a normal fasting blood sugar level?",
-  "chatExamplePrompt2": "What should I eat if my blood pressure is slightly high?",
-  "chatExamplePrompt3": "I feel slightly dizzy, what should I do right now?",
-  "chatExamplePrompt4": "What should I do if I miss a dose of my medicine?",
+  "chatExamplePromptsHeader": "Quick actions",
+  "chatQuickActionAddMedicine": "Add a medicine",
+  "chatQuickActionAddMedicineExample": "Add Metformin 500mg at 8:00 AM and 9:00 PM after meal",
+  "chatQuickActionRecordSugar": "Record sugar",
+  "chatQuickActionRecordSugarExample": "My fasting sugar is 7.2 mmol/L",
+  "chatQuickActionTookMedicine": "I took my medicine",
+  "chatQuickActionTookMedicineExample": "I took my morning medicine",
+  "chatQuickActionTodayMedicines": "Today's medicines",
+  "chatQuickActionTodayMedicinesQuery": "What are my medicines for today?",
   "chatLoadingMessages": "Loading conversation...",
   "chatLoadError": "Could not load conversation. Please try again.",
   "chatRateLimitReached": "You have reached today's chat limit. Please try again tomorrow.",
@@ -875,6 +879,82 @@
       }
     }
   },
-  "doseMoreActionsTooltip": "More actions"
+  "doseMoreActionsTooltip": "More actions",
+
+  "actionConfirmButton": "Confirm",
+  "actionEditButton": "Edit",
+  "actionCancelButton": "Cancel",
+  "actionConfirmingLabel": "Saving...",
+  "actionCancellingLabel": "Cancelling...",
+  "actionYesNoHint": "You can also say yes or no",
+  "actionTimeLeftMinutesSeconds": "{minutes}m {seconds}s left",
+  "@actionTimeLeftMinutesSeconds": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "actionTimeLeftSeconds": "{seconds}s left",
+  "@actionTimeLeftSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "actionStatusConfirmed": "Confirmed",
+  "actionStatusCancelled": "Cancelled",
+  "actionStatusExpired": "This confirmation has expired. Please ask again if you still want to make this change.",
+  "actionStatusAlreadyDone": "This action has already been completed or cancelled.",
+  "actionErrorGeneric": "Could not complete this action. Please try again.",
+  "actionCardSemanticLabel": "Action confirmation: {title}",
+  "@actionCardSemanticLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "actionConfirmSemanticLabel": "Confirm {title}",
+  "@actionConfirmSemanticLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "actionEditSemanticLabel": "Edit {title}",
+  "@actionEditSemanticLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "actionCancelSemanticLabel": "Cancel {title}",
+  "@actionCancelSemanticLabel": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "actionWarningSemanticLabel": "Important note",
+  "voiceSection": "Voice",
+  "voiceAutoSendSettingTitle": "Send voice messages automatically",
+  "voiceAutoSendSettingSubtitle": "Wait 3 seconds after speaking, then send automatically. Actions still require your confirmation.",
+  "voiceAutoSendingLabel": "Sending… ({seconds}s)",
+  "@voiceAutoSendingLabel": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceAutoSendCancelSemantic": "Cancel automatic sending"
 }
 

@@ -6,6 +6,7 @@ import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/core/theme/theme_mode_provider.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/chat/providers/voice_settings_provider.dart';
 import 'package:sheba_bondhu/features/profile/providers/profile_provider.dart';
 import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
@@ -777,6 +778,37 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 },
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+
+        // Voice Section
+        SectionHeader(
+          title: l10n?.voiceSection ?? 'Voice',
+          icon: Icons.mic_none_rounded,
+        ),
+        AppCard(
+          child: SwitchListTile(
+            key: const Key('profile_voice_auto_send_switch'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              l10n?.voiceAutoSendSettingTitle ??
+                  'Send voice messages automatically',
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: Text(
+              l10n?.voiceAutoSendSettingSubtitle ??
+                  'Wait 3 seconds after speaking, then send automatically. Actions still require your confirmation.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            value: ref.watch(voiceAutoSendProvider),
+            onChanged: (value) {
+              ref.read(voiceAutoSendProvider.notifier).setEnabled(value);
+            },
           ),
         ),
         const SizedBox(height: AppSpacing.lg),

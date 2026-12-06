@@ -29,6 +29,8 @@ firestore-root/
 │       │   └── {session_id}/
 │       │       └── messages/       # Chat messages (sub-subcollection)
 │       │           └── {message_id}
+│       ├── pending_actions/        # Staged write tool confirmations (subcollection)
+│       │   └── {action_id}
 │       ├── daily_summaries/        # Denormalized daily adherence + readings (subcollection)
 │       │   └── {date}              # doc ID = "2026-10-22"
 │       └── usage/                  # Per-user daily usage counters (subcollection)
@@ -491,6 +493,69 @@ Per-user daily usage counters. Doc ID is the date string (e.g., `"2026-10-22"`).
 
 ---
 
+### 2.14 `users/{user_id}/pending_actions/{action_id}`
+
+Staged write actions proposed by the agent runtime (Slice 4.4). Write tools never execute directly; they validate arguments and store a pending action document for explicit user confirmation. At most **one** `pending` action exists per `session_id` at a time (a new proposal cancels any older `pending` action in that session).
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | string | ✓ | Auto-generated action ID |
+| `tool` | string | ✓ | Registered write tool name (e.g., `"add_medicine"`, `"record_reading"`) |
+| `args` | map | ✓ | Validated Pydantic arguments for the primary/single item (or batch metadata) |
+| `items` | array\<map\> | ✓ | List of 1–5 validated tool items staged as ONE pending action |
+| `card` | map | ✓ | Localized confirmation card `{ title, fields: [{ label, value }], warnings: [string] }` |
+| `status` | string | ✓ | `"pending"` / `"confirmed"` / `"cancelled"` / `"expired"` / `"failed"` |
+| `session_id` | string | ✓ | Owning `chat_sessions/{session_id}` ID |
+| `created_at` | timestamp | ✓ | When the action was staged |
+| `expires_at` | timestamp | ✓ | `created_at + 10 minutes` |
+| `result` | map | | Result summary returned when confirmed (stored for idempotent replay) |
+| `confirmed_at` | timestamp | | When the user confirmed and execution completed |
+
+**Example document:**
+
+```json
+{
+  "id": "act-001",
+  "tool": "add_medicine",
+  "args": {
+    "name": "Metformin",
+    "dose": "500mg",
+    "frequency": "twice",
+    "times": ["08:00", "21:00"],
+    "instructions": "After meals"
+  },
+  "items": [
+    {
+      "tool": "add_medicine",
+      "args": {
+        "name": "Metformin",
+        "dose": "500mg",
+        "frequency": "twice",
+        "times": ["08:00", "21:00"],
+        "instructions": "After meals"
+      }
+    }
+  ],
+  "card": {
+    "title": "Add Medicine",
+    "fields": [
+      { "label": "Name", "value": "Metformin" },
+      { "label": "Dose", "value": "500mg" },
+      { "label": "Times", "value": "08:00 (suggested time), 21:00 (suggested time)" }
+    ],
+    "warnings": []
+  },
+  "status": "pending",
+  "session_id": "session-001",
+  "created_at": "2026-10-22T14:00:00+06:00",
+  "expires_at": "2026-10-22T14:10:00+06:00",
+  "result": null,
+  "confirmed_at": null
+}
+```
+
+---
+
 ## 3. Required Indexes
 
 Firestore automatically indexes each field. The following **composite indexes** are needed for multi-field queries:
@@ -500,6 +565,7 @@ Firestore automatically indexes each field. The following **composite indexes** 
 | `users/{uid}/dose_logs` | `scheduled_date` ASC, `scheduled_time` ASC | Today's doses sorted by time |
 | `dose_logs` (collection group) | `status` ASC, `scheduled_at` ASC | Cron: find pending doses before a cutoff time |
 | `users/{uid}/readings` | `type` ASC, `measured_at` DESC | Latest readings by type |
+| `users/{uid}/pending_actions` | `session_id` ASC, `status` ASC, `created_at` DESC | Look up active pending action for a chat session |
 | `users/{uid}/daily_summaries` | `date` DESC | Weekly adherence view (last 7 days) |
 | `guardian_links` | `guardian_id` ASC, `status` ASC | Guardian's active patients |
 | `guardian_links` | `patient_id` ASC, `status` ASC | Patient's active guardians |
@@ -511,7 +577,7 @@ Firestore automatically indexes each field. The following **composite indexes** 
 | `users` | `role` ASC, `specialty` ASC, `city` ASC | Doctor search by specialty + city |
 | `invite_codes` | `patient_id` ASC, `used` ASC | Patient's active invite code |
 
-**Note:** Firestore allows max 200 composite indexes per database. We need ~14, well within limits. The `dose_logs` collection group index is required for the missed-dose cron job.
+**Note:** Firestore allows max 200 composite indexes per database. We need ~15, well within limits. The `dose_logs` collection group index is required for the missed-dose cron job.
 
 ---
 
@@ -719,6 +785,7 @@ If queried before creating this index, Firestore returns `400 FailedPrecondition
 |------|-----------|----------------|
 | `dose_logs` | 90 days | Cron job deletes logs older than 90 days (Phase 2) |
 | `chat_sessions/messages` | 30 days of messages | Archive or delete old messages (Phase 2) |
+| `pending_actions` | 30 days (expires functionally in 10 min) | Delete old resolved/expired actions (Phase 2) |
 | `daily_summaries` | 90 days | Keep for trend analysis, then archive |
 | `alerts` | 60 days | Auto-delete old alerts |
 | `invite_codes` | Delete after 48h or on use | Cron cleanup or TTL |

@@ -1,0 +1,85 @@
+{
+  "review": "REVIEW: Curated yes/no confirmation word lists (bn, en, banglish) — review before pilot.",
+  "yes": {
+    "review": "REVIEW: Exact-match confirmation phrases that confirm an active pending_action without calling the LLM.",
+    "bn": [
+      "হ্যাঁ",
+      "হ্যা",
+      "জ্বি",
+      "জি",
+      "ঠিক আছে",
+      "হবে",
+      "করো",
+      "করুন",
+      "হুম",
+      "আচ্ছা",
+      "নিশ্চিত"
+    ],
+    "en": [
+      "yes",
+      "yeah",
+      "yep",
+      "ok",
+      "okay",
+      "sure",
+      "confirm",
+      "confirmed",
+      "agree",
+      "do it",
+      "go ahead"
+    ],
+    "banglish": [
+      "haan",
+      "ha",
+      "ji",
+      "jii",
+      "thik ache",
+      "thik ase",
+      "koro",
+      "korun",
+      "accha",
+      "hmm",
+      "hobe"
+    ]
+  },
+  "no": {
+    "review": "REVIEW: Exact-match cancellation phrases that cancel an active pending_action without calling the LLM.",
+    "bn": [
+      "না",
+      "নাহ",
+      "বাদ দাও",
+      "বাদ দিন",
+      "বাতিল",
+      "বাতিল করো",
+      "বাতিল করুন",
+      "লাগবে না",
+      "থাক",
+      "দরকার নেই"
+    ],
+    "en": [
+      "no",
+      "nope",
+      "nah",
+      "cancel",
+      "stop",
+      "abort",
+      "nevermind",
+      "never mind",
+      "dont",
+      "don't"
+    ],
+    "banglish": [
+      "na",
+      "nah",
+      "bad dao",
+      "baad dao",
+      "bad din",
+      "batil",
+      "batil koro",
+      "lagbe na",
+      "thak",
+      "dorkar nai",
+      "dorkar nei"
+    ]
+  }
+}

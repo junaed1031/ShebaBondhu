@@ -429,12 +429,17 @@ _reading_service: ReadingService | None = None
 
 
 def get_reading_service(
-    repo: ReadingRepository = Depends(get_reading_repository),
+    repo: ReadingRepository | None = Depends(get_reading_repository),
 ) -> ReadingService:
     """Dependency provider for ReadingService."""
     global _reading_service
     if _reading_service is None:
-        _reading_service = ReadingService(reading_repo=repo)
+        resolved_repo = (
+            get_reading_repository()
+            if repo is None or hasattr(repo, "dependency")
+            else repo
+        )
+        _reading_service = ReadingService(reading_repo=resolved_repo)
     return _reading_service
 
 
