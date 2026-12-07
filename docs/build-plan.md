@@ -340,23 +340,25 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
 
 ---
 
-### Slice 4.3 — Medicine Agent integration
+### Slice 4.3 — Medicine Agent integration (on top of Slice 4.4 runtime)
 
 **Effort:** 🟢 S (2 days)
 
 **What to build:**
 - **Backend:**
-  - Medicine Agent: answers medicine questions using patient's medicine list
-  - Orchestrator routing: medicine-related intent → Medicine Agent
-  - Basic interaction check (warn about known dangerous combinations)
+  - Deterministic read fast-path hook (`backend/app/agents/medicine.py` + `medicine_intents.json` marked `REVIEW`): strict whole-phrase matching in `bn`, `en`, and `banglish` for `schedule_today`, `next_dose`, `dose_status`, `medicine_list`, and the fixed interaction phrase `"Check a medicine / ওষুধ মিলিয়ে দেখুন"` — zero LLM call, skips when symptom keywords are present, never triggers on bare words, does not increment daily quota, works when LLM is down/unconfigured, returns `agent: "medicine"` and `suggested_action: "open_medicine_tab"`
+  - Medicine name matching (`medicine_reads.py`): `difflib` high-threshold matching with `bn`/`en`/`banglish` aliases; asks `"Did you mean <name>?"` when uncertain
+  - Shared verified-only interaction engine (`backend/app/agents/interactions.py` + `interactions.json` with 3 `EXAMPLE_DO_NOT_USE` placeholder entries `verified: false`): used by `check_interactions` READ tool, fast-path fixed phrase, and `add_medicine` card warnings; always ends with the fixed disclaimer and never claims a combination is safe; LLM prompt instructs never to answer interaction questions from its own knowledge
 
 **Acceptance criteria:**
-- [ ] "When should I take Metformin?" → checks schedule, responds correctly
-- [ ] "Can I take X with Y?" → checks for known interactions, warns if found
-- [ ] Non-medicine questions are NOT routed to Medicine Agent
+- [ ] Strict fast-path phrases for today's schedule, next dose, named medicine status, medicine list, and fixed interaction check answer without calling the LLM or incrementing the daily counter (and work when LLM is down)
+- [ ] Symptom messages skip fast path; RED rules still run before fast path; bare words and ambiguous messages continue to LLM
+- [ ] Uncertain fuzzy medicine match asks `"Did you mean <name>?"`
+- [ ] Interaction checks use only `verified == true` entries in production (and tag `[UNVERIFIED]` if dev-only unverified entries are enabled), always append the fixed disclaimer, and never say a combination is safe
+- [ ] `check_interactions` is registered as a `read` tool and `add_medicine` card warnings call the exact same interaction engine
 
 **Tests:**
-- Backend: `test_medicine_agent_schedule_query`, `test_medicine_agent_interaction_check`, `test_orchestrator_routing`
+- Backend: 22 tests in `tests/test_slice_4_3_medicine_agent.py` covering fast path, symptom/RED/bare-word guards, fuzzy matching, LLM-down/quota-free behavior, verified-only interaction engine, `check_interactions` tool, shared `add_medicine` card engine, and cross-user isolation
 
 ---
 

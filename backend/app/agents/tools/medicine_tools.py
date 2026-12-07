@@ -1,8 +1,15 @@
 from datetime import datetime
-from typing import Any, Callable
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.agents.interactions import (
+    InteractionEntriesProvider,
+    check_interactions_for_card,
+    format_interaction_answer,
+    get_interaction_entries_provider,
+    set_interaction_entries_provider,
+)
 from app.agents.medicine_reads import (
     format_active_medicines,
     format_medicine_ref_question,
@@ -24,7 +31,6 @@ from app.agents.registry import (
     ToolRegistry,
     ToolResult,
 )
-from app.agents.safety_rules import normalize_text
 from app.core.datetime_utils import (
     DHAKA_TZ,
     now_dhaka,
@@ -35,117 +41,6 @@ from app.core.datetime_utils import (
 from app.core.errors import NotFoundError, ValidationError
 from app.modules.medicine.schemas import MedicineCreate, MedicineUpdate
 from app.modules.medicine.service import get_medicine_service
-
-# Pluggable verified drug-interaction entries provider (populated by Slice 4.3).
-# Entries must explicitly have verified=True to ever be surfaced.
-InteractionEntriesProvider = Callable[[], list[dict[str, Any]]]
-_interaction_entries_provider: InteractionEntriesProvider | None = None
-
-
-def set_interaction_entries_provider(
-    provider: InteractionEntriesProvider | None,
-) -> None:
-    """Configure or clear the verified drug-interaction entries provider (Slice 4.3 hook)."""
-    global _interaction_entries_provider
-    _interaction_entries_provider = provider
-
-
-def get_interaction_entries_provider() -> InteractionEntriesProvider | None:
-    return _interaction_entries_provider
-
-
-def _interaction_advice_text(
-    drug_a: str,
-    drug_b: str,
-    language: str | None,
-) -> str:
-    if is_english(language):
-        return (
-            f"Interaction check: please confirm with your doctor or pharmacist before "
-            f"taking {drug_a} together with {drug_b}."
-        )
-    return (
-        f"ওষুধের মিথস্ক্রিয়া সতর্কতা: {drug_a} এবং {drug_b} একসাথে খাওয়ার আগে "
-        f"অনুগ্রহ করে ডাক্তার বা ফার্মাসিস্টের পরামর্শ নিন।"
-    )
-
-
-def _entry_drug_names(entry: dict[str, Any]) -> tuple[set[str], set[str]] | None:
-    """Extract normalized primary/secondary drug name sets from a verified entry."""
-    if isinstance(entry.get("drugs"), (list, tuple)) and len(entry["drugs"]) >= 2:
-        a_names = {normalize_text(str(entry["drugs"][0]))}
-        b_names = {normalize_text(str(entry["drugs"][1]))}
-    elif entry.get("drug_a") and entry.get("drug_b"):
-        a_names = {normalize_text(str(entry["drug_a"]))}
-        b_names = {normalize_text(str(entry["drug_b"]))}
-    else:
-        return None
-
-    for alias in entry.get("drug_a_aliases") or []:
-        norm = normalize_text(str(alias))
-        if norm:
-            a_names.add(norm)
-    for alias in entry.get("drug_b_aliases") or []:
-        norm = normalize_text(str(alias))
-        if norm:
-            b_names.add(norm)
-
-    a_names.discard("")
-    b_names.discard("")
-    if not a_names or not b_names:
-        return None
-    return a_names, b_names
-
-
-def _name_matches_group(med_name_norm: str, group: set[str]) -> bool:
-    if not med_name_norm:
-        return False
-    tokens = set(med_name_norm.split())
-    for cand in group:
-        if med_name_norm == cand or cand in tokens:
-            return True
-    return False
-
-
-def _check_verified_interactions(
-    new_name: str,
-    active_medicines: list[dict[str, Any]],
-    language: str | None,
-) -> list[str]:
-    """Return fixed advice warnings ONLY for interaction entries with verified=True."""
-    provider = _interaction_entries_provider
-    if provider is None:
-        return []
-    entries = provider() or []
-    new_norm = normalize_text(new_name)
-    if not new_norm:
-        return []
-
-    warnings: list[str] = []
-    seen: set[str] = set()
-    for entry in entries:
-        if not isinstance(entry, dict) or entry.get("verified") is not True:
-            continue
-        pair = _entry_drug_names(entry)
-        if pair is None:
-            continue
-        group_a, group_b = pair
-
-        for med in active_medicines:
-            med_name = str(med.get("name") or "").strip()
-            med_norm = normalize_text(med_name)
-            if not med_norm:
-                continue
-            matches_pair = (
-                (_name_matches_group(new_norm, group_a) and _name_matches_group(med_norm, group_b))
-                or (_name_matches_group(new_norm, group_b) and _name_matches_group(med_norm, group_a))
-            )
-            if matches_pair:
-                msg = _interaction_advice_text(new_name.strip(), med_name, language)
-                if msg not in seen:
-                    seen.add(msg)
-                    warnings.append(msg)
-    return warnings
 
 
 def _doctor_change_note(language: str | None) -> str:
@@ -376,7 +271,7 @@ async def _prepare_add_medicine(
         active_meds = await get_medicine_service().list_medicines(
             user_id, active_only=True
         )
-        warnings = _check_verified_interactions(args.name, active_meds, language)
+        warnings = check_interactions_for_card(args.name, active_meds, language)
 
     prepared = AddMedicineArgs(
         name=args.name,
@@ -1155,6 +1050,26 @@ class ListMedicinesArgs(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
 
+class CheckInteractionsArgs(BaseModel):
+    """Arguments for checking drug interactions against the patient's active medicines."""
+
+    medicine_name: str = Field(
+        ...,
+        min_length=1,
+        description="Name of the medicine to check against the patient's active medicines.",
+    )
+
+    model_config = ConfigDict(extra="ignore")
+
+    @field_validator("medicine_name")
+    @classmethod
+    def _clean_medicine_name(cls, v: str) -> str:
+        s = v.strip()
+        if not s:
+            raise ValueError("medicine_name cannot be blank")
+        return s
+
+
 def _friendly_dose_error_message(exc: Exception, language: str | None) -> str:
     en = is_english(language)
     if isinstance(exc, ValidationError):
@@ -1269,6 +1184,42 @@ def register_medicine_tools(registry: ToolRegistry) -> None:
             message=format_active_medicines(
                 meds, language=language, active_only=args.active_only
             )
+        )
+
+    @registry.tool(
+        name="check_interactions",
+        description=(
+            "Check verified drug interactions between a asked medicine_name and the "
+            "patient's active medicines. Always call this for questions about taking medicines together."
+        ),
+        args_model=CheckInteractionsArgs,
+        kind="read",
+        allowed_roles=("patient",),
+    )
+    async def check_interactions_tool(
+        *,
+        user_id: str | None = None,
+        args: CheckInteractionsArgs,
+        language: str = "bn",
+        now: Any = None,
+    ) -> ToolResult:
+        if not user_id:
+            return ToolResult(message="")
+        active_meds = await get_medicine_service().list_medicines(
+            user_id=user_id, active_only=True
+        )
+        answer = format_interaction_answer(
+            args.medicine_name,
+            active_meds,
+            language=language,
+        )
+        return ToolResult(
+            message=answer,
+            severity="green",
+            metadata={
+                "agent": "medicine",
+                "suggested_action": "open_medicine_tab",
+            },
         )
 
     @registry.tool(

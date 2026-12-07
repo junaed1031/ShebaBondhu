@@ -12,6 +12,7 @@ from app.agents.guardian_alert import GuardianAlertAgent, get_guardian_alert_age
 from app.agents.orchestrator import AgentOrchestrator, get_orchestrator
 from app.agents.registry import ToolRegistry, ToolResult, get_tool_registry
 from app.agents.runtime import (
+    MEDICINE_TOOL_NAMES,
     PENDING_ACTION_TTL_MINUTES,
     PendingActionProposal,
     strip_forbidden_args,
@@ -261,6 +262,18 @@ class ChatService:
             meta.get("suggest_doctor", final_severity == "yellow")
         )
         rule_ids = list(meta.get("rule_ids") or [])
+        raw_agent = meta.get("agent")
+        if raw_agent in ("medicine", "general", "triage"):
+            agent_name = str(raw_agent)
+        else:
+            agent_name = "triage" if final_severity in ("yellow", "red") else "general"
+        meta["agent"] = agent_name
+
+        raw_suggested = meta.get("suggested_action")
+        suggested_action = (
+            "open_medicine_tab" if raw_suggested == "open_medicine_tab" else None
+        )
+        meta["suggested_action"] = suggested_action
 
         pending_action_out: dict[str, Any] | None = None
         if isinstance(proposal, PendingActionProposal):
@@ -379,6 +392,8 @@ class ChatService:
             },
             "severity": final_severity,
             "reason_code": reason_code,
+            "agent": agent_name,
+            "suggested_action": suggested_action,
             "show_emergency_actions": show_emergency_actions,
             "suggest_doctor": suggest_doctor,
             "guardian_notified": guardian_notified,
@@ -499,6 +514,16 @@ class ChatService:
                         user_msg_doc=user_msg_doc,
                     )
                     has_guardians = await self._safe_has_guardians(user.uid)
+                    confirm_sev = confirmed["severity"]
+                    confirm_tool = str(active_action.get("tool") or "")
+                    confirm_agent = (
+                        "medicine"
+                        if confirm_tool in MEDICINE_TOOL_NAMES and confirm_sev != "red"
+                        else ("triage" if confirm_sev in ("yellow", "red") else "general")
+                    )
+                    confirm_suggested = (
+                        "open_medicine_tab" if confirm_agent == "medicine" else None
+                    )
                     return {
                         "session_id": session_id,
                         "user_message": {
@@ -508,10 +533,12 @@ class ChatService:
                             "created_at": user_msg_doc["created_at"],
                         },
                         "assistant_message": confirmed["assistant_message"],
-                        "severity": confirmed["severity"],
+                        "severity": confirm_sev,
                         "reason_code": "action_confirmed",
+                        "agent": confirm_agent,
+                        "suggested_action": confirm_suggested,
                         "show_emergency_actions": confirmed["show_emergency_actions"],
-                        "suggest_doctor": confirmed["severity"] == "yellow",
+                        "suggest_doctor": confirm_sev == "yellow",
                         "guardian_notified": confirmed["guardian_notified"],
                         "has_guardians": has_guardians,
                         "pending_action": None,
@@ -534,6 +561,10 @@ class ChatService:
                         user_msg_doc=user_msg_doc,
                     )
                     has_guardians = await self._safe_has_guardians(user.uid)
+                    cancel_tool = str(active_action.get("tool") or "")
+                    cancel_agent = (
+                        "medicine" if cancel_tool in MEDICINE_TOOL_NAMES else "general"
+                    )
                     return {
                         "session_id": session_id,
                         "user_message": {
@@ -545,6 +576,8 @@ class ChatService:
                         "assistant_message": cancelled["assistant_message"],
                         "severity": "green",
                         "reason_code": "action_cancelled",
+                        "agent": cancel_agent,
+                        "suggested_action": None,
                         "show_emergency_actions": False,
                         "suggest_doctor": False,
                         "guardian_notified": False,
@@ -552,8 +585,13 @@ class ChatService:
                         "pending_action": None,
                     }
 
-        # Step 3: Pluggable deterministic read fast-path (Slice 4.3 hook; no-op by default).
-        fast_output = await self.orchestrator.try_read_fast_path(agent_input)
+        # Step 3: Deterministic medicine read fast-path (Slice 4.3; zero LLM call, no quota charge).
+        with use_execution_identity(
+            user_id=user.uid,
+            role=getattr(user, "role", "patient"),
+            now=now_dt,
+        ):
+            fast_output = await self.orchestrator.try_read_fast_path(agent_input)
         if fast_output is not None:
             duration_ms = (time.perf_counter() - start) * 1000
             return await self._persist_and_respond(

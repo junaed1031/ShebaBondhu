@@ -1,0 +1,45 @@
+{
+  "version": "1.0",
+  "review": "REVIEW: Placeholder structure only. Replace EXAMPLE_DO_NOT_USE entries with clinician-reviewed data from an authoritative pharmacology source and set verified=true before clinical or pilot use.",
+  "entries": [
+    {
+      "drug_a": "EXAMPLE_DO_NOT_USE",
+      "drug_b": "EXAMPLE_DO_NOT_USE",
+      "aliases_a": ["example_placeholder_a1"],
+      "aliases_b": ["example_placeholder_b1"],
+      "severity": "info",
+      "note_bn": "উদাহরণ তথ্য — ব্যবহার করবেন না। অনুগ্রহ করে ডাক্তার বা ফার্মাসিস্টের সাথে পরামর্শ করুন।",
+      "note_en": "Placeholder example entry only — do not use. Please consult your doctor or pharmacist.",
+      "source": "PLACEHOLDER_NOT_A_CLINICAL_SOURCE",
+      "verified": false,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "drug_a": "EXAMPLE_DO_NOT_USE",
+      "drug_b": "EXAMPLE_DO_NOT_USE",
+      "aliases_a": ["example_placeholder_a2"],
+      "aliases_b": ["example_placeholder_b2"],
+      "severity": "caution",
+      "note_bn": "উদাহরণ তথ্য — ব্যবহার করবেন না। অনুগ্রহ করে ডাক্তার বা ফার্মাসিস্টের সাথে পরামর্শ করুন।",
+      "note_en": "Placeholder example entry only — do not use. Please consult your doctor or pharmacist.",
+      "source": "PLACEHOLDER_NOT_A_CLINICAL_SOURCE",
+      "verified": false,
+      "reviewed_by": null,
+      "reviewed_at": null
+    },
+    {
+      "drug_a": "EXAMPLE_DO_NOT_USE",
+      "drug_b": "EXAMPLE_DO_NOT_USE",
+      "aliases_a": ["example_placeholder_a3"],
+      "aliases_b": ["example_placeholder_b3"],
+      "severity": "avoid",
+      "note_bn": "উদাহরণ তথ্য — ব্যবহার করবেন না। অনুগ্রহ করে ডাক্তার বা ফার্মাসিস্টের সাথে পরামর্শ করুন।",
+      "note_en": "Placeholder example entry only — do not use. Please consult your doctor or pharmacist.",
+      "source": "PLACEHOLDER_NOT_A_CLINICAL_SOURCE",
+      "verified": false,
+      "reviewed_by": null,
+      "reviewed_at": null
+    }
+  ]
+}

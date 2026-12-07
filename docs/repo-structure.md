@@ -162,7 +162,11 @@ ShebaBondhu/
 │   │       ├── orchestrator.py              # Pipeline entry (RED rules -> yes/no -> deterministic reads -> runtime)
 │   │       ├── triage.py                    # Safety rules + triage metadata helpers
 │   │       ├── triage_rules.json            # Deterministic RED safety rules [REVIEW]
-│   │       ├── medicine.py                  # Deterministic medicine schedule/interaction helpers (Slice 4.3)
+│   │       ├── medicine.py                  # Deterministic medicine read fast-path hook (Slice 4.3)
+│   │       ├── medicine_reads.py            # Deterministic medicine/reading formatters & fuzzy matcher
+│   │       ├── medicine_intents.json        # Strict fast-path phrases, aliases, extra symptoms [REVIEW]
+│   │       ├── interactions.py              # Shared verified-only drug interaction engine (Slice 4.3)
+│   │       ├── interactions.json            # Drug interaction entries (verified-only in prod) [REVIEW]
 │   │       ├── guardian_alert.py            # Decides and sends guardian notifications
 │   │       ├── doctor_match.py              # Doctor suggestions, PDF trigger (Phase 5)
 │   │       ├── tools/                       # Domain tools registered into Tool Registry

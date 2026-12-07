@@ -44,6 +44,19 @@ MAX_WRITE_ITEMS_PER_ACTION = 5
 MAX_READ_TOOL_CALLS = 3
 PENDING_ACTION_TTL_MINUTES = 10
 
+MEDICINE_TOOL_NAMES = frozenset(
+    {
+        "get_today_doses",
+        "list_medicines",
+        "check_interactions",
+        "add_medicine",
+        "update_medicine",
+        "deactivate_medicine",
+        "mark_dose_taken",
+        "undo_dose",
+    }
+)
+
 _REASON_CODE_SANITIZE_RE = re.compile(r"[^a-z0-9_]+")
 _TOOL_NAME_LOG_SANITIZE_RE = re.compile(r"[^a-zA-Z0-9_.-]+")
 
@@ -245,6 +258,13 @@ class AgentRuntime:
     def ensure_configured(self) -> None:
         self._resolve_provider()
 
+    def _resolve_agent_for_reply(
+        self, severity: str, rule_eval: RuleEvaluation
+    ) -> str:
+        if severity in ("yellow", "red") or bool(rule_eval.rule_ids) or rule_eval.matched_symptoms:
+            return "triage"
+        return "general"
+
     def _build_output(
         self,
         *,
@@ -255,9 +275,14 @@ class AgentRuntime:
         rule_eval: RuleEvaluation,
         usage: TokenUsage | None = None,
         extra_metadata: dict[str, Any] | None = None,
+        agent: str | None = None,
+        suggested_action: str | None = None,
     ) -> AgentOutput:
+        resolved_agent = agent or self._resolve_agent_for_reply(severity, rule_eval)
         meta: dict[str, Any] = {
             "reason_code": reason_code,
+            "agent": resolved_agent,
+            "suggested_action": suggested_action,
             "show_emergency_actions": severity == "red",
             "suggest_doctor": severity == "yellow",
             "notify_guardian": notify_guardian,
@@ -661,6 +686,11 @@ class AgentRuntime:
                 llm_duration_ms,
                 total_duration_ms,
             )
+            write_agent = (
+                "medicine"
+                if primary_tool.name in MEDICINE_TOOL_NAMES and final_sev != "red"
+                else self._resolve_agent_for_reply(final_sev, rule_eval)
+            )
             return self._build_output(
                 response_text=reply_text,
                 severity=final_sev,
@@ -669,6 +699,8 @@ class AgentRuntime:
                 rule_eval=rule_eval,
                 usage=llm_response.usage,
                 extra_metadata={"_pending_action_proposal": proposal},
+                agent=write_agent,
+                suggested_action=None,
             )
 
         # 2. Read tool calls (other than reply): max 3 calls, execute immediately via service.
@@ -750,6 +782,19 @@ class AgentRuntime:
                 llm_duration_ms,
                 total_duration_ms,
             )
+            is_medicine_read = any(
+                td.name in MEDICINE_TOOL_NAMES for td, _ in validated_reads
+            )
+            read_agent = (
+                "medicine"
+                if is_medicine_read and final_sev != "red"
+                else self._resolve_agent_for_reply(final_sev, rule_eval)
+            )
+            read_suggested_action = (
+                "open_medicine_tab"
+                if is_medicine_read and final_sev != "red"
+                else None
+            )
             return self._build_output(
                 response_text=combined_text or get_llm_fallback_message(input.language),
                 severity=final_sev,
@@ -757,6 +802,8 @@ class AgentRuntime:
                 notify_guardian=notify_guardian,
                 rule_eval=rule_eval,
                 usage=llm_response.usage,
+                agent=read_agent,
+                suggested_action=read_suggested_action,
             )
 
         # 3. Reply-only tool call: replaces JSON-schema response.

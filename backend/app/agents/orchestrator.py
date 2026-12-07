@@ -1,22 +1,24 @@
-from typing import Awaitable, Callable
+from typing import Any, Awaitable, Callable
 
 from app.agents.base import AgentInput, AgentOutput, BaseAgent
 from app.agents.llm.base import LLMProvider
 from app.agents.llm.factory import get_llm_provider
+from app.agents.medicine import medicine_read_fast_path
 from app.agents.registry import ToolRegistry
 from app.agents.safety_rules import RuleEvaluation
 from app.agents.triage import TriageAgent, get_triage_agent
 
 ReadFastPathHook = Callable[[AgentInput], Awaitable[AgentOutput | None]]
+_UNSET = object()
 
 
 class AgentOrchestrator(BaseAgent):
     """
-    Slice 4.4 Orchestrator:
+    Slice 4.4 Orchestrator + Slice 4.3 Deterministic Read Fast Path:
     Pipeline order:
     1. Triage RED safety rules (handled before yes/no confirmation check in ChatService)
     2. Deterministic yes/no confirmation check (in ChatService when a pending action exists)
-    3. Pluggable deterministic read fast-path hook (Slice 4.3 placeholder, no-op by default)
+    3. Deterministic read fast-path hook (Slice 4.3, defaults to medicine_read_fast_path)
     4. Single LLM tool-calling turn via AgentRuntime (reply + action tools)
     """
 
@@ -25,12 +27,14 @@ class AgentOrchestrator(BaseAgent):
         llm_provider: LLMProvider | None = None,
         triage_agent: TriageAgent | None = None,
         registry: ToolRegistry | None = None,
-        read_fast_path: ReadFastPathHook | None = None,
+        read_fast_path: ReadFastPathHook | None | Any = _UNSET,
     ) -> None:
         self._llm_provider = llm_provider
         self._triage_agent = triage_agent
         self._registry = registry
-        self._read_fast_path = read_fast_path
+        self._read_fast_path: ReadFastPathHook | None = (
+            medicine_read_fast_path if read_fast_path is _UNSET else read_fast_path
+        )
 
     def _resolve_triage_agent(self) -> TriageAgent:
         if self._triage_agent is not None:

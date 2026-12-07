@@ -10,6 +10,10 @@ from app.agents.safety_rules import convert_bangla_digits, normalize_text
 from app.core.datetime_utils import parse_datetime_dhaka
 
 TIME_WORDS_PATH = Path(__file__).resolve().parent / "time_words.json"
+MEDICINE_INTENTS_PATH = Path(__file__).resolve().parent / "medicine_intents.json"
+
+FUZZY_CONFIDENT_THRESHOLD = 0.88
+FUZZY_UNCERTAIN_THRESHOLD = 0.65
 
 _ASCII_TO_BANGLA_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
 _TIME_24H_RE = re.compile(r"^(\d{1,2}):(\d{2})$")
@@ -186,22 +190,81 @@ def parse_times_list(
     return resolved, suggested, invalid
 
 
+_ALIAS_GROUPS_CACHE: list[frozenset[str]] | None = None
+
+
+def _load_medicine_alias_groups() -> list[frozenset[str]]:
+    """Load normalized bn/en/banglish medicine alias groups from medicine_intents.json."""
+    global _ALIAS_GROUPS_CACHE
+    if _ALIAS_GROUPS_CACHE is not None:
+        return _ALIAS_GROUPS_CACHE
+    groups: list[frozenset[str]] = []
+    if MEDICINE_INTENTS_PATH.exists():
+        try:
+            with MEDICINE_INTENTS_PATH.open("r", encoding="utf-8") as fh:
+                data = json.load(fh)
+            raw_groups = (data.get("medicine_aliases") or {}).get("groups") or []
+            for grp in raw_groups:
+                if not isinstance(grp, dict):
+                    continue
+                variants: set[str] = set()
+                canonical = normalize_text(str(grp.get("canonical") or ""))
+                if canonical:
+                    variants.add(canonical)
+                for alias in grp.get("aliases") or []:
+                    norm = normalize_text(str(alias))
+                    if norm:
+                        variants.add(norm)
+                if variants:
+                    groups.append(frozenset(variants))
+        except Exception:
+            groups = []
+    _ALIAS_GROUPS_CACHE = groups
+    return _ALIAS_GROUPS_CACHE
+
+
+def expand_medicine_aliases(name_norm: str) -> set[str]:
+    """Return normalized bn/en/banglish aliases matching a normalized medicine name or token."""
+    if not name_norm:
+        return set()
+    expanded: set[str] = set()
+    tokens = set(name_norm.split())
+    for grp in _load_medicine_alias_groups():
+        if name_norm in grp or any(tok in grp for tok in tokens):
+            expanded.update(grp)
+    return expanded
+
+
 @dataclass
 class MedicineMatchResult:
     """Result of fuzzy-matching a user-provided medicine reference against active medicines."""
 
-    status: Literal["matched", "ambiguous", "not_found"]
+    status: Literal["matched", "ambiguous", "uncertain", "not_found"]
     match: dict[str, Any] | None = None
     candidates: list[dict[str, Any]] = field(default_factory=list)
+    score: float = 0.0
 
 
 def _best_name_similarity(ref_norm: str, name_norm: str) -> float:
     if not ref_norm or not name_norm:
         return 0.0
-    full_ratio = SequenceMatcher(None, ref_norm, name_norm).ratio()
-    tokens = name_norm.split()
-    token_ratios = [SequenceMatcher(None, ref_norm, tok).ratio() for tok in tokens if tok]
-    return max([full_ratio, *token_ratios])
+    ref_variants = {ref_norm} | expand_medicine_aliases(ref_norm)
+    name_variants = {name_norm} | expand_medicine_aliases(name_norm)
+    name_tokens: set[str] = set()
+    for nv in name_variants:
+        name_tokens.update(tok for tok in nv.split() if tok)
+
+    best = 0.0
+    for rv in ref_variants:
+        for nv in name_variants:
+            ratio = SequenceMatcher(None, rv, nv).ratio()
+            if ratio > best:
+                best = ratio
+        for tok in name_tokens:
+            ratio = SequenceMatcher(None, rv, tok).ratio()
+            if ratio > best:
+                best = ratio
+    return best
 
 
 def match_active_medicine(
@@ -209,8 +272,8 @@ def match_active_medicine(
     active_medicines: list[dict[str, Any]],
 ) -> MedicineMatchResult:
     """
-    Fuzzy-match `ref` among the patient's active medicines.
-    Returns 'matched', 'ambiguous', or 'not_found' (never guesses when ambiguous).
+    Fuzzy-match `ref` among the patient's active medicines using difflib + bn/en/banglish aliases.
+    Returns 'matched', 'ambiguous', 'uncertain' (ask "Did you mean <name>?"), or 'not_found'.
     """
     ref_norm = normalize_text(ref or "")
     if not ref_norm or not active_medicines:
@@ -225,14 +288,22 @@ def match_active_medicine(
     if not named_meds:
         return MedicineMatchResult(status="not_found")
 
-    # 1. Exact normalized match
-    exact = [med for med, name_norm in named_meds if name_norm == ref_norm]
-    if len(exact) == 1:
-        return MedicineMatchResult(status="matched", match=exact[0], candidates=exact)
-    if len(exact) > 1:
-        return MedicineMatchResult(status="ambiguous", candidates=exact)
+    ref_aliases = {ref_norm} | expand_medicine_aliases(ref_norm)
 
-    # 2. Prefix / token / substring match (requires at least 2 chars)
+    # 1. Exact normalized match or shared bn/en/banglish alias group match
+    exact: list[dict[str, Any]] = []
+    for med, name_norm in named_meds:
+        name_aliases = {name_norm} | expand_medicine_aliases(name_norm)
+        if name_norm == ref_norm or bool(ref_aliases & name_aliases):
+            exact.append(med)
+    if len(exact) == 1:
+        return MedicineMatchResult(
+            status="matched", match=exact[0], candidates=exact, score=1.0
+        )
+    if len(exact) > 1:
+        return MedicineMatchResult(status="ambiguous", candidates=exact, score=1.0)
+
+    # 2. Unambiguous prefix / token / substring match (requires at least 2 chars)
     if len(ref_norm) >= 2:
         partial_matches: list[dict[str, Any]] = []
         for med, name_norm in named_meds:
@@ -248,7 +319,6 @@ def match_active_medicine(
             return MedicineMatchResult(status="ambiguous", candidates=partial_matches)
         if len(partial_matches) == 1:
             chosen = partial_matches[0]
-            # Check if another active medicine is also closely similar (avoid accidental guessing)
             close_others = [
                 med
                 for med, name_norm in named_meds
@@ -259,17 +329,19 @@ def match_active_medicine(
                     status="ambiguous",
                     candidates=[chosen, *close_others],
                 )
-            return MedicineMatchResult(status="matched", match=chosen, candidates=[chosen])
+            return MedicineMatchResult(
+                status="matched", match=chosen, candidates=[chosen], score=0.95
+            )
 
-    # 3. Fuzzy similarity
+    # 3. High-threshold difflib similarity
     scored = sorted(
         ((_best_name_similarity(ref_norm, name_norm), med) for med, name_norm in named_meds),
         key=lambda item: item[0],
         reverse=True,
     )
     top_score, top_med = scored[0]
-    if top_score < 0.65:
-        return MedicineMatchResult(status="not_found")
+    if top_score < FUZZY_UNCERTAIN_THRESHOLD:
+        return MedicineMatchResult(status="not_found", score=top_score)
 
     near_top = [
         med
@@ -277,8 +349,16 @@ def match_active_medicine(
         if score >= 0.60 and (top_score - score) <= 0.12
     ]
     if len(near_top) > 1:
-        return MedicineMatchResult(status="ambiguous", candidates=near_top)
-    return MedicineMatchResult(status="matched", match=top_med, candidates=[top_med])
+        return MedicineMatchResult(
+            status="ambiguous", candidates=near_top, score=top_score
+        )
+    if top_score < FUZZY_CONFIDENT_THRESHOLD:
+        return MedicineMatchResult(
+            status="uncertain", candidates=[top_med], score=top_score
+        )
+    return MedicineMatchResult(
+        status="matched", match=top_med, candidates=[top_med], score=top_score
+    )
 
 
 def _format_name_choice_list(names: list[str], language: str | None) -> str:
@@ -298,9 +378,9 @@ def format_medicine_ref_question(
     active_medicines: list[dict[str, Any]],
     language: str | None = "bn",
 ) -> str:
-    """Build a friendly plain-text clarifying question for ambiguous or unknown medicine_ref."""
+    """Build a friendly plain-text clarifying question for ambiguous, uncertain, or unknown medicine_ref."""
     en = is_english(language)
-    if result.status == "ambiguous" and result.candidates:
+    if result.status in ("ambiguous", "uncertain") and result.candidates:
         names = [str(m.get("name") or "") for m in result.candidates if m.get("name")]
         choices = _format_name_choice_list(names, language)
         if en:

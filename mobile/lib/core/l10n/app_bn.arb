@@ -602,6 +602,15 @@
   "voiceAutoSendSettingTitle": "ভয়েস বার্তা স্বয়ংক্রিয়ভাবে পাঠান",
   "voiceAutoSendSettingSubtitle": "কথা বলা শেষ হলে ৩ সেকেন্ড পর স্বয়ংক্রিয়ভাবে পাঠানো হবে। যেকোনো কাজের জন্য আপনার নিশ্চয়তা লাগবেই।",
   "voiceAutoSendingLabel": "পাঠানো হচ্ছে… ({seconds} সে.)",
-  "voiceAutoSendCancelSemantic": "স্বয়ংক্রিয়ভাবে পাঠানো বাতিল করুন"
+  "voiceAutoSendCancelSemantic": "স্বয়ংক্রিয়ভাবে পাঠানো বাতিল করুন",
+  "chatFromMedicineList": "আপনার ওষুধের তালিকা থেকে",
+  "chatOpenMedicineTab": "ওষুধ ট্যাব খুলুন",
+  "chatInteractionInfoLabel": "ওষুধ মিলিয়ে দেখার তথ্য",
+  "chatQuickActionCheckMedicine": "ওষুধ মিলিয়ে দেখুন",
+  "chatCheckMedicineDialogTitle": "ওষুধ মিলিয়ে দেখুন",
+  "chatCheckMedicineFieldLabel": "ওষুধের নাম",
+  "chatCheckMedicineFieldHint": "যেমন: নাপা, অ্যাসপিরিন",
+  "chatCheckMedicineSubmitButton": "যাচাই করুন",
+  "chatCheckMedicineQuery": "আমি কি আমার ওষুধের সাথে {name} খেতে পারব?"
 }
 

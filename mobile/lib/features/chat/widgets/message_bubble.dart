@@ -11,6 +11,7 @@ class MessageBubble extends StatelessWidget {
   final String locale;
   final String copiedNotice;
   final String copyTooltip;
+  final String? interactionInfoLabel;
 
   const MessageBubble({
     super.key,
@@ -18,6 +19,7 @@ class MessageBubble extends StatelessWidget {
     required this.locale,
     required this.copiedNotice,
     required this.copyTooltip,
+    this.interactionInfoLabel,
   });
 
   Future<void> _copyMessage(BuildContext context) async {
@@ -37,6 +39,8 @@ class MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isUser = message.isUser;
+    final isInteractionInfo = message.isInteractionAnswer;
+    final appColors = context.appColors;
     final maxBubbleWidth = MediaQuery.sizeOf(context).width * 0.82;
     final parsedDt = parseReadingMeasuredAtDhaka(message.createdAt);
     final timeLabel = parsedDt != null
@@ -45,12 +49,22 @@ class MessageBubble extends StatelessWidget {
 
     final bubbleColor = isUser
         ? theme.colorScheme.primary
-        : theme.colorScheme.surfaceContainerHigh;
-    final textColor =
-        isUser ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface;
+        : isInteractionInfo
+            ? appColors.infoContainer
+            : theme.colorScheme.surfaceContainerHigh;
+    final textColor = isUser
+        ? theme.colorScheme.onPrimary
+        : isInteractionInfo
+            ? appColors.onInfoContainer
+            : theme.colorScheme.onSurface;
     final timeColor = isUser
         ? theme.colorScheme.onPrimary.withValues(alpha: 0.78)
-        : theme.colorScheme.onSurfaceVariant;
+        : isInteractionInfo
+            ? appColors.onInfoContainer.withValues(alpha: 0.78)
+            : theme.colorScheme.onSurfaceVariant;
+    final borderColor = isInteractionInfo
+        ? appColors.info.withValues(alpha: 0.45)
+        : theme.colorScheme.outlineVariant.withValues(alpha: 0.6);
 
     final borderRadius = BorderRadius.only(
       topLeft: const Radius.circular(AppRadius.card),
@@ -78,10 +92,7 @@ class MessageBubble extends StatelessWidget {
                   borderRadius: borderRadius,
                   side: isUser
                       ? BorderSide.none
-                      : BorderSide(
-                          color: theme.colorScheme.outlineVariant
-                              .withValues(alpha: 0.6),
-                        ),
+                      : BorderSide(color: borderColor),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -98,6 +109,36 @@ class MessageBubble extends StatelessWidget {
                           : CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (isInteractionInfo) ...[
+                          SelectionContainer.disabled(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.info_outline_rounded,
+                                  key: Key('interaction_info_icon_${message.id}'),
+                                  size: 18,
+                                  color: appColors.info,
+                                ),
+                                if (interactionInfoLabel != null &&
+                                    interactionInfoLabel!.isNotEmpty) ...[
+                                  const SizedBox(width: AppSpacing.xs),
+                                  Flexible(
+                                    child: Text(
+                                      interactionInfoLabel!,
+                                      style: theme.textTheme.labelMedium
+                                          ?.copyWith(
+                                        color: appColors.onInfoContainer,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                        ],
                         Text(
                           message.content,
                           style: theme.textTheme.bodyLarge?.copyWith(

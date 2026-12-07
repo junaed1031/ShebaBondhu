@@ -72,6 +72,8 @@ class TriageAgent(BaseAgent):
             events=[],
             metadata={
                 "reason_code": rule_eval.reason_code,
+                "agent": "triage",
+                "suggested_action": None,
                 "show_emergency_actions": True,
                 "suggest_doctor": False,
                 "notify_guardian": rule_eval.notify_guardian,
