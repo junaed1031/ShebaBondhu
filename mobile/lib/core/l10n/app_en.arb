@@ -955,6 +955,22 @@
       }
     }
   },
-  "voiceAutoSendCancelSemantic": "Cancel automatic sending"
+  "voiceAutoSendCancelSemantic": "Cancel automatic sending",
+  "chatFromMedicineList": "From your medicine list",
+  "chatOpenMedicineTab": "Open Medicine tab",
+  "chatInteractionInfoLabel": "Medicine check info",
+  "chatQuickActionCheckMedicine": "Check a medicine",
+  "chatCheckMedicineDialogTitle": "Check a medicine",
+  "chatCheckMedicineFieldLabel": "Medicine name",
+  "chatCheckMedicineFieldHint": "e.g. Napa, Aspirin",
+  "chatCheckMedicineSubmitButton": "Check",
+  "chatCheckMedicineQuery": "Can I take {name} with my medicines?",
+  "@chatCheckMedicineQuery": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }
 

@@ -22,10 +22,12 @@ import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_repository.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 import 'package:sheba_bondhu/features/medicine/screens/add_medicine_screen.dart';
+import 'package:sheba_bondhu/features/medicine/screens/medicine_list_screen.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/features/readings/screens/add_reading_screen.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
 import 'package:sheba_bondhu/shared/widgets/state_views.dart';
+import 'package:sheba_bondhu/shared/widgets/status_chip.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   final EmergencyUrlLauncher? urlLauncher;
@@ -382,6 +384,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  void _openMedicineTab() {
+    _cancelAutoSendCountdown();
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.go('/medicines');
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const MedicineListScreen(),
+        ),
+      );
+    }
+  }
+
+  Future<void> _showCheckMedicineDialog(AppLocalizations l10n) async {
+    _cancelAutoSendCountdown();
+    final medicineName = await showDialog<String>(
+      context: context,
+      builder: (_) => _CheckMedicineDialog(l10n: l10n),
+    );
+    if (!mounted || medicineName == null || medicineName.isEmpty) return;
+    await _sendMessageText(l10n.chatCheckMedicineQuery(medicineName));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -515,6 +541,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             ),
                           ),
                         ),
+                        _ChatQuickChipItem(
+                          label: resolvedL10n.chatQuickActionCheckMedicine,
+                          icon: Icons.search_rounded,
+                          onTap: () => unawaited(
+                            _showCheckMedicineDialog(resolvedL10n),
+                          ),
+                        ),
                       ],
                       enabled: canType,
                     );
@@ -557,7 +590,57 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                             locale: locale,
                             copiedNotice: resolvedL10n.chatMessageCopied,
                             copyTooltip: resolvedL10n.chatCopyTooltip,
+                            interactionInfoLabel:
+                                resolvedL10n.chatInteractionInfoLabel,
                           ),
+                          if (msg.isMedicineAgent ||
+                              msg.suggestsOpenMedicineTab)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  top: AppSpacing.xs,
+                                  bottom: AppSpacing.xs,
+                                ),
+                                child: Wrap(
+                                  spacing: AppSpacing.sm,
+                                  runSpacing: AppSpacing.xs,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    if (msg.isMedicineAgent)
+                                      StatusChip(
+                                        key: Key(
+                                          'medicine_source_chip_${msg.id}',
+                                        ),
+                                        label: resolvedL10n.chatFromMedicineList,
+                                        icon: Icons.medication_outlined,
+                                        variant: StatusChipVariant.neutral,
+                                      ),
+                                    if (msg.suggestsOpenMedicineTab)
+                                      OutlinedButton.icon(
+                                        key: Key(
+                                          'open_medicine_tab_button_${msg.id}',
+                                        ),
+                                        style: OutlinedButton.styleFrom(
+                                          minimumSize: const Size(0, 48),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: AppSpacing.md,
+                                            vertical: AppSpacing.sm,
+                                          ),
+                                        ),
+                                        onPressed: _openMedicineTab,
+                                        icon: const Icon(
+                                          Icons.medication_rounded,
+                                          size: 18,
+                                        ),
+                                        label: Text(
+                                          resolvedL10n.chatOpenMedicineTab,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
                           if (yellowResolution.kind == SeverityCardKind.yellow)
                             YellowDoctorCard(
                               key: Key('yellow_card_${msg.id}'),
@@ -647,6 +730,68 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _CheckMedicineDialog extends StatefulWidget {
+  final AppLocalizations l10n;
+
+  const _CheckMedicineDialog({required this.l10n});
+
+  @override
+  State<_CheckMedicineDialog> createState() => _CheckMedicineDialogState();
+}
+
+class _CheckMedicineDialogState extends State<_CheckMedicineDialog> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final trimmed = _controller.text.trim();
+    if (trimmed.isNotEmpty) {
+      Navigator.of(context).pop(trimmed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    return AlertDialog(
+      title: Text(l10n.chatCheckMedicineDialogTitle),
+      content: TextField(
+        key: const Key('check_medicine_name_input'),
+        controller: _controller,
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        decoration: InputDecoration(
+          labelText: l10n.chatCheckMedicineFieldLabel,
+          hintText: l10n.chatCheckMedicineFieldHint,
+        ),
+        onSubmitted: (_) => _submit(),
+      ),
+      actions: [
+        TextButton(
+          key: const Key('check_medicine_cancel_button'),
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.actionCancelButton),
+        ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _controller,
+          builder: (context, value, _) {
+            return FilledButton(
+              key: const Key('check_medicine_submit_button'),
+              onPressed: value.text.trim().isEmpty ? null : _submit,
+              child: Text(l10n.chatCheckMedicineSubmitButton),
+            );
+          },
+        ),
+      ],
     );
   }
 }

@@ -3583,6 +3583,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel automatic sending'**
   String get voiceAutoSendCancelSemantic;
+
+  /// No description provided for @chatFromMedicineList.
+  ///
+  /// In en, this message translates to:
+  /// **'From your medicine list'**
+  String get chatFromMedicineList;
+
+  /// No description provided for @chatOpenMedicineTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Medicine tab'**
+  String get chatOpenMedicineTab;
+
+  /// No description provided for @chatInteractionInfoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine check info'**
+  String get chatInteractionInfoLabel;
+
+  /// No description provided for @chatQuickActionCheckMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Check a medicine'**
+  String get chatQuickActionCheckMedicine;
+
+  /// No description provided for @chatCheckMedicineDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check a medicine'**
+  String get chatCheckMedicineDialogTitle;
+
+  /// No description provided for @chatCheckMedicineFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine name'**
+  String get chatCheckMedicineFieldLabel;
+
+  /// No description provided for @chatCheckMedicineFieldHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Napa, Aspirin'**
+  String get chatCheckMedicineFieldHint;
+
+  /// No description provided for @chatCheckMedicineSubmitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get chatCheckMedicineSubmitButton;
+
+  /// No description provided for @chatCheckMedicineQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Can I take {name} with my medicines?'**
+  String chatCheckMedicineQuery(String name);
 }
 
 class _AppLocalizationsDelegate

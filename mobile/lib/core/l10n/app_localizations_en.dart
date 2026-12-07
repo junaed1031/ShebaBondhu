@@ -1923,4 +1923,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceAutoSendCancelSemantic => 'Cancel automatic sending';
+
+  @override
+  String get chatFromMedicineList => 'From your medicine list';
+
+  @override
+  String get chatOpenMedicineTab => 'Open Medicine tab';
+
+  @override
+  String get chatInteractionInfoLabel => 'Medicine check info';
+
+  @override
+  String get chatQuickActionCheckMedicine => 'Check a medicine';
+
+  @override
+  String get chatCheckMedicineDialogTitle => 'Check a medicine';
+
+  @override
+  String get chatCheckMedicineFieldLabel => 'Medicine name';
+
+  @override
+  String get chatCheckMedicineFieldHint => 'e.g. Napa, Aspirin';
+
+  @override
+  String get chatCheckMedicineSubmitButton => 'Check';
+
+  @override
+  String chatCheckMedicineQuery(String name) {
+    return 'Can I take $name with my medicines?';
+  }
 }

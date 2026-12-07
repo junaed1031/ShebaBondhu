@@ -21,6 +21,35 @@ class ChatMessageModel {
 
   bool get isUser => role == 'user';
 
+  String? get agent {
+    final raw = metadata['agent']?.toString().trim();
+    return (raw != null && raw.isNotEmpty) ? raw : null;
+  }
+
+  String? get suggestedAction {
+    final raw = metadata['suggested_action']?.toString().trim();
+    return (raw != null && raw.isNotEmpty) ? raw : null;
+  }
+
+  String? get reasonCode {
+    final raw = metadata['reason_code']?.toString().trim();
+    return (raw != null && raw.isNotEmpty) ? raw : null;
+  }
+
+  bool get isMedicineAgent => !isUser && agent == 'medicine';
+
+  bool get suggestsOpenMedicineTab =>
+      !isUser && suggestedAction == 'open_medicine_tab';
+
+  bool get isInteractionAnswer {
+    if (isUser) return false;
+    final intent = metadata['intent']?.toString().trim().toLowerCase();
+    final code = reasonCode?.toLowerCase();
+    return intent == 'check_interactions' ||
+        code == 'check_interactions' ||
+        code == 'fast_path_check_interactions';
+  }
+
   ChatMessageModel copyWith({
     String? severity,
     Map<String, dynamic>? metadata,
@@ -228,6 +257,8 @@ class SendMessageResponseModel {
   final ChatMessageModel assistantMessage;
   final String severity;
   final String reasonCode;
+  final String? agent;
+  final String? suggestedAction;
   final bool showEmergencyActions;
   final bool suggestDoctor;
   final bool guardianNotified;
@@ -240,6 +271,8 @@ class SendMessageResponseModel {
     required this.assistantMessage,
     this.severity = 'green',
     this.reasonCode = '',
+    this.agent,
+    this.suggestedAction,
     this.showEmergencyActions = false,
     this.suggestDoctor = false,
     this.guardianNotified = false,
@@ -258,10 +291,26 @@ class SendMessageResponseModel {
     final reasonCode = json['reason_code']?.toString() ??
         rawAssistant.metadata['reason_code']?.toString() ??
         '';
+    final rawAgent = json['agent']?.toString().trim() ??
+        rawAssistant.metadata['agent']?.toString().trim();
+    final agent = (rawAgent != null && rawAgent.isNotEmpty) ? rawAgent : null;
+    final rawSuggestedAction = json['suggested_action']?.toString().trim() ??
+        rawAssistant.metadata['suggested_action']?.toString().trim();
+    final suggestedAction =
+        (rawSuggestedAction != null && rawSuggestedAction.isNotEmpty)
+            ? rawSuggestedAction
+            : null;
 
     final mergedMeta = Map<String, dynamic>.from(rawAssistant.metadata);
     if (reasonCode.isNotEmpty && !mergedMeta.containsKey('reason_code')) {
       mergedMeta['reason_code'] = reasonCode;
+    }
+    if (agent != null && !mergedMeta.containsKey('agent')) {
+      mergedMeta['agent'] = agent;
+    }
+    if (suggestedAction != null &&
+        !mergedMeta.containsKey('suggested_action')) {
+      mergedMeta['suggested_action'] = suggestedAction;
     }
 
     final rawPending = json['pending_action'];
@@ -285,6 +334,8 @@ class SendMessageResponseModel {
       ),
       severity: severity,
       reasonCode: reasonCode,
+      agent: agent,
+      suggestedAction: suggestedAction,
       showEmergencyActions:
           json['show_emergency_actions'] as bool? ?? (severity == 'red'),
       suggestDoctor:

@@ -1931,4 +1931,33 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get voiceAutoSendCancelSemantic =>
       'স্বয়ংক্রিয়ভাবে পাঠানো বাতিল করুন';
+
+  @override
+  String get chatFromMedicineList => 'আপনার ওষুধের তালিকা থেকে';
+
+  @override
+  String get chatOpenMedicineTab => 'ওষুধ ট্যাব খুলুন';
+
+  @override
+  String get chatInteractionInfoLabel => 'ওষুধ মিলিয়ে দেখার তথ্য';
+
+  @override
+  String get chatQuickActionCheckMedicine => 'ওষুধ মিলিয়ে দেখুন';
+
+  @override
+  String get chatCheckMedicineDialogTitle => 'ওষুধ মিলিয়ে দেখুন';
+
+  @override
+  String get chatCheckMedicineFieldLabel => 'ওষুধের নাম';
+
+  @override
+  String get chatCheckMedicineFieldHint => 'যেমন: নাপা, অ্যাসপিরিন';
+
+  @override
+  String get chatCheckMedicineSubmitButton => 'যাচাই করুন';
+
+  @override
+  String chatCheckMedicineQuery(String name) {
+    return 'আমি কি আমার ওষুধের সাথে $name খেতে পারব?';
+  }
 }
