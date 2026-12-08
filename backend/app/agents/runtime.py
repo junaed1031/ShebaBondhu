@@ -57,6 +57,8 @@ MEDICINE_TOOL_NAMES = frozenset(
     }
 )
 
+DOCTOR_TOOL_NAMES = frozenset({"search_doctors"})
+
 _REASON_CODE_SANITIZE_RE = re.compile(r"[^a-z0-9_]+")
 _TOOL_NAME_LOG_SANITIZE_RE = re.compile(r"[^a-zA-Z0-9_.-]+")
 
@@ -758,10 +760,19 @@ class AgentRuntime:
             final_sev = max_severity(
                 rule_eval.severity, *(r.severity for r in results)
             )
+            doctor_results_out: list[dict[str, Any]] | None = None
+            reason_override: str | None = None
+            for r in results:
+                if isinstance(r.metadata, dict):
+                    if "doctor_results" in r.metadata and r.metadata["doctor_results"] is not None:
+                        doctor_results_out = list(r.metadata["doctor_results"])[:5]
+                    if r.metadata.get("reason_code"):
+                        reason_override = str(r.metadata["reason_code"])
+
             final_reason = (
                 rule_eval.reason_code
                 if rule_eval.rule_ids
-                else sanitize_reason_code(validated_reads[0][0].name)
+                else sanitize_reason_code(reason_override or validated_reads[0][0].name)
             )
             notify_guardian = (
                 rule_eval.notify_guardian
@@ -785,14 +796,26 @@ class AgentRuntime:
             is_medicine_read = any(
                 td.name in MEDICINE_TOOL_NAMES for td, _ in validated_reads
             )
+            is_doctor_read = any(
+                td.name in DOCTOR_TOOL_NAMES for td, _ in validated_reads
+            )
             read_agent = (
                 "medicine"
                 if is_medicine_read and final_sev != "red"
-                else self._resolve_agent_for_reply(final_sev, rule_eval)
+                else (
+                    "doctor"
+                    if is_doctor_read and final_sev != "red"
+                    else self._resolve_agent_for_reply(final_sev, rule_eval)
+                )
             )
             read_suggested_action = (
                 "open_medicine_tab"
                 if is_medicine_read and final_sev != "red"
+                else None
+            )
+            extra_read_meta = (
+                {"doctor_results": doctor_results_out}
+                if doctor_results_out is not None
                 else None
             )
             return self._build_output(
@@ -802,6 +825,7 @@ class AgentRuntime:
                 notify_guardian=notify_guardian,
                 rule_eval=rule_eval,
                 usage=llm_response.usage,
+                extra_metadata=extra_read_meta,
                 agent=read_agent,
                 suggested_action=read_suggested_action,
             )

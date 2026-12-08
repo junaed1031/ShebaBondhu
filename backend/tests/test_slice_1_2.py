@@ -120,7 +120,7 @@ def test_update_doctor_profile_success(
     )
 
     payload = {
-        "specialty": "Cardiology",
+        "specialty": "cardiology",
         "bmdc_number": "A-12345",
         "city": "Dhaka",
         "area": "Dhanmondi",
@@ -139,7 +139,7 @@ def test_update_doctor_profile_success(
         )
         assert response.status_code == 200
         data = response.json()
-        assert data["specialty"] == "Cardiology"
+        assert data["specialty"] == "cardiology"
         assert data["bmdc_number"] == "A-12345"
         assert data["city"] == "Dhaka"
         assert data["area"] == "Dhanmondi"

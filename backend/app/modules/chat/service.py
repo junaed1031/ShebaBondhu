@@ -263,11 +263,18 @@ class ChatService:
         )
         rule_ids = list(meta.get("rule_ids") or [])
         raw_agent = meta.get("agent")
-        if raw_agent in ("medicine", "general", "triage"):
+        if raw_agent in ("medicine", "doctor", "general", "triage"):
             agent_name = str(raw_agent)
         else:
             agent_name = "triage" if final_severity in ("yellow", "red") else "general"
         meta["agent"] = agent_name
+
+        raw_doctor_results = meta.get("doctor_results")
+        doctor_results_out = (
+            list(raw_doctor_results)[:5]
+            if isinstance(raw_doctor_results, list)
+            else None
+        )
 
         raw_suggested = meta.get("suggested_action")
         suggested_action = (
@@ -399,6 +406,7 @@ class ChatService:
             "guardian_notified": guardian_notified,
             "has_guardians": has_guardians,
             "pending_action": pending_action_out,
+            "doctor_results": doctor_results_out,
         }
 
     async def send_message(

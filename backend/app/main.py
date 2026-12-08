@@ -11,6 +11,7 @@ from app.core.errors import register_error_handlers
 from app.modules.auth.router import router as auth_router
 from app.modules.chat.router import router as chat_router
 from app.modules.cron.router import router as cron_router
+from app.modules.doctor.router import router as doctor_router
 from app.modules.guardian.router import router as guardian_router
 from app.modules.health.router import router as health_router
 from app.modules.medicine.router import router as medicine_router
@@ -130,6 +131,7 @@ def create_app() -> FastAPI:
     application.include_router(medicine_router)
     application.include_router(readings_router)
     application.include_router(chat_router)
+    application.include_router(doctor_router)
     application.include_router(cron_router)
 
     return application
