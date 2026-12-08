@@ -102,6 +102,12 @@ Version 1.0 | 22 October 2026
 
 **Request body (partial update):**
 
+Fields allowed depend on the caller's role:
+- **Common (`patient`, `guardian`, `doctor`):** `name`, `language`, `phone`
+- **`patient`:** `conditions`, `allergies`, `blood_group`, `height_cm`, `weight_kg`, `emergency_contact`
+- **`guardian`:** `whatsapp_number`
+- **`doctor`:** `specialty` (canonical `id` from `backend/app/data/specialties.json`), `specialty_other` (required 1–100 chars when `specialty == "other"`, forbidden otherwise), `bmdc_number`, `city`, `area`, `chamber_address`, `consultation_fee`
+
 ```json
 {
   "conditions": ["diabetes", "hypertension"],
@@ -598,7 +604,7 @@ If `session_id` is null, a new session is created.
 - **RED safety rules run first:** Never wait for confirmation; any RED reading or symptom triggers the emergency pipeline immediately.
 - **Deterministic yes/no check:** If an unexpired `pending` action exists in the session and the message matches a curated yes/no word (`bn`/`en`/`banglish`, `confirmation_words.json`), the pending action is confirmed or cancelled immediately without an LLM call. Any other text is treated as a new message.
 - **Deterministic reads (Slice 4.3):** Strict whole-phrase medicine schedule/status/list queries and the fixed interaction phrase (`"Check a medicine / ওষুধ মিলিয়ে দেখুন"`) matching `medicine_intents.json` (and containing no symptom keywords or bare generic words) are answered directly via `medicine_reads.py` / `interactions.py` with zero LLM call, do not increment the 50-messages/day quota, and work even when the LLM is unavailable or not configured.
-- **Single LLM tool-calling call** (`google-genai` `FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`): ordinary replies use `reply(severity, reason_code, text)`; read tools (`get_today_doses`, `list_medicines`, `check_interactions`, `get_latest_readings`) execute via Service and format deterministically; write tools stage a confirmation card in `pending_action` (up to 5 items as one action, 10-minute expiry, cancelling any previous pending action in the same session).
+- **Single LLM tool-calling call** (`google-genai` `FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`): ordinary replies use `reply(severity, reason_code, text)`; read tools (`get_today_doses`, `list_medicines`, `check_interactions`, `get_latest_readings`, `search_doctors`) execute via Service and format deterministically (`search_doctors` returns up to 5 verified doctors in `doctor_results`); write tools stage a confirmation card in `pending_action` (up to 5 items as one action, 10-minute expiry, cancelling any previous pending action in the same session).
 - **Voice input:** Speech-to-text transcripts use this same endpoint and may be auto-sent because writes always require explicit confirmation.
 
 **Response (200):**
@@ -633,7 +639,8 @@ If `session_id` is null, a new session is created.
   "suggest_doctor": false,
   "guardian_notified": true,
   "has_guardians": true,
-  "pending_action": null
+  "pending_action": null,
+  "doctor_results": null
 }
 ```
 
@@ -655,13 +662,14 @@ When a write tool is proposed, `pending_action` contains the localized confirmat
 
 - `severity`: `"green"` | `"yellow"` | `"red"` (stored on `assistant_message.severity` and returned at the top level).
 - `reason_code`: short machine-readable classification/rule identifier.
-- `agent`: `"medicine"` | `"general"` | `"triage"` indicating which capability handled the turn.
+- `agent`: `"medicine"` | `"doctor"` | `"general"` | `"triage"` indicating which capability handled the turn.
 - `suggested_action`: `"open_medicine_tab"` or `null` (hint for the mobile UI when medicine schedule/interaction reads or actions occur).
 - `show_emergency_actions`: `true` when `severity == "red"`, otherwise `false`.
 - `suggest_doctor`: `true` when `severity == "yellow"`, otherwise `false`.
 - `guardian_notified`: `true` if at least one active guardian push was sent, otherwise `false`.
 - `has_guardians`: `true` if the patient has at least one active guardian link, otherwise `false`.
 - `pending_action`: optional object `{ id, title, fields, warnings, expires_at }` (`null` when no write action is awaiting confirmation). `fields` is a list of `{ label, value }` pairs; `warnings` is a list of warning strings (e.g., `"Change only if your doctor told you to"` on dose changes, or verified drug interaction warnings on `add_medicine`).
+- `doctor_results`: optional list of up to 5 `{ id, name, specialty, specialty_id, area, city, fee }` doctor cards when `search_doctors` runs (`null` on non-doctor turns).
 
 **Side effects:**
 - `RED` with `notify_guardian == true`: creates an `"emergency"` alert (`patient_id`, `created_at`, `source: "chat"`, optional `location`, `latest_reading` snapshot `{ value, unit, measured_at }`, `severity: "red"`), marks `has_emergency = true` on today's `daily_summaries/{today}`, and sends one generic lock-screen push (`title: "<patient name> may need urgent help"`, `body: "Open ShebaBondhu for details"`, `data: { "type": "emergency", "patient_id": ..., "alert_id": ... }`) to all active guardians, subject to `EMERGENCY_ALERT_COOLDOWN_MINUTES` (default `10` minutes) per-patient cooldown. No symptoms, chat text, or medicine names are included in the push or stored in any alert field.
@@ -828,9 +836,9 @@ When a write tool is proposed, `pending_action` contains the localized confirmat
 |---|---|
 | **Method** | `GET` |
 | **Path** | `/doctors/search` |
-| **Roles** | `patient`, `guardian` |
+| **Roles** | `patient`, `guardian`, `doctor` |
 | **Screen** | Doctor search screen |
-| **Query params** | `?specialty=medicine&city=dhaka&area=dhanmondi&limit=20` |
+| **Query params** | `?specialty=<id>&city=<city>&area=<area>&name=<prefix>&limit=20&cursor=<last_doc_id>` (`limit` default `20`, max `50`; `name` is a case-insensitive prefix match on `name_lower`; `city`/`area` are case-insensitive) |
 
 **Response (200):**
 
@@ -840,18 +848,24 @@ When a write tool is proposed, `pending_action` contains the localized confirmat
     {
       "id": "uid-dr-nasrin",
       "name": "Dr. Nasrin Akter",
-      "specialty": "Medicine",
+      "specialty": "medicine",
+      "specialty_name": "Medicine",
+      "specialty_en": "Medicine",
+      "specialty_bn": "মেডিসিন",
       "city": "Dhaka",
       "area": "Dhanmondi",
       "chamber_address": "Lab Aid Hospital, Dhanmondi",
-      "consultation_fee": "800 BDT",
-      "verification_status": "approved"
+      "consultation_fee": "800 BDT"
     }
-  ]
+  ],
+  "next_cursor": null
 }
 ```
 
-**Note:** Only returns doctors with `verification_status == "approved"`.
+**Note:**
+- Results are ordered alphabetically by `name` (case-insensitive).
+- **Visibility rule:** ONLY doctors with `verification_status == "approved"` and `is_active == true` ever appear. Pending, rejected, or deactivated doctors never appear.
+- **Public allowlist:** Returns ONLY `id`, `name`, `specialty`, `specialty_name`, `specialty_en`, `specialty_bn`, `city`, `area`, `chamber_address`, `consultation_fee`. NEVER returns `email`, `phone`, `date_of_birth`, `uid`, `bmdc_number`, FCM tokens, or verification internals/documents.
 
 ---
 
@@ -861,8 +875,13 @@ When a write tool is proposed, `pending_action` contains the localized confirmat
 |---|---|
 | **Method** | `GET` |
 | **Path** | `/doctors/{doctor_id}` |
-| **Roles** | `patient`, `guardian` |
+| **Roles** | `patient`, `guardian`, `doctor` |
 | **Screen** | Doctor profile screen |
+
+**Response (200):** Public doctor profile object using the same strict allowlist as `GET /doctors/search`.
+
+**Errors:**
+- `404 NOT_FOUND` — Doctor does not exist, or is pending, rejected, deactivated, or not a doctor account.
 
 ---
 
@@ -871,14 +890,17 @@ When a write tool is proposed, `pending_action` contains the localized confirmat
 | | |
 |---|---|
 | **Method** | `PATCH` |
-| **Path** | `/doctors/me` |
+| **Path** | `/doctors/me` (served via `PATCH /me` in Section 2.2) |
 | **Roles** | `doctor` |
 | **Screen** | Doctor profile edit |
+
+> **Note:** Doctor profile updates are handled via `PATCH /me` (Section 2.2, implemented in Slice 1.2) as the single profile update endpoint. `specialty` must be a valid `id` from `backend/app/data/specialties.json` (or `"other"` with `specialty_other`).
 
 **Request body:**
 
 ```json
 {
+  "specialty": "medicine",
   "chamber_address": "Lab Aid Hospital, Dhanmondi",
   "consultation_fee": "800 BDT",
   "city": "Dhaka",
@@ -1563,8 +1585,8 @@ Used by Render health checks and uptime monitoring.
 | 18 | GET | `/chat/sessions/{id}/messages` | patient | Chat |
 | 19 | POST | `/chat/actions/{id}/confirm` | patient | Chat |
 | 20 | POST | `/chat/actions/{id}/cancel` | patient | Chat |
-| 21 | GET | `/doctors/search` | patient, guardian | Doctor |
-| 22 | GET | `/doctors/{id}` | patient, guardian | Doctor |
+| 21 | GET | `/doctors/search` | patient, guardian, doctor | Doctor |
+| 22 | GET | `/doctors/{id}` | patient, guardian, doctor | Doctor |
 | 23 | PATCH | `/doctors/me` | doctor | Doctor |
 | 24 | GET | `/doctors/suggestions` | patient | Doctor |
 | 25 | POST | `/appointments` | patient | Appointment |

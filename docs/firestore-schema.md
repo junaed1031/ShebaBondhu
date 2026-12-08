@@ -68,6 +68,7 @@ The user document stores identity, role, and profile. The `user_id` is the Fireb
 | `uid` | string | ✓ | Firebase Auth UID (same as doc ID) |
 | `email` | string | ✓ | Email address |
 | `name` | string | ✓ | Display name |
+| `name_lower` | string | | Lower-case `name` maintained on write for prefix search & ordering |
 | `date_of_birth` | timestamp | ✓ | Date of birth |
 | `gender` | string | ✓ | "male" / "female" / "other" |
 | `role` | string | ✓ | "patient" / "guardian" / "doctor" / "admin" |
@@ -88,7 +89,8 @@ The user document stores identity, role, and profile. The `user_id` is the Fireb
 | **Guardian-only fields** |
 | `whatsapp_number` | string | | WhatsApp number for wa.me link |
 | **Doctor-only fields** |
-| `specialty` | string | | Medical specialty |
+| `specialty` | string | | Canonical specialty `id` from `backend/app/data/specialties.json` |
+| `specialty_other` | string | | Free-text specialty (required 1–100 chars when `specialty == "other"`) |
 | `bmdc_number` | string | | BMDC registration number (primary verification method) |
 | `verification_status` | string | | "pending" / "approved" / "rejected" |
 | `verified_at` | timestamp | | When admin approved |
@@ -574,6 +576,8 @@ Firestore automatically indexes each field. The following **composite indexes** 
 | `alerts` | `recipient_id` ASC, `created_at` DESC | User's alert history |
 | `alerts` | `patient_id` ASC, `type` ASC, `created_at` DESC | Guardian: patient alert history |
 | `users` | `role` ASC, `verification_status` ASC | Admin: pending doctor list |
+| `users` | `role` ASC, `verification_status` ASC, `is_active` ASC | Doctor search: active approved doctors only |
+| `users` | `role` ASC, `verification_status` ASC, `is_active` ASC, `name_lower` ASC | Doctor search (optional Firestore-side ordering by `name_lower`) |
 | `users` | `role` ASC, `specialty` ASC, `city` ASC | Doctor search by specialty + city |
 | `invite_codes` | `patient_id` ASC, `used` ASC | Patient's active invite code |
 
