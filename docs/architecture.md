@@ -395,6 +395,14 @@ class ToolDefinition:
 - **Dose change safety note:** Any `update_medicine` confirmation card changing `dose`, `frequency`, or `times` carries the warning `"Change only if your doctor told you to"` (localized `bn`/`en`).
 - **Verified interaction warnings & engine:** Both `check_interactions` (LLM read tool and fast-path fixed phrase) and `add_medicine` confirmation card warnings use the same engine in `backend/app/agents/interactions.py` backed by `backend/app/agents/interactions.json`. Only `verified == true` entries are used in production (in `APP_ENV=development` unverified entries may optionally be surfaced tagged `[UNVERIFIED]`). Every interaction answer ends with the fixed disclaimer (`this list is small and not complete, no warning does not mean it is safe, please ask your doctor or pharmacist`) and never claims a combination is safe. The LLM tool-calling system prompt explicitly instructs the model to always call `check_interactions` for interaction questions and never answer from its own knowledge.
 
+#### Doctor & Appointment Tools
+
+| Tool | Kind | Role | Notes & Validation |
+|------|------|------|--------------------|
+| `search_doctors` | `read` | `patient` | Searches approved active doctors via `DoctorService`; returns up to 5 cards and stores `last_doctor_ids` / `last_doctor_results` on the chat session |
+| `list_appointments` | `read` | `patient` | Lists the patient's own upcoming and recent appointments via `AppointmentService` (no confirmation card) |
+| `request_appointment` | `write` | `patient` | Resolves doctor only from `last_doctor_results` of the last `search_doctors` call in the same session (ordinal or name match; asks if ambiguous or unknown); converts relative dates using today's `Asia/Dhaka` date/weekday injected into the system prompt; always sets `allow_summary = false` (card displays `"Health summary sharing: Off"`); executes via `AppointmentService.create_appointment` on confirm |
+
 ### 6.4 LLM Wrapper interface
 
 ```python
@@ -561,7 +569,8 @@ class NotificationService:
 | Appointment confirmed / rejected | Doctor action | Patient | FCM push (generic, no names or reasons, recipient language) |
 | Appointment cancelled | Patient or doctor action | Other side | FCM push (generic, no names or reasons, recipient language) |
 | Guardian invite | Patient action | Guardian | FCM push |
-| Prescription uploaded | Doctor action | Patient | FCM push |
+| Prescription sent | Doctor action | Patient | FCM push (generic, no medicine names, recipient language) |
+| Prescription confirmed / declined | Patient action | Doctor | FCM push (generic, no medicine names, recipient language) |
 
 ### 8.3 Medicine reminders (local, on-device)
 

@@ -604,7 +604,7 @@ If `session_id` is null, a new session is created.
 - **RED safety rules run first:** Never wait for confirmation; any RED reading or symptom triggers the emergency pipeline immediately.
 - **Deterministic yes/no check:** If an unexpired `pending` action exists in the session and the message matches a curated yes/no word (`bn`/`en`/`banglish`, `confirmation_words.json`), the pending action is confirmed or cancelled immediately without an LLM call. Any other text is treated as a new message.
 - **Deterministic reads (Slice 4.3):** Strict whole-phrase medicine schedule/status/list queries and the fixed interaction phrase (`"Check a medicine / ওষুধ মিলিয়ে দেখুন"`) matching `medicine_intents.json` (and containing no symptom keywords or bare generic words) are answered directly via `medicine_reads.py` / `interactions.py` with zero LLM call, do not increment the 50-messages/day quota, and work even when the LLM is unavailable or not configured.
-- **Single LLM tool-calling call** (`google-genai` `FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`): ordinary replies use `reply(severity, reason_code, text)`; read tools (`get_today_doses`, `list_medicines`, `check_interactions`, `get_latest_readings`, `search_doctors`) execute via Service and format deterministically (`search_doctors` returns up to 5 verified doctors in `doctor_results`); write tools stage a confirmation card in `pending_action` (up to 5 items as one action, 10-minute expiry, cancelling any previous pending action in the same session).
+- **Single LLM tool-calling call** (`google-genai` `FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`): ordinary replies use `reply(severity, reason_code, text)`; read tools (`get_today_doses`, `list_medicines`, `check_interactions`, `get_latest_readings`, `search_doctors`, `list_appointments`) execute via Service and format deterministically (`search_doctors` returns up to 5 verified doctors in `doctor_results` and saves `last_doctor_ids` / `last_doctor_results` on the session document); write tools (`add_medicine`, `update_medicine`, `deactivate_medicine`, `record_reading`, `mark_dose_taken`, `undo_dose`, `request_appointment`) stage a confirmation card in `pending_action` (up to 5 items as one action, 10-minute expiry, cancelling any previous pending action in the same session). `request_appointment` resolves the doctor only from the session's last `search_doctors` results, always keeps `allow_summary = false`, and uses today's `Asia/Dhaka` date and weekday injected into the tool-calling system prompt to convert relative dates before backend validation.
 - **Voice input:** Speech-to-text transcripts use this same endpoint and may be auto-sent because writes always require explicit confirmation.
 
 **Response (200):**
@@ -1141,45 +1141,144 @@ Returns the role-appropriate allowlisted appointment view (same shape as `GET /a
 
 ---
 
-### 7.9 Upload prescription *(Slice 5.2 Part 2 — not yet built)*
+### 7.9 Create prescription (text-only)
 
 | | |
 |---|---|
 | **Method** | `POST` |
-| **Path** | `/appointments/{appointment_id}/prescription` |
-| **Roles** | `doctor` |
+| **Path** | `/appointments/{appointment_id}/prescriptions` |
+| **Roles** | `doctor` only (must own the appointment; appointment effective status must be `confirmed` or `completed`) |
 | **Screen** | Doctor dashboard |
-| **Note** | Phase 1: text-only prescription. Phase 2: file upload. |
+| **Note** | Phase 1: text-only prescription. Doctors can never add medicines directly to `users/{patient_id}/medicines`. |
 
 **Request body:**
 
 ```json
 {
-  "medicines": [
-    { "name": "Amlodipine", "dose": "5mg", "frequency": "once", "times": ["08:00"], "instructions": "Before breakfast" }
+  "items": [
+    {
+      "medicine_name": "Amlodipine",
+      "dose_text": "5mg",
+      "times": ["08:00"],
+      "instructions": "Before breakfast",
+      "duration_days": 30
+    }
   ],
-  "notes": "Continue Metformin. Add Amlodipine for BP control."
+  "doctor_note": "Continue Metformin. Add Amlodipine for BP control."
 }
 ```
 
-**Response (200):** Created prescription. Patient gets an FCM notification.
+- `items` (array, required): 1–10 items. Each item has:
+  - `medicine_name` (string, required, trimmed non-empty, max 200 chars)
+  - `dose_text` (string, optional, max 100 chars)
+  - `times` (array of `"HH:MM"` strings OR non-empty string frequency note such as `"1+0+1"` or `"twice daily"`), or `frequency_note` (optional when `times` is provided)
+  - `instructions` (string, optional, max 300 chars)
+  - `duration_days` (integer `1–365`, optional) OR `end_date` (`"YYYY-MM-DD"`, optional, not in the past; cannot provide both)
+- `doctor_note` (string, optional, trimmed, max 500 characters).
+
+**Response (201):** Created prescription (`status: "sent"`, fixed `disclaimer`).
+
+**Errors:**
+- `403 FORBIDDEN` — Caller is not a doctor or does not own the appointment.
+- `404 NOT_FOUND` — Appointment not found.
+- `409 INVALID_TRANSITION` — Appointment is not in `confirmed` or `completed` status (e.g. `requested`, `cancelled`, `rejected`, `expired`).
+- `422 VALIDATION_ERROR` — >10 items, 0 items, `doctor_note` > 500 chars, or invalid item schedule/dates.
 
 **Side effects:**
-- Patient receives notification to review and confirm the prescription.
-- On patient confirmation (separate endpoint), medicines are added to their list.
+- Sends a generic localized FCM push (in the patient's language, **no medicine names** or doctor notes) to the patient with `data: { "type": "prescription", "prescription_id": "...", "appointment_id": "..." }`.
 
 ---
 
-### 7.10 Confirm prescription (patient) *(Slice 5.2 Part 2 — not yet built)*
+### 7.10 List prescriptions
+
+| | |
+|---|---|
+| **Method** | `GET` |
+| **Path** | `/prescriptions` |
+| **Roles** | `patient` (own), `doctor` (own created); `guardian` receives `403 FORBIDDEN` |
+| **Query params** | `?status=sent\|confirmed\|declined&limit=20&cursor=<last_prescription_id>` |
+
+Returns `{ "prescriptions": [...], "next_cursor": ... }` ordered newest first (`created_at` DESC).
+
+---
+
+### 7.11 Get prescription detail (review data)
+
+| | |
+|---|---|
+| **Method** | `GET` |
+| **Path** | `/prescriptions/{prescription_id}` |
+| **Roles** | `patient` (own) or `doctor` (own created); others receive `403 FORBIDDEN` |
+| **Screen** | Prescription review screen |
+
+**Patient review fields:**
+- `doctor_name`, `appointment_date`, `items`, `doctor_note`, `status`
+- `interaction_notes`: interaction notes from the shared verified-only interaction engine (Slice 4.3, `verified == true` entries only) between each prescription item and the patient's active medicines (never claims any combination is safe)
+- `interaction_advice`: fixed interaction advice sentence (`"This list is small and not complete. No warning does not mean it is safe. Please ask your doctor or pharmacist."` / Bangla equivalent)
+- `disclaimer`: fixed line `"This is the medicine list shared by your doctor through ShebaBondhu. It is not an official prescription; keep your official prescription."` (Bangla equivalent when `language == "bn"`)
+
+---
+
+### 7.12 Confirm prescription (patient)
 
 | | |
 |---|---|
 | **Method** | `POST` |
-| **Path** | `/appointments/{appointment_id}/prescription/confirm` |
-| **Roles** | `patient` |
-| **Screen** | Notification or appointment detail |
+| **Path** | `/prescriptions/{prescription_id}/confirm` |
+| **Roles** | `patient` only (own prescription) |
+| **Screen** | Prescription review screen |
 
-Adds the prescribed medicines to the patient's medicine list and creates dose_logs for today's remaining scheduled times.
+**Request body (optional):**
+
+```json
+{
+  "selected_item_ids": ["item-1"]
+}
+```
+
+- If `selected_item_ids` is omitted, all items are selected.
+- For each selected item, checks whether an active medicine with the same normalized name already exists for the patient:
+  - If duplicate: returns `{ "item_id", "medicine_name", "status": "skipped_duplicate", "reason": "..." }` in `skipped` without adding it.
+  - Otherwise: calls `MedicineService.create_medicine(...)` (the same service function used by `POST /medicines` and `add_medicine`, generating today's dose logs and daily summary).
+- **Idempotent:** A second `POST /confirm` on an already `confirmed` prescription returns `200 OK` with the stored result without re-adding medicines or sending duplicate pushes.
+- Transitions `sent → confirmed` (`409 INVALID_TRANSITION` if `declined`).
+- **Side effects:** Sends a generic localized FCM push (no medicine names) to the doctor.
+
+**Response (200):**
+
+```json
+{
+  "prescription_id": "rx-abc123",
+  "status": "confirmed",
+  "confirmed_at": "2026-12-08T10:30:00+06:00",
+  "selected_item_ids": ["item-1", "item-2"],
+  "added": [ ... ],
+  "skipped": [
+    {
+      "item_id": "item-2",
+      "medicine_name": "Metformin",
+      "status": "skipped_duplicate",
+      "reason": "An active medicine with the same name already exists"
+    }
+  ]
+}
+```
+
+---
+
+### 7.13 Decline prescription (patient)
+
+| | |
+|---|---|
+| **Method** | `POST` |
+| **Path** | `/prescriptions/{prescription_id}/decline` |
+| **Roles** | `patient` only (own prescription) |
+| **Screen** | Prescription review screen |
+
+- Transitions `sent → declined` (idempotent if already `declined`; `409 INVALID_TRANSITION` if already `confirmed`).
+- Sends a generic localized FCM push (no medicine names) to the doctor on transition.
+
+**Response (200):** `{ "prescription_id": "rx-abc123", "status": "declined", "declined_at": "..." }`
 
 ---
 

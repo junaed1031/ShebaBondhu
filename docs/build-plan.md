@@ -440,9 +440,11 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
     - `POST /appointments/{id}/confirm`, `/reject`, `/cancel`, `/complete` — transactional state transitions with `status_history`
     - `PATCH /appointments/{id}/summary-permission` — patient toggles `allow_summary` while `requested` or `confirmed`
     - Generic localized FCM notifications for request, confirm, reject, and cancel
-  - Part 2 (prescriptions):
-    - `POST /appointments/{id}/prescription` — doctor uploads
-    - `POST /appointments/{id}/prescription/confirm` — patient adds to medicines
+  - Part 2 (prescriptions & appointment agent tools):
+    - `POST /appointments/{id}/prescriptions` — doctor creates text-only prescription (max 10 items, `doctor_note` max 500 chars) for own `confirmed` or `completed` appointment (`sent` status, generic push to patient)
+    - `GET /prescriptions`, `GET /prescriptions/{id}` — role-aware list/detail; patient review includes doctor name, appointment date, items, `doctor_note`, verified-only interaction notes + fixed advice sentence, and fixed disclaimer
+    - `POST /prescriptions/{id}/confirm` (with optional `selected_item_ids`, idempotent, calls `MedicineService.create_medicine`, skips normalized duplicates as `skipped_duplicate`) and `POST /prescriptions/{id}/decline` (generic push to doctor)
+    - Chat agent tools in Tool Registry: `request_appointment` (`write`, resolves doctor from last `search_doctors` in session, `allow_summary = false`, `Asia/Dhaka` date/weekday in system prompt, calls `AppointmentService.create_appointment`) and `list_appointments` (`read`, own upcoming & recent)
 - **Flutter:**
   - Appointment request screen (from doctor profile)
   - Appointment list screen

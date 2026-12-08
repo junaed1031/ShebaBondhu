@@ -753,8 +753,8 @@ def test_language_selects_system_prompt(
 
     bn_prompt = fake_llm.calls[0]["system_prompt"]
     en_prompt = fake_llm.calls[1]["system_prompt"]
-    assert bn_prompt == TRIAGE_SYSTEM_PROMPT_BN
-    assert en_prompt == TRIAGE_SYSTEM_PROMPT_EN
+    assert bn_prompt.startswith(TRIAGE_SYSTEM_PROMPT_BN)
+    assert en_prompt.startswith(TRIAGE_SYSTEM_PROMPT_EN)
     assert bn_prompt != en_prompt
     assert "999" in bn_prompt
     assert "999" in en_prompt

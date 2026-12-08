@@ -12,6 +12,7 @@ from app.agents.guardian_alert import GuardianAlertAgent, get_guardian_alert_age
 from app.agents.orchestrator import AgentOrchestrator, get_orchestrator
 from app.agents.registry import ToolRegistry, ToolResult, get_tool_registry
 from app.agents.runtime import (
+    DOCTOR_TOOL_NAMES,
     MEDICINE_TOOL_NAMES,
     PENDING_ACTION_TTL_MINUTES,
     PendingActionProposal,
@@ -352,6 +353,7 @@ class ChatService:
             user_msg_doc=user_msg_doc,
             assistant_msg_doc=assistant_msg_doc,
             now_iso=now_iso,
+            last_doctor_results=doctor_results_out,
         )
 
         notify_guardian = bool(meta.get("notify_guardian", False))
@@ -527,7 +529,11 @@ class ChatService:
                     confirm_agent = (
                         "medicine"
                         if confirm_tool in MEDICINE_TOOL_NAMES and confirm_sev != "red"
-                        else ("triage" if confirm_sev in ("yellow", "red") else "general")
+                        else (
+                            "doctor"
+                            if confirm_tool in DOCTOR_TOOL_NAMES and confirm_sev != "red"
+                            else ("triage" if confirm_sev in ("yellow", "red") else "general")
+                        )
                     )
                     confirm_suggested = (
                         "open_medicine_tab" if confirm_agent == "medicine" else None
@@ -571,7 +577,9 @@ class ChatService:
                     has_guardians = await self._safe_has_guardians(user.uid)
                     cancel_tool = str(active_action.get("tool") or "")
                     cancel_agent = (
-                        "medicine" if cancel_tool in MEDICINE_TOOL_NAMES else "general"
+                        "medicine"
+                        if cancel_tool in MEDICINE_TOOL_NAMES
+                        else ("doctor" if cancel_tool in DOCTOR_TOOL_NAMES else "general")
                     )
                     return {
                         "session_id": session_id,
@@ -598,6 +606,7 @@ class ChatService:
             user_id=user.uid,
             role=getattr(user, "role", "patient"),
             now=now_dt,
+            session_id=session_id,
         ):
             fast_output = await self.orchestrator.try_read_fast_path(agent_input)
         if fast_output is not None:
@@ -632,6 +641,7 @@ class ChatService:
                 user_id=user.uid,
                 role=getattr(user, "role", "patient"),
                 now=now_dt,
+                session_id=session_id,
             ):
                 agent_output = await self.orchestrator.handle(agent_input)
         except LLMNotConfiguredError:
@@ -1028,6 +1038,64 @@ class ChatService:
             "messages": messages,
             "next_cursor": next_cursor,
         }
+
+    async def get_session_last_doctor_results(
+        self,
+        user_id: str | None,
+        session_id: str | None,
+    ) -> list[dict[str, Any]]:
+        """
+        Return the ordered list of doctor cards from the last search_doctors call
+        in this chat session (used by request_appointment to resolve doctors).
+        """
+        if not user_id or not session_id:
+            return []
+        session = await self.chat_repo.get_session(user_id, session_id)
+        if not isinstance(session, dict):
+            return []
+
+        raw_ids = session.get("last_doctor_ids")
+        allowed_ids = (
+            [str(x) for x in raw_ids if str(x).strip()]
+            if isinstance(raw_ids, list)
+            else []
+        )
+        raw_results = session.get("last_doctor_results")
+        if isinstance(raw_results, list) and raw_results:
+            by_id = {
+                str(d.get("id") or ""): dict(d)
+                for d in raw_results
+                if isinstance(d, dict) and d.get("id")
+            }
+            if allowed_ids:
+                return [by_id[doc_id] for doc_id in allowed_ids if doc_id in by_id]
+            return list(by_id.values())
+
+        if allowed_ids:
+            from app.modules.doctor.service import get_doctor_service
+
+            doctor_service = get_doctor_service()
+            resolved: list[dict[str, Any]] = []
+            for doc_id in allowed_ids:
+                try:
+                    profile = await doctor_service.get_doctor_profile(doc_id)
+                    resolved.append(
+                        {
+                            "id": str(profile.get("id") or doc_id),
+                            "name": str(profile.get("name") or ""),
+                            "specialty": profile.get("specialty_name")
+                            or profile.get("specialty"),
+                            "specialty_id": profile.get("specialty"),
+                            "area": profile.get("area"),
+                            "city": profile.get("city"),
+                            "fee": profile.get("consultation_fee"),
+                        }
+                    )
+                except Exception:
+                    continue
+            return resolved
+
+        return []
 
 
 _chat_service: ChatService | None = None

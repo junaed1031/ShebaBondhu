@@ -17,6 +17,7 @@ from app.modules.guardian.router import router as guardian_router
 from app.modules.health.router import router as health_router
 from app.modules.medicine.router import router as medicine_router
 from app.modules.notification.router import router as notification_router
+from app.modules.prescription.router import router as prescription_router
 from app.modules.profile.router import router as profile_router
 from app.modules.readings.router import router as readings_router
 
@@ -134,6 +135,7 @@ def create_app() -> FastAPI:
     application.include_router(chat_router)
     application.include_router(doctor_router)
     application.include_router(appointment_router)
+    application.include_router(prescription_router)
     application.include_router(cron_router)
 
     return application

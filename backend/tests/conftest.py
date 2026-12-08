@@ -35,6 +35,8 @@ from app.modules.medicine.repository import set_medicine_repository
 from app.modules.medicine.service import set_medicine_service
 from app.modules.notification.repository import set_fcm_token_repository
 from app.modules.notification.service import set_notification_service
+from app.modules.prescription.repository import set_prescription_repository
+from app.modules.prescription.service import set_prescription_service
 from app.modules.readings.repository import set_reading_repository
 from app.modules.readings.service import set_reading_service
 
@@ -371,6 +373,8 @@ def fake_db(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeFirestore, None, N
     set_doctor_service(None)
     set_appointment_repository(None)
     set_appointment_service(None)
+    set_prescription_repository(None)
+    set_prescription_service(None)
     get_settings.cache_clear()
 
 

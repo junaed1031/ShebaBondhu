@@ -42,6 +42,9 @@ firestore-root/
 ├── appointments/                   # Appointment requests and bookings
 │   └── {appointment_id}
 │
+├── prescriptions/                  # Doctor-shared medicine lists (Slice 5.2 Part 2)
+│   └── {prescription_id}
+│
 ├── alerts/                         # Notification history (all types)
 │   └── {alert_id}
 │
@@ -299,6 +302,8 @@ One document per scheduled dose instance per day. **Doc ID is deterministic:** `
 | `is_active` | boolean | ✓ | |
 | `last_severity` | string | | Latest triage severity in this session |
 | `message_count` | number | ✓ | Total messages (denormalized) |
+| `last_doctor_ids` | array\<string\> | | Doctor IDs from the most recent `search_doctors` tool call in this session |
+| `last_doctor_results` | array\<map\> | | Compact doctor cards from the most recent `search_doctors` tool call in this session |
 
 ### 2.6 `users/{user_id}/chat_sessions/{session_id}/messages/{message_id}`
 
@@ -567,6 +572,31 @@ Staged write actions proposed by the agent runtime (Slice 4.4). Write tools neve
 
 ---
 
+### 2.15 `prescriptions/{prescription_id}`
+
+Text-only medicine lists shared by a doctor for a confirmed or completed appointment. Patients review interactions and confirm to add selected items to `users/{patient_id}/medicines`.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | string | ✓ | Auto-generated (`rx-...`) |
+| `appointment_id` | string | ✓ | Owning `appointments/{id}` reference |
+| `patient_id` | string | ✓ | Patient UID |
+| `doctor_id` | string | ✓ | Doctor UID |
+| `doctor_name` | string | ✓ | Denormalized doctor display name |
+| `patient_name` | string | ✓ | Denormalized patient display name |
+| `appointment_date` | string | ✓ | `"YYYY-MM-DD"` in `Asia/Dhaka` |
+| `items` | array\<map\> | ✓ | 1–10 items: `{ id, medicine_name, dose_text, times, frequency_note, resolved_times, instructions, duration_days, end_date }` |
+| `doctor_note` | string | | Optional doctor note (max 500 chars) |
+| `status` | string | ✓ | `"sent"` / `"confirmed"` / `"declined"` |
+| `selected_item_ids` | array\<string\> | | Selected item IDs recorded on confirmation |
+| `confirm_result` | map | | Stored confirmation result (`added`, `skipped`, etc.) for idempotent replay |
+| `confirmed_at` | timestamp | | When patient confirmed |
+| `declined_at` | timestamp | | When patient declined |
+| `created_at` | timestamp | ✓ | |
+| `updated_at` | timestamp | ✓ | |
+
+---
+
 ## 3. Required Indexes
 
 Firestore automatically indexes each field. The following **composite indexes** are needed for multi-field queries:
@@ -584,6 +614,10 @@ Firestore automatically indexes each field. The following **composite indexes** 
 | `appointments` | `doctor_id` ASC, `created_at` DESC | Doctor's unfiltered appointment list |
 | `appointments` | `patient_id` ASC, `status` ASC, `created_at` DESC | Patient's filtered appointment list |
 | `appointments` | `doctor_id` ASC, `status` ASC, `created_at` DESC | Doctor's filtered appointment list |
+| `prescriptions` | `patient_id` ASC, `created_at` DESC | Patient's prescription list |
+| `prescriptions` | `doctor_id` ASC, `created_at` DESC | Doctor's created prescription list |
+| `prescriptions` | `patient_id` ASC, `status` ASC, `created_at` DESC | Patient's filtered prescription list |
+| `prescriptions` | `doctor_id` ASC, `status` ASC, `created_at` DESC | Doctor's filtered prescription list |
 | `alerts` | `recipient_id` ASC, `created_at` DESC | User's alert history |
 | `alerts` | `patient_id` ASC, `type` ASC, `created_at` DESC | Guardian: patient alert history |
 | `users` | `role` ASC, `verification_status` ASC | Admin: pending doctor list |
@@ -841,6 +875,14 @@ In `firestore.indexes.json`:
   }
 ]
 ```
+
+### Composite Indexes for Prescriptions (`GET /prescriptions`)
+
+Querying the top-level `prescriptions` collection by `patient_id` or `doctor_id`, optionally filtered by `status`, and sorted by `created_at` DESC uses the same 4 collection-scoped composite indexes on `prescriptions`:
+1. `patient_id` (`ASCENDING`), `created_at` (`DESCENDING`)
+2. `doctor_id` (`ASCENDING`), `created_at` (`DESCENDING`)
+3. `patient_id` (`ASCENDING`), `status` (`ASCENDING`), `created_at` (`DESCENDING`)
+4. `doctor_id` (`ASCENDING`), `status` (`ASCENDING`), `created_at` (`DESCENDING`)
 
 ---
 

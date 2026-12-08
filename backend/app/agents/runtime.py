@@ -57,7 +57,9 @@ MEDICINE_TOOL_NAMES = frozenset(
     }
 )
 
-DOCTOR_TOOL_NAMES = frozenset({"search_doctors"})
+DOCTOR_TOOL_NAMES = frozenset(
+    {"search_doctors", "request_appointment", "list_appointments"}
+)
 
 _REASON_CODE_SANITIZE_RE = re.compile(r"[^a-z0-9_]+")
 _TOOL_NAME_LOG_SANITIZE_RE = re.compile(r"[^a-zA-Z0-9_.-]+")
@@ -70,6 +72,7 @@ class ExecutionIdentity:
     user_id: str | None = None
     role: str = "patient"
     now: datetime | None = None
+    session_id: str | None = None
 
 
 _execution_identity_ctx: contextvars.ContextVar[ExecutionIdentity] = (
@@ -86,10 +89,11 @@ def use_execution_identity(
     user_id: str | None,
     role: str = "patient",
     now: datetime | None = None,
+    session_id: str | None = None,
 ) -> Iterator[None]:
     """Bind authenticated server-side caller identity for the duration of a turn."""
     token = _execution_identity_ctx.set(
-        ExecutionIdentity(user_id=user_id, role=role, now=now)
+        ExecutionIdentity(user_id=user_id, role=role, now=now, session_id=session_id)
     )
     try:
         yield
@@ -421,6 +425,7 @@ class AgentRuntime:
         eff_role = role or identity.role or "patient"
         eff_user_id = user_id if user_id is not None else identity.user_id
         eff_now = now if now is not None else identity.now
+        eff_session_id = identity.session_id or input.conversation_id
 
         provider = self._resolve_provider()
         registry = self._resolve_registry()
@@ -428,7 +433,7 @@ class AgentRuntime:
 
         declarations = registry.get_declarations(eff_role)
         llm_messages = build_llm_messages(input)
-        triage_prompt = get_triage_system_prompt(input.language)
+        triage_prompt = get_triage_system_prompt(input.language, now=eff_now)
 
         llm_start = time.perf_counter()
         try:
@@ -567,12 +572,18 @@ class AgentRuntime:
                     )
 
                 if primary_tool.preparer is not None:
-                    prep = await primary_tool.preparer(
+                    with use_execution_identity(
                         user_id=eff_user_id,
-                        args=validated,
-                        language=input.language,
+                        role=eff_role,
                         now=eff_now,
-                    )
+                        session_id=eff_session_id,
+                    ):
+                        prep = await primary_tool.preparer(
+                            user_id=eff_user_id,
+                            args=validated,
+                            language=input.language,
+                            now=eff_now,
+                        )
                     if prep.clarifying_question:
                         llm_duration_ms = (time.perf_counter() - llm_start) * 1000
                         total_duration_ms = (time.perf_counter() - t_start) * 1000
@@ -691,7 +702,11 @@ class AgentRuntime:
             write_agent = (
                 "medicine"
                 if primary_tool.name in MEDICINE_TOOL_NAMES and final_sev != "red"
-                else self._resolve_agent_for_reply(final_sev, rule_eval)
+                else (
+                    "doctor"
+                    if primary_tool.name in DOCTOR_TOOL_NAMES and final_sev != "red"
+                    else self._resolve_agent_for_reply(final_sev, rule_eval)
+                )
             )
             return self._build_output(
                 response_text=reply_text,
@@ -738,14 +753,20 @@ class AgentRuntime:
                 validated_reads.append((tool_def, validated))
 
             results: list[ToolResult] = []
-            for tool_def, validated in validated_reads:
-                res = await tool_def.executor(
-                    user_id=eff_user_id,
-                    args=validated,
-                    language=input.language,
-                    now=eff_now,
-                )
-                results.append(res)
+            with use_execution_identity(
+                user_id=eff_user_id,
+                role=eff_role,
+                now=eff_now,
+                session_id=eff_session_id,
+            ):
+                for tool_def, validated in validated_reads:
+                    res = await tool_def.executor(
+                        user_id=eff_user_id,
+                        args=validated,
+                        language=input.language,
+                        now=eff_now,
+                    )
+                    results.append(res)
 
             messages_out = [r.message.strip() for r in results if r.message and r.message.strip()]
             combined_text = "\n\n".join(messages_out)
