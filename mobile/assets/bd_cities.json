@@ -1,0 +1,109 @@
+{
+  "review": "REVIEW: Bangladesh divisions and major cities — review before pilot.",
+  "divisions": [
+    {
+      "id": "dhaka",
+      "en": "Dhaka",
+      "bn": "ঢাকা",
+      "cities": [
+        { "value": "Dhaka", "en": "Dhaka", "bn": "ঢাকা" },
+        { "value": "Gazipur", "en": "Gazipur", "bn": "গাজীপুর" },
+        { "value": "Narayanganj", "en": "Narayanganj", "bn": "নারায়ণগঞ্জ" },
+        { "value": "Tangail", "en": "Tangail", "bn": "টাঙ্গাইল" },
+        { "value": "Narsingdi", "en": "Narsingdi", "bn": "নরসিংদী" },
+        { "value": "Manikganj", "en": "Manikganj", "bn": "মানিকগঞ্জ" },
+        { "value": "Munshiganj", "en": "Munshiganj", "bn": "মুন্সীগঞ্জ" },
+        { "value": "Faridpur", "en": "Faridpur", "bn": "ফরিদপুর" },
+        { "value": "Kishoreganj", "en": "Kishoreganj", "bn": "কিশোরগঞ্জ" },
+        { "value": "Gopalganj", "en": "Gopalganj", "bn": "গোপালগঞ্জ" }
+      ]
+    },
+    {
+      "id": "chattogram",
+      "en": "Chattogram",
+      "bn": "চট্টগ্রাম",
+      "cities": [
+        { "value": "Chattogram", "en": "Chattogram", "bn": "চট্টগ্রাম" },
+        { "value": "Cox's Bazar", "en": "Cox's Bazar", "bn": "কক্সবাজার" },
+        { "value": "Cumilla", "en": "Cumilla", "bn": "কুমিল্লা" },
+        { "value": "Brahmanbaria", "en": "Brahmanbaria", "bn": "ব্রাহ্মণবাড়িয়া" },
+        { "value": "Noakhali", "en": "Noakhali", "bn": "নোয়াখালী" },
+        { "value": "Feni", "en": "Feni", "bn": "ফেনী" },
+        { "value": "Chandpur", "en": "Chandpur", "bn": "চাঁদপুর" },
+        { "value": "Rangamati", "en": "Rangamati", "bn": "রাঙামাটি" }
+      ]
+    },
+    {
+      "id": "rajshahi",
+      "en": "Rajshahi",
+      "bn": "রাজশাহী",
+      "cities": [
+        { "value": "Rajshahi", "en": "Rajshahi", "bn": "রাজশাহী" },
+        { "value": "Bogura", "en": "Bogura", "bn": "বগুড়া" },
+        { "value": "Pabna", "en": "Pabna", "bn": "পাবনা" },
+        { "value": "Sirajganj", "en": "Sirajganj", "bn": "সিরাজগঞ্জ" },
+        { "value": "Naogaon", "en": "Naogaon", "bn": "নওগাঁ" },
+        { "value": "Natore", "en": "Natore", "bn": "নাটোর" },
+        { "value": "Chapainawabganj", "en": "Chapainawabganj", "bn": "চাঁপাইনবাবগঞ্জ" }
+      ]
+    },
+    {
+      "id": "khulna",
+      "en": "Khulna",
+      "bn": "খুলনা",
+      "cities": [
+        { "value": "Khulna", "en": "Khulna", "bn": "খুলনা" },
+        { "value": "Jashore", "en": "Jashore", "bn": "যশোর" },
+        { "value": "Kushtia", "en": "Kushtia", "bn": "কুষ্টিয়া" },
+        { "value": "Satkhira", "en": "Satkhira", "bn": "সাতক্ষীরা" },
+        { "value": "Bagerhat", "en": "Bagerhat", "bn": "বাগেরহাট" },
+        { "value": "Jhenaidah", "en": "Jhenaidah", "bn": "ঝিনাইদহ" }
+      ]
+    },
+    {
+      "id": "sylhet",
+      "en": "Sylhet",
+      "bn": "সিলেট",
+      "cities": [
+        { "value": "Sylhet", "en": "Sylhet", "bn": "সিলেট" },
+        { "value": "Moulvibazar", "en": "Moulvibazar", "bn": "মৌলভীবাজার" },
+        { "value": "Habiganj", "en": "Habiganj", "bn": "হবিগঞ্জ" },
+        { "value": "Sunamganj", "en": "Sunamganj", "bn": "সুনামগঞ্জ" }
+      ]
+    },
+    {
+      "id": "barishal",
+      "en": "Barishal",
+      "bn": "বরিশাল",
+      "cities": [
+        { "value": "Barishal", "en": "Barishal", "bn": "বরিশাল" },
+        { "value": "Patuakhali", "en": "Patuakhali", "bn": "পটুয়াখালী" },
+        { "value": "Bhola", "en": "Bhola", "bn": "ভোলা" },
+        { "value": "Pirojpur", "en": "Pirojpur", "bn": "পিরোজপুর" }
+      ]
+    },
+    {
+      "id": "rangpur",
+      "en": "Rangpur",
+      "bn": "রংপুর",
+      "cities": [
+        { "value": "Rangpur", "en": "Rangpur", "bn": "রংপুর" },
+        { "value": "Dinajpur", "en": "Dinajpur", "bn": "দিনাজপুর" },
+        { "value": "Kurigram", "en": "Kurigram", "bn": "কুড়িগ্রাম" },
+        { "value": "Nilphamari", "en": "Nilphamari", "bn": "নীলফামারী" },
+        { "value": "Gaibandha", "en": "Gaibandha", "bn": "গাইবান্ধা" }
+      ]
+    },
+    {
+      "id": "mymensingh",
+      "en": "Mymensingh",
+      "bn": "ময়মনসিংহ",
+      "cities": [
+        { "value": "Mymensingh", "en": "Mymensingh", "bn": "ময়মনসিংহ" },
+        { "value": "Jamalpur", "en": "Jamalpur", "bn": "জামালপুর" },
+        { "value": "Netrokona", "en": "Netrokona", "bn": "নেত্রকোণা" },
+        { "value": "Sherpur", "en": "Sherpur", "bn": "শেরপুর" }
+      ]
+    }
+  ]
+}

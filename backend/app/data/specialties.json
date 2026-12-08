@@ -1,0 +1,155 @@
+{
+  "review": "REVIEW: Curated doctor specialty list (id, en, bn, aliases in bn/en/banglish) — review before pilot.",
+  "specialties": [
+    {
+      "id": "medicine",
+      "en": "Medicine",
+      "bn": "মেডিসিন",
+      "aliases": {
+        "en": ["medicine", "internal medicine", "medicine specialist", "physician"],
+        "bn": ["মেডিসিন", "মেডিসিন বিশেষজ্ঞ", "ইন্টারনাল মেডিসিন"],
+        "banglish": ["medicine", "medicine er daktar", "medicine specialist"]
+      }
+    },
+    {
+      "id": "diabetes_endocrinology",
+      "en": "Diabetes & Endocrinology",
+      "bn": "ডায়াবেটিস ও এন্ডোক্রাইনোলজি",
+      "aliases": {
+        "en": ["diabetes", "endocrinology", "endocrinologist", "hormone", "thyroid", "diabetes specialist", "sugar doctor"],
+        "bn": ["ডায়াবেটিস", "ডায়াবেটিস", "এন্ডোক্রাইনোলজি", "হরমোন", "থাইরয়েড", "সুগার ডাক্তার"],
+        "banglish": ["diabetes", "diabetic", "sugar er daktar", "hormone", "thyroid", "endocrinologist"]
+      }
+    },
+    {
+      "id": "cardiology",
+      "en": "Cardiology",
+      "bn": "হৃদরোগ (কার্ডিওলজি)",
+      "aliases": {
+        "en": ["cardiology", "cardiologist", "heart", "heart doctor", "heart specialist", "bp specialist"],
+        "bn": ["হৃদরোগ", "কার্ডিওলজি", "হার্ট", "হার্টের ডাক্তার", "হৃদরোগ বিশেষজ্ঞ"],
+        "banglish": ["cardiology", "cardiologist", "heart", "heart er daktar", "hridrog"]
+      }
+    },
+    {
+      "id": "neurology",
+      "en": "Neurology",
+      "bn": "স্নায়ুরোগ (নিউরোলজি)",
+      "aliases": {
+        "en": ["neurology", "neurologist", "brain", "nerve", "stroke specialist", "migraine doctor"],
+        "bn": ["স্নায়ুরোগ", "স্নায়ুরোগ", "নিউরোলজি", "ব্রেন", "মাথা ও স্নায়ু", "স্নায়ু বিশেষজ্ঞ"],
+        "banglish": ["neurology", "neurologist", "brain er daktar", "snayu", "snayurog", "nerve"]
+      }
+    },
+    {
+      "id": "orthopedics",
+      "en": "Orthopedics",
+      "bn": "হাড় ও জয়েন্ট (অর্থোপেডিক্স)",
+      "aliases": {
+        "en": ["orthopedics", "orthopaedics", "orthopedic", "bone", "joint", "spine", "fracture"],
+        "bn": ["অর্থোপেডিক্স", "হাড়", "হাড়", "হাড় ও জয়েন্ট", "হাড়ের ডাক্তার"],
+        "banglish": ["orthopedics", "orthopedic", "har", "harer daktar", "bone doctor", "joint"]
+      }
+    },
+    {
+      "id": "gynecology",
+      "en": "Gynecology & Obstetrics",
+      "bn": "স্ত্রীরোগ ও প্রসূতি (গাইনি)",
+      "aliases": {
+        "en": ["gynecology", "gynaecology", "gynecologist", "obgyn", "obstetrics", "women specialist", "pregnancy"],
+        "bn": ["গাইনি", "স্ত্রীরোগ", "প্রসূতি", "মেয়েদের ডাক্তার", "গাইনি বিশেষজ্ঞ"],
+        "banglish": ["gynecology", "gynae", "gyn", "strirog", "prosuti", "meyeder daktar"]
+      }
+    },
+    {
+      "id": "pediatrics",
+      "en": "Pediatrics",
+      "bn": "শিশুরোগ (পেডিয়াট্রিক্স)",
+      "aliases": {
+        "en": ["pediatrics", "paediatrics", "pediatrician", "child", "child specialist", "baby doctor"],
+        "bn": ["শিশুরোগ", "পেডিয়াট্রিক্স", "শিশু বিশেষজ্ঞ", "বাচ্চাদের ডাক্তার"],
+        "banglish": ["pediatrics", "pediatrician", "shishurog", "shishu", "bachader daktar", "child specialist"]
+      }
+    },
+    {
+      "id": "dermatology",
+      "en": "Dermatology",
+      "bn": "চর্ম ও যৌনরোগ (ডার্মাটোলজি)",
+      "aliases": {
+        "en": ["dermatology", "dermatologist", "skin", "skin doctor", "allergy skin", "hair"],
+        "bn": ["চর্মরোগ", "চর্ম", "ডার্মাটোলজি", "চামড়ার ডাক্তার", "ত্বক বিশেষজ্ঞ"],
+        "banglish": ["dermatology", "dermatologist", "skin", "chormo", "chormorog", "skin er daktar"]
+      }
+    },
+    {
+      "id": "ent",
+      "en": "ENT (Ear, Nose & Throat)",
+      "bn": "নাক, কান ও গলা (ইএনটি)",
+      "aliases": {
+        "en": ["ent", "ear nose throat", "otolaryngology", "throat doctor", "sinus"],
+        "bn": ["ইএনটি", "নাক কান গলা", "নাক, কান ও গলা", "গলার ডাক্তার", "কানের ডাক্তার"],
+        "banglish": ["ent", "nak kan gola", "golar daktar", "kaner daktar"]
+      }
+    },
+    {
+      "id": "eye",
+      "en": "Eye (Ophthalmology)",
+      "bn": "চক্ষু (চোখ)",
+      "aliases": {
+        "en": ["eye", "ophthalmology", "ophthalmologist", "eye specialist", "vision"],
+        "bn": ["চক্ষু", "চোখ", "চোখের ডাক্তার", "চক্ষু বিশেষজ্ঞ"],
+        "banglish": ["eye", "chokh", "chokher daktar", "chokkhu", "ophthalmologist"]
+      }
+    },
+    {
+      "id": "psychiatry",
+      "en": "Psychiatry",
+      "bn": "মনোরোগ (সাইকিয়াট্রি)",
+      "aliases": {
+        "en": ["psychiatry", "psychiatrist", "mental health", "depression", "anxiety", "sleep disorder"],
+        "bn": ["মনোরোগ", "সাইকিয়াট্রি", "মানসিক", "মানসিক রোগ", "মনের ডাক্তার"],
+        "banglish": ["psychiatry", "psychiatrist", "monorog", "manoshik", "mental health"]
+      }
+    },
+    {
+      "id": "gastroenterology",
+      "en": "Gastroenterology",
+      "bn": "পরিপাকতন্ত্র ও লিভার (গ্যাস্ট্রোএন্টারোলজি)",
+      "aliases": {
+        "en": ["gastroenterology", "gastroenterologist", "gastro", "stomach", "liver", "digestive", "acidity"],
+        "bn": ["গ্যাস্ট্রোএন্টারোলজি", "গ্যাস্ট্রো", "পরিপাকতন্ত্র", "পেটের ডাক্তার", "লিভার"],
+        "banglish": ["gastro", "gastroenterology", "peter daktar", "liver", "acidity", "gastric"]
+      }
+    },
+    {
+      "id": "urology",
+      "en": "Urology",
+      "bn": "মূত্রতন্ত্র (ইউরোলজি)",
+      "aliases": {
+        "en": ["urology", "urologist", "urinary", "kidney stone", "prostate"],
+        "bn": ["ইউরোলজি", "মূত্রতন্ত্র", "প্রস্রাবের সমস্যা", "ইউরোলজিস্ট"],
+        "banglish": ["urology", "urologist", "prosrab", "mutro", "urinary"]
+      }
+    },
+    {
+      "id": "general_physician",
+      "en": "General Physician",
+      "bn": "সাধারণ চিকিৎসক",
+      "aliases": {
+        "en": ["general physician", "gp", "family doctor", "general doctor", "mbbs"],
+        "bn": ["সাধারণ চিকিৎসক", "জেনারেল ফিজিশিয়ান", "পারিবারিক ডাক্তার", "সাধারণ ডাক্তার"],
+        "banglish": ["general physician", "gp", "family doctor", "sadharon daktar", "general daktar"]
+      }
+    },
+    {
+      "id": "other",
+      "en": "Other",
+      "bn": "অন্যান্য",
+      "aliases": {
+        "en": ["other", "other specialty"],
+        "bn": ["অন্যান্য"],
+        "banglish": ["other", "onnanno"]
+      }
+    }
+  ]
+}

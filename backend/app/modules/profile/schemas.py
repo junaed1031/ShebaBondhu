@@ -32,6 +32,7 @@ class UserProfileResponse(BaseModel):
 
     # Doctor-only fields
     specialty: str | None = None
+    specialty_other: str | None = None
     bmdc_number: str | None = None
     verification_status: str | None = None
     verified_at: datetime | str | None = None
@@ -74,6 +75,7 @@ ROLE_ALLOWED_FIELDS: dict[str, set[str]] = {
     "doctor": COMMON_ALLOWED_FIELDS
     | {
         "specialty",
+        "specialty_other",
         "bmdc_number",
         "city",
         "area",
@@ -86,6 +88,7 @@ FORBIDDEN_FIELDS: set[str] = {
     "role",
     "uid",
     "email",
+    "name_lower",
     "verification_status",
     "consent_given",
     "consent_given_at",

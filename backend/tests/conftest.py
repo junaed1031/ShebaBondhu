@@ -24,6 +24,8 @@ from app.agents.tools.medicine_tools import set_interaction_entries_provider
 from app.agents.triage import set_triage_agent
 from app.modules.chat.repository import set_chat_repository
 from app.modules.chat.service import set_chat_service
+from app.modules.doctor.repository import set_doctor_repository
+from app.modules.doctor.service import set_doctor_service
 from app.modules.guardian.repository import set_guardian_repository
 from app.modules.guardian.service import set_guardian_service
 from app.modules.medicine.repository import set_medicine_repository
@@ -347,6 +349,8 @@ def fake_db(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeFirestore, None, N
     set_triage_agent(None)
     set_chat_repository(None)
     set_chat_service(None)
+    set_doctor_repository(None)
+    set_doctor_service(None)
     get_settings.cache_clear()
 
 

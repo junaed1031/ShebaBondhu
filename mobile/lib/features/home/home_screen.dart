@@ -8,6 +8,7 @@ import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/doctor_home/screens/doctor_dashboard_screen.dart';
 import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
 import 'package:sheba_bondhu/features/guardian_home/data/guardian_dashboard_models.dart';
 import 'package:sheba_bondhu/features/guardian_home/providers/guardian_dashboard_provider.dart';
@@ -59,7 +60,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       final role = ref.read(sessionProvider).userProfile?.role;
       if (role == 'guardian') {
         ref.read(patientListProvider.notifier).refresh();
-      } else {
+      } else if (role != 'doctor') {
         ref.read(todayDosesProvider.notifier).refresh();
         ref.read(healthSnapshotProvider.notifier).refresh();
         ref.read(guardianListProvider.notifier).refresh();
@@ -567,14 +568,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       showProfilePrompt: showProfilePrompt,
                       welcomeText: welcomeText,
                     )
-                  : _buildPatientHomeBody(
-                      context: context,
-                      l10n: l10n,
-                      theme: theme,
-                      session: session,
-                      showProfilePrompt: showProfilePrompt,
-                      userName: userName,
-                    ),
+                  : userRole == 'doctor'
+                      ? DoctorDashboardBody(
+                          profile: session.userProfile,
+                          welcomeText: welcomeText,
+                          completeProfilePrompt:
+                              showProfilePrompt && session.userProfile != null
+                                  ? _buildCompleteProfilePrompt(
+                                      context,
+                                      session.userProfile!,
+                                      l10n,
+                                      theme,
+                                    )
+                                  : null,
+                        )
+                      : _buildPatientHomeBody(
+                          context: context,
+                          l10n: l10n,
+                          theme: theme,
+                          session: session,
+                          showProfilePrompt: showProfilePrompt,
+                          userName: userName,
+                        ),
             ),
           ],
         ),

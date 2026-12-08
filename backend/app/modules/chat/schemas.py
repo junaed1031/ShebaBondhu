@@ -102,19 +102,34 @@ class PendingActionCardOut(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
 
+class DoctorCardResultOut(BaseModel):
+    """Compact verified doctor card returned in chat responses."""
+
+    id: str
+    name: str
+    specialty: str | None = None
+    specialty_id: str | None = None
+    area: str | None = None
+    city: str | None = None
+    fee: str | None = None
+
+    model_config = ConfigDict(extra="ignore")
+
+
 class SendMessageResponse(BaseModel):
     session_id: str
     user_message: UserMessageOut
     assistant_message: AssistantMessageOut
     severity: Literal["green", "yellow", "red"]
     reason_code: str
-    agent: Literal["medicine", "general", "triage"] = "general"
+    agent: Literal["medicine", "doctor", "general", "triage"] = "general"
     suggested_action: Literal["open_medicine_tab"] | None = None
     show_emergency_actions: bool = False
     suggest_doctor: bool = False
     guardian_notified: bool = False
     has_guardians: bool = False
     pending_action: PendingActionCardOut | None = None
+    doctor_results: list[DoctorCardResultOut] | None = None
 
     model_config = ConfigDict(extra="ignore")
 

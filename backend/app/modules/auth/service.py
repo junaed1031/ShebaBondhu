@@ -43,6 +43,7 @@ class AuthService:
             "uid": uid,
             "email": email,
             "name": data.name,
+            "name_lower": data.name.strip().lower(),
             "date_of_birth": to_iso_utc(dob_dt),
             "gender": data.gender,
             "role": data.role,

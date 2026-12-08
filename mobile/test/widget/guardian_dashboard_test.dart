@@ -10,6 +10,8 @@ import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/core/routing/app_router.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/doctor/data/doctor_models.dart';
+import 'package:sheba_bondhu/features/doctor/data/doctor_repository.dart';
 import 'package:sheba_bondhu/features/family/data/guardian_models.dart';
 import 'package:sheba_bondhu/features/family/data/guardian_repository.dart';
 import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
@@ -281,6 +283,52 @@ class _FakeNotificationService extends NotificationService {
   }) async {}
 }
 
+class _FakeGuardianDoctorRepository extends DoctorRepository {
+  _FakeGuardianDoctorRepository()
+      : super(apiClient: ApiClient(customDio: Dio()));
+
+  @override
+  Future<DoctorSearchResponseModel> searchDoctors({
+    String? specialty,
+    String? city,
+    String? area,
+    String? name,
+    int limit = 20,
+    String? cursor,
+  }) async {
+    return const DoctorSearchResponseModel(
+      doctors: [
+        PublicDoctorModel(
+          id: 'doc-g-1',
+          name: 'Dr. Nasrin Akter',
+          specialty: 'medicine',
+          specialtyEn: 'Medicine',
+          specialtyBn: 'মেডিসিন',
+          city: 'Dhaka',
+          area: 'Dhanmondi',
+          chamberAddress: 'Lab Aid Hospital',
+          consultationFee: '800 BDT',
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<PublicDoctorModel> getDoctorProfile(String doctorId) async {
+    return const PublicDoctorModel(
+      id: 'doc-g-1',
+      name: 'Dr. Nasrin Akter',
+      specialty: 'medicine',
+      specialtyEn: 'Medicine',
+      specialtyBn: 'মেডিসিন',
+      city: 'Dhaka',
+      area: 'Dhanmondi',
+      chamberAddress: 'Lab Aid Hospital',
+      consultationFee: '800 BDT',
+    );
+  }
+}
+
 void main() {
   void setPhoneViewport(WidgetTester tester) {
     tester.view.physicalSize = const Size(1080, 2400);
@@ -466,6 +514,8 @@ void main() {
               guardianRepositoryProvider.overrideWithValue(fakeFamilyRepo),
               guardianDashboardRepositoryProvider
                   .overrideWithValue(fakeDashboardRepo),
+              doctorRepositoryProvider
+                  .overrideWithValue(_FakeGuardianDoctorRepository()),
             ],
             child: MaterialApp(
               localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -576,14 +626,24 @@ void main() {
         await tester.pumpAndSettle();
         expect(fakeDashboardRepo.requestedReadingDays, contains(30));
 
-        // Doctor button opens Coming Soon screen
+        // Doctor button opens read-only Doctor Search screen
         await tester.ensureVisible(
           find.byKey(const Key('guardian_doctor_button')),
         );
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('guardian_doctor_button')));
         await tester.pumpAndSettle();
-        expect(find.text('Coming Soon'), findsOneWidget);
+        expect(find.text('Find a Doctor'), findsOneWidget);
+        expect(find.text('Dr. Nasrin Akter'), findsOneWidget);
+
+        // Opening doctor profile from guardian view hides appointment button
+        await tester.tap(find.byKey(const Key('doctor_card_doc-g-1')));
+        await tester.pumpAndSettle();
+        expect(find.text('Doctor Profile'), findsOneWidget);
+        expect(
+          find.byKey(const Key('doctor_request_appointment_button')),
+          findsNothing,
+        );
       },
     );
 
@@ -783,6 +843,8 @@ void main() {
               sessionProvider.overrideWith(() => FakeGuardianSessionNotifier()),
               guardianDashboardRepositoryProvider
                   .overrideWithValue(fakeDashboardRepo),
+              doctorRepositoryProvider
+                  .overrideWithValue(_FakeGuardianDoctorRepository()),
             ],
             child: const MaterialApp(
               localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -976,6 +1038,8 @@ void main() {
               sessionProvider.overrideWith(() => FakeGuardianSessionNotifier()),
               guardianDashboardRepositoryProvider
                   .overrideWithValue(fakeDashboardRepo),
+              doctorRepositoryProvider
+                  .overrideWithValue(_FakeGuardianDoctorRepository()),
             ],
             child: MaterialApp(
               localizationsDelegates: AppLocalizations.localizationsDelegates,

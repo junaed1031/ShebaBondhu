@@ -10,6 +10,8 @@ import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_repository.dart';
+import 'package:sheba_bondhu/features/doctor/data/doctor_models.dart';
+import 'package:sheba_bondhu/features/doctor/data/doctor_repository.dart';
 import 'package:sheba_bondhu/features/family/data/guardian_models.dart';
 import 'package:sheba_bondhu/features/family/data/guardian_repository.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
@@ -79,6 +81,22 @@ class FakeNavChatRepo extends ChatRepository {
   }
 }
 
+class FakeNavDoctorRepo extends DoctorRepository {
+  FakeNavDoctorRepo() : super(apiClient: ApiClient(customDio: Dio()));
+
+  @override
+  Future<DoctorSearchResponseModel> searchDoctors({
+    String? specialty,
+    String? city,
+    String? area,
+    String? name,
+    int limit = 20,
+    String? cursor,
+  }) async {
+    return const DoctorSearchResponseModel(doctors: [], nextCursor: null);
+  }
+}
+
 class FakeUser extends Fake implements User {
   @override
   final String uid;
@@ -138,6 +156,7 @@ void main() {
           medicineRepositoryProvider.overrideWithValue(FakeNavMedicineRepo()),
           guardianRepositoryProvider.overrideWithValue(FakeNavGuardianRepo()),
           chatRepositoryProvider.overrideWithValue(FakeNavChatRepo()),
+          doctorRepositoryProvider.overrideWithValue(FakeNavDoctorRepo()),
         ],
       );
       addTearDown(container.dispose);
@@ -187,7 +206,8 @@ void main() {
       // Tap on Doctor tab
       await tester.tap(find.byKey(const Key('nav_destination_doctor')));
       await tester.pumpAndSettle();
-      expect(find.text('Coming Soon'), findsOneWidget);
+      expect(find.text('Find a Doctor'), findsOneWidget);
+      expect(find.byKey(const Key('doctor_search_form_card')), findsOneWidget);
 
       // Tap on Family tab (Now implemented!)
       await tester.tap(find.byKey(const Key('nav_destination_family')));

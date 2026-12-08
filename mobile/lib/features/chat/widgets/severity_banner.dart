@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
-import 'package:sheba_bondhu/shared/widgets/coming_soon_screen.dart';
+import 'package:sheba_bondhu/features/doctor/screens/doctor_search_screen.dart';
 import 'package:sheba_bondhu/shared/widgets/primary_button.dart';
 
 enum SeverityCardKind {
@@ -264,9 +264,7 @@ class YellowDoctorCard extends StatelessWidget {
     } else {
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => const ComingSoonScreen(
-            feature: ComingSoonFeature.doctor,
-          ),
+          builder: (_) => const DoctorSearchScreen(),
         ),
       );
     }

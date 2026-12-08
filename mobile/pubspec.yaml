@@ -76,6 +76,10 @@ flutter:
   uses-material-design: true
   generate: true
 
+  assets:
+    - assets/specialties.json
+    - assets/bd_cities.json
+
   fonts:
     - family: NotoSansBengali
       fonts:

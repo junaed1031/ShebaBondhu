@@ -3,11 +3,14 @@ from typing import Any
 
 from app.core.errors import AuthorizationError, NotRegisteredError, ValidationError
 from app.modules.auth.repository import UserRepository, get_user_repository
+from app.modules.doctor.specialties import get_valid_specialty_ids
 from app.modules.profile.schemas import (
     FORBIDDEN_FIELDS,
     ROLE_ALLOWED_FIELDS,
     VALID_BLOOD_GROUPS,
 )
+
+SPECIALTY_OTHER_MAX_LEN = 100
 
 
 def to_iso_utc(dt: datetime) -> str:
@@ -26,6 +29,10 @@ class ProfileService:
                 message="User is not registered",
                 error_code="NOT_REGISTERED",
             )
+        if user_doc.get("role") == "doctor" and not user_doc.get("verification_status"):
+            enriched = dict(user_doc)
+            enriched["verification_status"] = "pending"
+            return enriched
         return user_doc
 
     async def record_consent(
@@ -94,6 +101,7 @@ class ProfileService:
                         details={"field": "name"},
                     )
                 clean_update["name"] = val.strip()
+                clean_update["name_lower"] = clean_update["name"].lower()
 
             elif key == "language":
                 if not isinstance(val, str) or val not in {"bn", "en"}:
@@ -189,13 +197,20 @@ class ProfileService:
                     )
                 clean_update[key] = val.strip() if isinstance(val, str) else None
 
-            elif key in {"specialty", "bmdc_number"}:
+            elif key == "bmdc_number":
                 if not isinstance(val, str) or not val.strip():
                     raise ValidationError(
-                        message=f"{key} must be a non-empty string",
-                        details={"field": key},
+                        message="bmdc_number must be a non-empty string",
+                        details={"field": "bmdc_number"},
                     )
-                clean_update[key] = val.strip()
+                clean_update["bmdc_number"] = val.strip()
+
+        if role == "doctor" and ("specialty" in payload or "specialty_other" in payload):
+            await self._validate_and_apply_doctor_specialty(
+                uid=uid,
+                payload=payload,
+                clean_update=clean_update,
+            )
 
         now = datetime.now(timezone.utc)
         clean_update["updated_at"] = to_iso_utc(now)
@@ -207,4 +222,79 @@ class ProfileService:
                 error_code="NOT_REGISTERED",
             )
         return updated_doc
+
+    @staticmethod
+    def _validate_specialty_other_value(raw_val: Any) -> str:
+        if not isinstance(raw_val, str) or not raw_val.strip():
+            raise ValidationError(
+                message="specialty_other is required when specialty is 'other'",
+                details={"field": "specialty_other"},
+            )
+        cleaned = raw_val.strip()
+        if len(cleaned) > SPECIALTY_OTHER_MAX_LEN:
+            raise ValidationError(
+                message=f"specialty_other must be at most {SPECIALTY_OTHER_MAX_LEN} characters",
+                details={"field": "specialty_other"},
+            )
+        return cleaned
+
+    async def _validate_and_apply_doctor_specialty(
+        self,
+        *,
+        uid: str,
+        payload: dict[str, Any],
+        clean_update: dict[str, Any],
+    ) -> None:
+        if "specialty" in payload:
+            raw_spec = payload["specialty"]
+            if not isinstance(raw_spec, str) or not raw_spec.strip():
+                raise ValidationError(
+                    message="specialty must be a non-empty string",
+                    details={"field": "specialty"},
+                )
+            cleaned_spec = raw_spec.strip()
+            valid_ids = get_valid_specialty_ids()
+            if cleaned_spec not in valid_ids:
+                raise ValidationError(
+                    message="Invalid specialty id",
+                    details={"field": "specialty", "allowed_ids": sorted(valid_ids)},
+                )
+
+            if cleaned_spec == "other":
+                if "specialty_other" not in payload:
+                    raise ValidationError(
+                        message="specialty_other is required when specialty is 'other'",
+                        details={"field": "specialty_other"},
+                    )
+                clean_update["specialty"] = "other"
+                clean_update["specialty_other"] = self._validate_specialty_other_value(
+                    payload["specialty_other"]
+                )
+            else:
+                if "specialty_other" in payload and payload["specialty_other"] is not None:
+                    raw_other = payload["specialty_other"]
+                    if not isinstance(raw_other, str) or raw_other.strip() != "":
+                        raise ValidationError(
+                            message="specialty_other is only allowed when specialty is 'other'",
+                            details={"field": "specialty_other"},
+                        )
+                clean_update["specialty"] = cleaned_spec
+                clean_update["specialty_other"] = None
+            return
+
+        # Only specialty_other was sent; verify the existing doctor profile uses "other".
+        existing = await self.user_repo.get_by_uid(uid)
+        if not existing:
+            raise NotRegisteredError(
+                message="User is not registered",
+                error_code="NOT_REGISTERED",
+            )
+        if existing.get("specialty") != "other":
+            raise ValidationError(
+                message="specialty_other is only allowed when specialty is 'other'",
+                details={"field": "specialty_other"},
+            )
+        clean_update["specialty_other"] = self._validate_specialty_other_value(
+            payload["specialty_other"]
+        )
 

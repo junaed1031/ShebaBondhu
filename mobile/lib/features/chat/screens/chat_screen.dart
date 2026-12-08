@@ -14,10 +14,12 @@ import 'package:sheba_bondhu/features/chat/providers/voice_input_provider.dart';
 import 'package:sheba_bondhu/features/chat/providers/voice_settings_provider.dart';
 import 'package:sheba_bondhu/features/chat/screens/chat_sessions_screen.dart';
 import 'package:sheba_bondhu/features/chat/widgets/action_confirmation_card.dart';
+import 'package:sheba_bondhu/features/chat/widgets/chat_doctor_cards.dart';
 import 'package:sheba_bondhu/features/chat/widgets/emergency_card.dart';
 import 'package:sheba_bondhu/features/chat/widgets/message_bubble.dart';
 import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
 import 'package:sheba_bondhu/features/chat/widgets/voice_input_button.dart';
+import 'package:sheba_bondhu/features/doctor/screens/doctor_profile_screen.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_repository.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
@@ -398,6 +400,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  void _openDoctorProfile(String doctorId) {
+    _cancelAutoSendCountdown();
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/doctors/$doctorId');
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DoctorProfileScreen(doctorId: doctorId),
+        ),
+      );
+    }
+  }
+
   Future<void> _showCheckMedicineDialog(AppLocalizations l10n) async {
     _cancelAutoSendCountdown();
     final medicineName = await showDialog<String>(
@@ -644,6 +660,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           if (yellowResolution.kind == SeverityCardKind.yellow)
                             YellowDoctorCard(
                               key: Key('yellow_card_${msg.id}'),
+                            ),
+                          if (!msg.isUser && msg.doctorResults.isNotEmpty)
+                            ChatDoctorCards(
+                              doctors: msg.doctorResults,
+                              locale: locale,
+                              onViewProfile: (doctor) =>
+                                  _openDoctorProfile(doctor.id),
                             ),
                           if (trackedAction != null)
                             ActionConfirmationCard(
