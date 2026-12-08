@@ -1,5 +1,54 @@
 const int kMaxChatMessageLength = 1000;
 
+class ChatDoctorResultModel {
+  final String id;
+  final String name;
+  final String? specialty;
+  final String? specialtyId;
+  final String? area;
+  final String? city;
+  final String? fee;
+
+  const ChatDoctorResultModel({
+    required this.id,
+    required this.name,
+    this.specialty,
+    this.specialtyId,
+    this.area,
+    this.city,
+    this.fee,
+  });
+
+  static String? _cleanOptional(dynamic raw) {
+    final text = raw?.toString().trim();
+    return (text != null && text.isNotEmpty) ? text : null;
+  }
+
+  factory ChatDoctorResultModel.fromJson(Map<String, dynamic> json) {
+    return ChatDoctorResultModel(
+      id: json['id']?.toString().trim() ?? '',
+      name: json['name']?.toString().trim() ?? '',
+      specialty: _cleanOptional(json['specialty']),
+      specialtyId: _cleanOptional(json['specialty_id']),
+      area: _cleanOptional(json['area']),
+      city: _cleanOptional(json['city']),
+      fee: _cleanOptional(json['fee']),
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      if (specialty != null) 'specialty': specialty,
+      if (specialtyId != null) 'specialty_id': specialtyId,
+      if (area != null) 'area': area,
+      if (city != null) 'city': city,
+      if (fee != null) 'fee': fee,
+    };
+  }
+}
+
 class ChatMessageModel {
   final String id;
   final String role; // 'user' | 'assistant'
@@ -48,6 +97,17 @@ class ChatMessageModel {
     return intent == 'check_interactions' ||
         code == 'check_interactions' ||
         code == 'fast_path_check_interactions';
+  }
+
+  List<ChatDoctorResultModel> get doctorResults {
+    if (isUser) return const [];
+    final raw = metadata['doctor_results'];
+    if (raw is! List) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => ChatDoctorResultModel.fromJson(Map<String, dynamic>.from(e)))
+        .where((d) => d.id.isNotEmpty && d.name.isNotEmpty)
+        .toList(growable: false);
   }
 
   ChatMessageModel copyWith({
@@ -264,6 +324,7 @@ class SendMessageResponseModel {
   final bool guardianNotified;
   final bool hasGuardians;
   final PendingActionModel? pendingAction;
+  final List<ChatDoctorResultModel> doctorResults;
 
   const SendMessageResponseModel({
     required this.sessionId,
@@ -278,6 +339,7 @@ class SendMessageResponseModel {
     this.guardianNotified = false,
     this.hasGuardians = false,
     this.pendingAction,
+    this.doctorResults = const [],
   });
 
   factory SendMessageResponseModel.fromJson(Map<String, dynamic> json) {
@@ -321,6 +383,25 @@ class SendMessageResponseModel {
           )
         : null;
 
+    final rawDoctorResults = json['doctor_results'];
+    final List<ChatDoctorResultModel> parsedDoctorResults;
+    if (rawDoctorResults is List) {
+      parsedDoctorResults = rawDoctorResults
+          .whereType<Map>()
+          .map(
+            (e) => ChatDoctorResultModel.fromJson(Map<String, dynamic>.from(e)),
+          )
+          .where((d) => d.id.isNotEmpty && d.name.isNotEmpty)
+          .toList(growable: false);
+      if (parsedDoctorResults.isNotEmpty &&
+          !mergedMeta.containsKey('doctor_results')) {
+        mergedMeta['doctor_results'] =
+            parsedDoctorResults.map((d) => d.toJson()).toList(growable: false);
+      }
+    } else {
+      parsedDoctorResults = rawAssistant.doctorResults;
+    }
+
     return SendMessageResponseModel(
       sessionId: json['session_id']?.toString() ?? '',
       userMessage: ChatMessageModel.fromJson(
@@ -343,6 +424,7 @@ class SendMessageResponseModel {
       guardianNotified: json['guardian_notified'] as bool? ?? false,
       hasGuardians: json['has_guardians'] as bool? ?? false,
       pendingAction: pendingAction,
+      doctorResults: parsedDoctorResults,
     );
   }
 }

@@ -56,6 +56,7 @@ class UserModel {
 
   // Doctor-only fields
   final String? specialty;
+  final String? specialtyOther;
   final String? bmdcNumber;
   final String? city;
   final String? area;
@@ -87,6 +88,7 @@ class UserModel {
     this.emergencyContact,
     this.whatsappNumber,
     this.specialty,
+    this.specialtyOther,
     this.bmdcNumber,
     this.city,
     this.area,
@@ -142,6 +144,7 @@ class UserModel {
       emergencyContact: json['emergency_contact'] as String?,
       whatsappNumber: json['whatsapp_number'] as String?,
       specialty: json['specialty'] as String?,
+      specialtyOther: json['specialty_other'] as String?,
       bmdcNumber: json['bmdc_number'] as String?,
       city: json['city'] as String?,
       area: json['area'] as String?,
@@ -176,6 +179,7 @@ class UserModel {
       if (emergencyContact != null) 'emergency_contact': emergencyContact,
       if (whatsappNumber != null) 'whatsapp_number': whatsappNumber,
       if (specialty != null) 'specialty': specialty,
+      if (specialtyOther != null) 'specialty_other': specialtyOther,
       if (bmdcNumber != null) 'bmdc_number': bmdcNumber,
       if (city != null) 'city': city,
       if (area != null) 'area': area,
@@ -209,6 +213,7 @@ class UserModel {
     String? emergencyContact,
     String? whatsappNumber,
     String? specialty,
+    String? specialtyOther,
     String? bmdcNumber,
     String? city,
     String? area,
@@ -240,6 +245,7 @@ class UserModel {
       emergencyContact: emergencyContact ?? this.emergencyContact,
       whatsappNumber: whatsappNumber ?? this.whatsappNumber,
       specialty: specialty ?? this.specialty,
+      specialtyOther: specialtyOther ?? this.specialtyOther,
       bmdcNumber: bmdcNumber ?? this.bmdcNumber,
       city: city ?? this.city,
       area: area ?? this.area,

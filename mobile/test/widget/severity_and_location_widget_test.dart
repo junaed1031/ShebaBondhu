@@ -13,6 +13,8 @@ import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_repository.dart';
 import 'package:sheba_bondhu/features/chat/screens/chat_screen.dart';
+import 'package:sheba_bondhu/features/doctor/data/doctor_models.dart';
+import 'package:sheba_bondhu/features/doctor/data/doctor_repository.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_models.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_repository.dart';
 import 'package:sheba_bondhu/features/readings/screens/add_reading_screen.dart';
@@ -74,6 +76,22 @@ class _FakeWidgetGeolocatorClient implements GeolocatorClient {
   Future<LocationCoordinates?> getLastKnownPosition() async {
     lastKnownCalls++;
     return lastKnown;
+  }
+}
+
+class _FakeChatDoctorRepository extends DoctorRepository {
+  _FakeChatDoctorRepository() : super(apiClient: ApiClient(customDio: Dio()));
+
+  @override
+  Future<DoctorSearchResponseModel> searchDoctors({
+    String? specialty,
+    String? city,
+    String? area,
+    String? name,
+    int limit = 20,
+    String? cursor,
+  }) async {
+    return const DoctorSearchResponseModel(doctors: []);
   }
 }
 
@@ -215,6 +233,8 @@ void main() {
           overrides: [
             sessionProvider.overrideWith(() => _FakePatientSessionNotifier()),
             chatRepositoryProvider.overrideWithValue(repo),
+            doctorRepositoryProvider
+                .overrideWithValue(_FakeChatDoctorRepository()),
             geolocatorClientProvider
                 .overrideWithValue(_FakeWidgetGeolocatorClient()),
           ],
@@ -243,7 +263,7 @@ void main() {
     });
 
     testWidgets(
-        'yellow shows "Please see a doctor soon" card and Find a doctor opens Coming Soon screen',
+        'yellow shows "Please see a doctor soon" card and Find a doctor opens Doctor Search screen',
         (WidgetTester tester) async {
       setPhoneViewport(tester);
       final repo = _QueuedChatRepository(
@@ -274,6 +294,8 @@ void main() {
           overrides: [
             sessionProvider.overrideWith(() => _FakePatientSessionNotifier()),
             chatRepositoryProvider.overrideWithValue(repo),
+            doctorRepositoryProvider
+                .overrideWithValue(_FakeChatDoctorRepository()),
             geolocatorClientProvider
                 .overrideWithValue(_FakeWidgetGeolocatorClient()),
           ],
@@ -301,7 +323,8 @@ void main() {
       await tester.tap(find.byKey(const Key('find_doctor_button')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Coming Soon'), findsOneWidget);
+      expect(find.text('Find a Doctor'), findsOneWidget);
+      expect(find.byKey(const Key('doctor_search_form_card')), findsOneWidget);
     });
 
     testWidgets(
@@ -493,6 +516,8 @@ void main() {
           overrides: [
             sessionProvider.overrideWith(() => _FakePatientSessionNotifier()),
             chatRepositoryProvider.overrideWithValue(repo),
+            doctorRepositoryProvider
+                .overrideWithValue(_FakeChatDoctorRepository()),
             geolocatorClientProvider
                 .overrideWithValue(_FakeWidgetGeolocatorClient()),
           ],

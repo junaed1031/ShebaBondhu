@@ -10,6 +10,9 @@ import 'package:sheba_bondhu/features/auth/screens/register_step2_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/verify_email_screen.dart';
 import 'package:sheba_bondhu/features/chat/screens/chat_screen.dart';
 import 'package:sheba_bondhu/features/chat/screens/chat_sessions_screen.dart';
+import 'package:sheba_bondhu/features/doctor/data/doctor_models.dart';
+import 'package:sheba_bondhu/features/doctor/screens/doctor_profile_screen.dart';
+import 'package:sheba_bondhu/features/doctor/screens/doctor_search_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/connect_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/family_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/invite_screen.dart';
@@ -22,7 +25,6 @@ import 'package:sheba_bondhu/features/medicine/screens/medicine_list_screen.dart
 import 'package:sheba_bondhu/features/profile/screens/profile_screen.dart';
 import 'package:sheba_bondhu/features/readings/screens/add_reading_screen.dart';
 import 'package:sheba_bondhu/features/readings/screens/reading_history_screen.dart';
-import 'package:sheba_bondhu/shared/widgets/coming_soon_screen.dart';
 
 class RouterNotifier extends ChangeNotifier {
   final Ref _ref;
@@ -77,15 +79,25 @@ class RouterNotifier extends ChangeNotifier {
               location.startsWith('/medicines') ||
               location.startsWith('/medicine') ||
               location.startsWith('/readings') ||
-              location.startsWith('/doctor')) {
+              location == '/doctor' ||
+              location.startsWith('/doctors') ||
+              location.startsWith('/my-profile')) {
+            return '/home';
+          }
+        } else if (session.userProfile?.role == 'doctor') {
+          if (location.startsWith('/guardian/') ||
+              location.startsWith('/chat') ||
+              location.startsWith('/medicines') ||
+              location.startsWith('/medicine') ||
+              location.startsWith('/readings') ||
+              location.startsWith('/family') ||
+              location == '/doctor' ||
+              location.startsWith('/doctors')) {
             return '/home';
           }
         } else {
-          if (location.startsWith('/guardian/')) {
-            return '/home';
-          }
-          if (session.userProfile?.role == 'doctor' &&
-              location.startsWith('/chat')) {
+          if (location.startsWith('/guardian/') ||
+              location.startsWith('/my-profile')) {
             return '/home';
           }
         }
@@ -162,7 +174,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/doctor',
                 name: 'doctor',
                 builder: (context, state) =>
-                    const ComingSoonScreen(feature: ComingSoonFeature.doctor),
+                    const DoctorSearchScreen(readOnly: false),
               ),
             ],
           ),
@@ -175,7 +187,27 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/my-profile',
+                name: 'doctor-profile-tab',
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
         ],
+      ),
+      GoRoute(
+        path: '/doctors/:doctorId',
+        name: 'doctor-profile',
+        builder: (context, state) => DoctorProfileScreen(
+          doctorId: state.pathParameters['doctorId']!,
+          readOnly: false,
+          initialDoctor: state.extra is PublicDoctorModel
+              ? state.extra as PublicDoctorModel
+              : null,
+        ),
       ),
       GoRoute(
         path: '/chat/sessions',
@@ -203,8 +235,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/guardian/doctors',
         name: 'guardian-doctors',
-        builder: (context, state) =>
-            const ComingSoonScreen(feature: ComingSoonFeature.doctor),
+        builder: (context, state) => const DoctorSearchScreen(readOnly: true),
+      ),
+      GoRoute(
+        path: '/guardian/doctors/:doctorId',
+        name: 'guardian-doctor-profile',
+        builder: (context, state) => DoctorProfileScreen(
+          doctorId: state.pathParameters['doctorId']!,
+          readOnly: true,
+          initialDoctor: state.extra is PublicDoctorModel
+              ? state.extra as PublicDoctorModel
+              : null,
+        ),
       ),
       GoRoute(
         path: '/medicine',

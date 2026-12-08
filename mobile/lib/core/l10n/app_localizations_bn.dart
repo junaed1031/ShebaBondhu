@@ -1960,4 +1960,122 @@ class AppLocalizationsBn extends AppLocalizations {
   String chatCheckMedicineQuery(String name) {
     return 'আমি কি আমার ওষুধের সাথে $name খেতে পারব?';
   }
+
+  @override
+  String get navProfile => 'প্রোফাইল';
+
+  @override
+  String get doctorHomeAppointmentsComingSoon => 'অ্যাপয়েন্টমেন্ট শীঘ্রই আসছে';
+
+  @override
+  String get doctorHomeAppointmentsComingSoonDesc =>
+      'রোগীদের অ্যাপয়েন্টমেন্ট অনুরোধ এখানে দেখতে এবং পরিচালনা করতে পারবেন।';
+
+  @override
+  String get doctorStatusBannerPending =>
+      'আপনার অ্যাকাউন্টটি যাচাইকরণের অপেক্ষায় আছে, রোগীরা এখনো আপনাকে দেখতে পাবেন না।';
+
+  @override
+  String get doctorStatusBannerApproved =>
+      'আপনার অ্যাকাউন্টটি যাচাই করা হয়েছে। রোগীরা এখন আপনার প্রোফাইল খুঁজে পাবেন।';
+
+  @override
+  String get doctorStatusBannerRejected =>
+      'আপনার যাচাইকরণ অনুরোধটি অনুমোদিত হয়নি। অনুগ্রহ করে আপনার তথ্য যাচাই করে প্রোফাইল হালনাগাদ করুন।';
+
+  @override
+  String get specialtySelectHint => 'বিশেষজ্ঞের ধরন নির্বাচন করুন';
+
+  @override
+  String get specialtyOtherLabel => 'অন্যান্য বিশেষত্ব';
+
+  @override
+  String get specialtyOtherHint => 'আপনার বিশেষত্ব লিখুন';
+
+  @override
+  String get specialtyOtherRequired => 'অনুগ্রহ করে আপনার বিশেষত্ব লিখুন';
+
+  @override
+  String get specialtyOtherTooLong =>
+      'বিশেষত্ব সর্বোচ্চ ১০০ অক্ষরের মধ্যে হতে হবে';
+
+  @override
+  String get citySelectHint => 'শহর নির্বাচন করুন';
+
+  @override
+  String get doctorSearchTitle => 'ডাক্তার খুঁজুন';
+
+  @override
+  String get doctorSearchNameLabel => 'ডাক্তারের নাম';
+
+  @override
+  String get doctorSearchNameHint => 'নাম দিয়ে খুঁজুন';
+
+  @override
+  String get doctorSearchAllSpecialties => 'সব বিশেষজ্ঞ';
+
+  @override
+  String get doctorSearchAllCities => 'সব শহর';
+
+  @override
+  String get doctorSearchAreaOptionalLabel => 'এলাকা (ঐচ্ছিক)';
+
+  @override
+  String get doctorSearchButton => 'খুঁজুন';
+
+  @override
+  String get doctorSearchClearFilters => 'ফিল্টার মুছুন';
+
+  @override
+  String get doctorSearchLoading => 'ডাক্তার খোঁজা হচ্ছে...';
+
+  @override
+  String get doctorSearchEmptyTitle => 'কোনো ডাক্তার পাওয়া যায়নি';
+
+  @override
+  String get doctorSearchEmptyMessage =>
+      'ফিল্টার পরিবর্তন করে অথবা অন্য এলাকায় খুঁজে দেখুন।';
+
+  @override
+  String get doctorSearchError =>
+      'ডাক্তারদের তালিকা লোড করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get doctorSearchLoadMore => 'আরও দেখুন';
+
+  @override
+  String get doctorSearchLoadingMore => 'আরও ডাক্তার লোড হচ্ছে...';
+
+  @override
+  String get doctorSearchLoadMoreError => 'আরও ডাক্তার লোড করা যায়নি।';
+
+  @override
+  String doctorSearchResultsCount(String count) {
+    return '$count জন ডাক্তার পাওয়া গেছে';
+  }
+
+  @override
+  String get doctorProfileTitle => 'ডাক্তারের প্রোফাইল';
+
+  @override
+  String get doctorProfileLoading => 'ডাক্তারের প্রোফাইল লোড হচ্ছে...';
+
+  @override
+  String get doctorProfileNotFound =>
+      'ডাক্তারের প্রোফাইল পাওয়া যায়নি বা বর্তমানে উপলব্ধ নয়।';
+
+  @override
+  String get doctorProfileLoadError => 'ডাক্তারের প্রোফাইল লোড করা যায়নি।';
+
+  @override
+  String get doctorViewProfile => 'প্রোফাইল দেখুন';
+
+  @override
+  String get requestAppointment => 'অ্যাপয়েন্টমেন্ট অনুরোধ করুন';
+
+  @override
+  String get appointmentComingSoonHint => 'শীঘ্রই আসছে';
+
+  @override
+  String get doctorChamberSectionTitle => 'চেম্বার ও পরামর্শ তথ্য';
 }

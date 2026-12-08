@@ -1952,4 +1952,121 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatCheckMedicineQuery(String name) {
     return 'Can I take $name with my medicines?';
   }
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get doctorHomeAppointmentsComingSoon => 'Appointments coming soon';
+
+  @override
+  String get doctorHomeAppointmentsComingSoonDesc =>
+      'You will be able to view and manage patient appointment requests here soon.';
+
+  @override
+  String get doctorStatusBannerPending =>
+      'Your account is waiting for verification, patients cannot see you yet.';
+
+  @override
+  String get doctorStatusBannerApproved =>
+      'Your account is verified. Patients can now find your profile.';
+
+  @override
+  String get doctorStatusBannerRejected =>
+      'Your verification request was not approved. Please review your details and update your profile.';
+
+  @override
+  String get specialtySelectHint => 'Select medical specialty';
+
+  @override
+  String get specialtyOtherLabel => 'Other Specialty';
+
+  @override
+  String get specialtyOtherHint => 'Enter your specialty';
+
+  @override
+  String get specialtyOtherRequired => 'Please specify your specialty';
+
+  @override
+  String get specialtyOtherTooLong =>
+      'Specialty must be at most 100 characters';
+
+  @override
+  String get citySelectHint => 'Select city';
+
+  @override
+  String get doctorSearchTitle => 'Find a Doctor';
+
+  @override
+  String get doctorSearchNameLabel => 'Doctor name';
+
+  @override
+  String get doctorSearchNameHint => 'Search by name';
+
+  @override
+  String get doctorSearchAllSpecialties => 'All specialties';
+
+  @override
+  String get doctorSearchAllCities => 'All cities';
+
+  @override
+  String get doctorSearchAreaOptionalLabel => 'Area (optional)';
+
+  @override
+  String get doctorSearchButton => 'Search';
+
+  @override
+  String get doctorSearchClearFilters => 'Clear filters';
+
+  @override
+  String get doctorSearchLoading => 'Searching doctors...';
+
+  @override
+  String get doctorSearchEmptyTitle => 'No doctors found';
+
+  @override
+  String get doctorSearchEmptyMessage =>
+      'Try clearing a filter or searching in another area.';
+
+  @override
+  String get doctorSearchError => 'Could not load doctors. Please try again.';
+
+  @override
+  String get doctorSearchLoadMore => 'Load more';
+
+  @override
+  String get doctorSearchLoadingMore => 'Loading more doctors...';
+
+  @override
+  String get doctorSearchLoadMoreError => 'Could not load more doctors.';
+
+  @override
+  String doctorSearchResultsCount(String count) {
+    return '$count doctors found';
+  }
+
+  @override
+  String get doctorProfileTitle => 'Doctor Profile';
+
+  @override
+  String get doctorProfileLoading => 'Loading doctor profile...';
+
+  @override
+  String get doctorProfileNotFound =>
+      'Doctor profile not found or not available.';
+
+  @override
+  String get doctorProfileLoadError => 'Could not load doctor profile.';
+
+  @override
+  String get doctorViewProfile => 'View profile';
+
+  @override
+  String get requestAppointment => 'Request appointment';
+
+  @override
+  String get appointmentComingSoonHint => 'Coming soon';
+
+  @override
+  String get doctorChamberSectionTitle => 'Chamber & Consultation';
 }

@@ -5,6 +5,7 @@ import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/doctor/data/doctor_catalog.dart';
 import 'package:sheba_bondhu/features/profile/providers/profile_provider.dart';
 import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/primary_button.dart';
@@ -39,7 +40,8 @@ class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
 
   // Doctor fields
   final _bmdcController = TextEditingController();
-  final _specialtyController = TextEditingController();
+  String? _selectedSpecialtyId;
+  final _specialtyOtherController = TextEditingController();
   final _cityController = TextEditingController();
   final _areaController = TextEditingController();
   final _chamberController = TextEditingController();
@@ -68,7 +70,7 @@ class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
     _emergencyContactController.dispose();
     _whatsappController.dispose();
     _bmdcController.dispose();
-    _specialtyController.dispose();
+    _specialtyOtherController.dispose();
     _cityController.dispose();
     _areaController.dispose();
     _chamberController.dispose();
@@ -152,8 +154,13 @@ class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
         updateData['whatsapp_number'] = _whatsappController.text.trim();
       }
     } else if (role == 'doctor') {
-      if (_specialtyController.text.trim().isNotEmpty) {
-        updateData['specialty'] = _specialtyController.text.trim();
+      if (_selectedSpecialtyId != null &&
+          _selectedSpecialtyId!.trim().isNotEmpty) {
+        updateData['specialty'] = _selectedSpecialtyId!.trim();
+        if (_selectedSpecialtyId == 'other') {
+          updateData['specialty_other'] =
+              _specialtyOtherController.text.trim();
+        }
       }
       if (_bmdcController.text.trim().isNotEmpty) {
         updateData['bmdc_number'] = _bmdcController.text.trim();
@@ -594,20 +601,78 @@ class _RegisterStep2ScreenState extends ConsumerState<RegisterStep2Screen> {
               const SizedBox(height: AppSpacing.lg),
 
               // Medical Specialty (required)
-              TextFormField(
-                key: const Key('step2_specialty_field'),
-                controller: _specialtyController,
-                textInputAction: TextInputAction.next,
-                decoration: InputDecoration(
-                  labelText: l10n.specialtyLabel,
-                  hintText: l10n.specialtyHint,
-                  prefixIcon: const Icon(Icons.medical_services_outlined),
-                ),
-                validator: (val) {
-                  if (val == null || val.trim().isEmpty) {
-                    return l10n.specialtyRequired;
-                  }
-                  return null;
+              Builder(
+                builder: (context) {
+                  final specialties = ref.watch(specialtiesProvider).value ??
+                      kFallbackSpecialties;
+                  final locale = l10n.localeName;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        key: const Key('step2_specialty_field'),
+                        initialValue: _selectedSpecialtyId,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: l10n.specialtyLabel,
+                          hintText: l10n.specialtySelectHint,
+                          prefixIcon:
+                              const Icon(Icons.medical_services_outlined),
+                        ),
+                        items: specialties
+                            .map(
+                              (item) => DropdownMenuItem<String>(
+                                value: item.id,
+                                child: Text(
+                                  item.displayName(locale),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedSpecialtyId = value;
+                            if (value != 'other') {
+                              _specialtyOtherController.clear();
+                            }
+                          });
+                        },
+                        validator: (val) {
+                          if (val == null || val.trim().isEmpty) {
+                            return l10n.specialtyRequired;
+                          }
+                          return null;
+                        },
+                      ),
+                      if (_selectedSpecialtyId == 'other') ...[
+                        const SizedBox(height: AppSpacing.lg),
+                        TextFormField(
+                          key: const Key('step2_specialty_other_field'),
+                          controller: _specialtyOtherController,
+                          maxLength: 100,
+                          textInputAction: TextInputAction.next,
+                          decoration: InputDecoration(
+                            labelText: l10n.specialtyOtherLabel,
+                            hintText: l10n.specialtyOtherHint,
+                            prefixIcon: const Icon(Icons.edit_note_rounded),
+                          ),
+                          validator: (val) {
+                            if (_selectedSpecialtyId == 'other') {
+                              final trimmed = val?.trim() ?? '';
+                              if (trimmed.isEmpty) {
+                                return l10n.specialtyOtherRequired;
+                              }
+                              if (trimmed.length > 100) {
+                                return l10n.specialtyOtherTooLong;
+                              }
+                            }
+                            return null;
+                          },
+                        ),
+                      ],
+                    ],
+                  );
                 },
               ),
               const SizedBox(height: AppSpacing.lg),

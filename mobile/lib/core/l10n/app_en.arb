@@ -971,6 +971,50 @@
         "type": "String"
       }
     }
-  }
+  },
+
+  "navProfile": "Profile",
+  "doctorHomeAppointmentsComingSoon": "Appointments coming soon",
+  "doctorHomeAppointmentsComingSoonDesc": "You will be able to view and manage patient appointment requests here soon.",
+  "doctorStatusBannerPending": "Your account is waiting for verification, patients cannot see you yet.",
+  "doctorStatusBannerApproved": "Your account is verified. Patients can now find your profile.",
+  "doctorStatusBannerRejected": "Your verification request was not approved. Please review your details and update your profile.",
+  "specialtySelectHint": "Select medical specialty",
+  "specialtyOtherLabel": "Other Specialty",
+  "specialtyOtherHint": "Enter your specialty",
+  "specialtyOtherRequired": "Please specify your specialty",
+  "specialtyOtherTooLong": "Specialty must be at most 100 characters",
+  "citySelectHint": "Select city",
+  "doctorSearchTitle": "Find a Doctor",
+  "doctorSearchNameLabel": "Doctor name",
+  "doctorSearchNameHint": "Search by name",
+  "doctorSearchAllSpecialties": "All specialties",
+  "doctorSearchAllCities": "All cities",
+  "doctorSearchAreaOptionalLabel": "Area (optional)",
+  "doctorSearchButton": "Search",
+  "doctorSearchClearFilters": "Clear filters",
+  "doctorSearchLoading": "Searching doctors...",
+  "doctorSearchEmptyTitle": "No doctors found",
+  "doctorSearchEmptyMessage": "Try clearing a filter or searching in another area.",
+  "doctorSearchError": "Could not load doctors. Please try again.",
+  "doctorSearchLoadMore": "Load more",
+  "doctorSearchLoadingMore": "Loading more doctors...",
+  "doctorSearchLoadMoreError": "Could not load more doctors.",
+  "doctorSearchResultsCount": "{count} doctors found",
+  "@doctorSearchResultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorProfileTitle": "Doctor Profile",
+  "doctorProfileLoading": "Loading doctor profile...",
+  "doctorProfileNotFound": "Doctor profile not found or not available.",
+  "doctorProfileLoadError": "Could not load doctor profile.",
+  "doctorViewProfile": "View profile",
+  "requestAppointment": "Request appointment",
+  "appointmentComingSoonHint": "Coming soon",
+  "doctorChamberSectionTitle": "Chamber & Consultation"
 }
 

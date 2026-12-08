@@ -102,7 +102,7 @@ class _MainNavigationScaffoldState
                 if (role == 'guardian') {
                   ref.read(patientListProvider.notifier).refresh();
                   ref.read(guardianPushRefreshProvider.notifier).trigger();
-                } else {
+                } else if (role != 'doctor') {
                   ref.read(guardianListProvider.notifier).refresh();
                 }
               },
@@ -150,7 +150,7 @@ class _MainNavigationScaffoldState
             if (role == 'guardian') {
               ref.read(patientListProvider.notifier).refresh();
               ref.read(guardianPushRefreshProvider.notifier).trigger();
-            } else {
+            } else if (role != 'doctor') {
               ref.read(guardianListProvider.notifier).refresh();
             }
           },
@@ -170,7 +170,7 @@ class _MainNavigationScaffoldState
             if (role == 'guardian') {
               ref.read(patientListProvider.notifier).refresh();
               ref.read(guardianPushRefreshProvider.notifier).trigger();
-            } else {
+            } else if (role != 'doctor') {
               ref.read(guardianListProvider.notifier).refresh();
             }
           },
@@ -217,11 +217,10 @@ class _MainNavigationScaffoldState
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      final isGuardian =
-          ref.read(sessionProvider).userProfile?.role == 'guardian';
-      if (isGuardian) {
+      final role = ref.read(sessionProvider).userProfile?.role;
+      if (role == 'guardian') {
         ref.read(patientListProvider.notifier).refresh();
-      } else {
+      } else if (role != 'doctor') {
         ref.read(todayDosesProvider.notifier).refresh();
         ref.read(weeklyAdherenceProvider.notifier).refresh();
         ref.read(healthSnapshotProvider.notifier).refresh();
@@ -237,7 +236,9 @@ class _MainNavigationScaffoldState
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final session = ref.watch(sessionProvider);
-    final isGuardian = session.userProfile?.role == 'guardian';
+    final role = session.userProfile?.role;
+    final isGuardian = role == 'guardian';
+    final isDoctor = role == 'doctor';
 
     final int selectedIndex;
     final List<NavigationDestination> destinations;
@@ -257,6 +258,23 @@ class _MainNavigationScaffoldState
           icon: const Icon(Icons.people_outline_rounded),
           selectedIcon: const Icon(Icons.people_rounded),
           label: l10n.navFamily,
+        ),
+      ];
+    } else if (isDoctor) {
+      // Doctor sees only 2 tabs: Home (branch 0) and Profile (branch 5)
+      selectedIndex = widget.navigationShell.currentIndex == 5 ? 1 : 0;
+      destinations = [
+        NavigationDestination(
+          key: const Key('nav_destination_home'),
+          icon: const Icon(Icons.home_outlined),
+          selectedIcon: const Icon(Icons.home_rounded),
+          label: l10n.navHome,
+        ),
+        NavigationDestination(
+          key: const Key('nav_destination_profile'),
+          icon: const Icon(Icons.person_outline_rounded),
+          selectedIcon: const Icon(Icons.person_rounded),
+          label: l10n.navProfile,
         ),
       ];
     } else {
@@ -319,6 +337,14 @@ class _MainNavigationScaffoldState
               if (isGuardian) {
                 // Index 0 -> Branch 0 (Home), Index 1 -> Branch 4 (Family)
                 final targetBranch = (index == 1) ? 4 : 0;
+                widget.navigationShell.goBranch(
+                  targetBranch,
+                  initialLocation:
+                      targetBranch == widget.navigationShell.currentIndex,
+                );
+              } else if (isDoctor) {
+                // Index 0 -> Branch 0 (Home), Index 1 -> Branch 5 (Profile)
+                final targetBranch = (index == 1) ? 5 : 0;
                 widget.navigationShell.goBranch(
                   targetBranch,
                   initialLocation:

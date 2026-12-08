@@ -7,6 +7,9 @@ import 'package:sheba_bondhu/core/theme/theme_mode_provider.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_models.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/chat/providers/voice_settings_provider.dart';
+import 'package:sheba_bondhu/features/doctor/data/doctor_catalog.dart';
+import 'package:sheba_bondhu/features/doctor/data/doctor_formatters.dart';
+import 'package:sheba_bondhu/features/doctor/widgets/doctor_status_banner.dart';
 import 'package:sheba_bondhu/features/profile/providers/profile_provider.dart';
 import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
@@ -50,9 +53,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   late TextEditingController _whatsappController;
 
   // Doctor controllers
-  late TextEditingController _specialtyController;
+  String? _selectedSpecialtyId;
+  late TextEditingController _specialtyOtherController;
   late TextEditingController _bmdcController;
-  late TextEditingController _cityController;
+  String? _selectedCity;
   late TextEditingController _areaController;
   late TextEditingController _chamberController;
   late TextEditingController _feeController;
@@ -97,13 +101,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       text: profile?.whatsappNumber ?? '',
     );
 
-    _specialtyController = TextEditingController(
-      text: profile?.specialty ?? '',
+    final rawSpecialty = profile?.specialty?.trim();
+    _selectedSpecialtyId =
+        matchCanonicalSpecialtyId(rawSpecialty, kFallbackSpecialties) ??
+            ((rawSpecialty != null && rawSpecialty.isNotEmpty)
+                ? rawSpecialty
+                : null);
+    _specialtyOtherController = TextEditingController(
+      text: profile?.specialtyOther ?? '',
     );
     _bmdcController = TextEditingController(
       text: profile?.bmdcNumber ?? '',
     );
-    _cityController = TextEditingController(text: profile?.city ?? '');
+    final rawCity = profile?.city?.trim();
+    _selectedCity = matchCanonicalCityValue(rawCity, kFallbackBdDivisions) ??
+        ((rawCity != null && rawCity.isNotEmpty) ? rawCity : null);
     _areaController = TextEditingController(text: profile?.area ?? '');
     _chamberController = TextEditingController(
       text: profile?.chamberAddress ?? '',
@@ -123,9 +135,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _weightController.dispose();
     _emergencyContactController.dispose();
     _whatsappController.dispose();
-    _specialtyController.dispose();
+    _specialtyOtherController.dispose();
     _bmdcController.dispose();
-    _cityController.dispose();
     _areaController.dispose();
     _chamberController.dispose();
     _feeController.dispose();
@@ -238,14 +249,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         updateData['whatsapp_number'] = _whatsappController.text.trim();
       }
     } else if (role == 'doctor') {
-      if (_specialtyController.text.trim().isNotEmpty) {
-        updateData['specialty'] = _specialtyController.text.trim();
+      if (_selectedSpecialtyId != null &&
+          _selectedSpecialtyId!.trim().isNotEmpty) {
+        updateData['specialty'] = _selectedSpecialtyId!.trim();
+        if (_selectedSpecialtyId == 'other') {
+          updateData['specialty_other'] =
+              _specialtyOtherController.text.trim();
+        }
       }
       if (_bmdcController.text.trim().isNotEmpty) {
         updateData['bmdc_number'] = _bmdcController.text.trim();
       }
-      if (_cityController.text.trim().isNotEmpty) {
-        updateData['city'] = _cityController.text.trim();
+      if (_selectedCity != null && _selectedCity!.trim().isNotEmpty) {
+        updateData['city'] = _selectedCity!.trim();
       }
       if (_areaController.text.trim().isNotEmpty) {
         updateData['area'] = _areaController.text.trim();
@@ -605,55 +621,86 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
         ] else if (profile.role == 'doctor') ...[
-          SectionHeader(
-            title: l10n?.professionalInfo ?? 'Professional Information',
-            icon: Icons.medical_services_outlined,
-          ),
-          AppCard(
-            child: _buildGroupedRows([
-              _buildSettingsRow(
-                l10n?.bmdcNumberLabel ?? 'BMDC Registration Number',
-                profile.bmdcNumber,
-                Icons.badge_outlined,
-                theme,
-                l10n: l10n,
-              ),
-              _buildSettingsRow(
-                l10n?.specialtyLabel ?? 'Medical Specialty',
-                profile.specialty,
-                Icons.medical_services_outlined,
-                theme,
-                l10n: l10n,
-              ),
-              _buildSettingsRow(
-                l10n?.cityLabel ?? 'City',
+          Builder(
+            builder: (context) {
+              final locale = l10n?.localeName ?? profile.language;
+              final specialties =
+                  ref.watch(specialtiesProvider).value ?? kFallbackSpecialties;
+              final divisions =
+                  ref.watch(bdDivisionsProvider).value ?? kFallbackBdDivisions;
+              final specialtyDisplay = resolveSpecialtyDisplayName(
+                specialtyId: profile.specialty,
+                specialtyOther: profile.specialtyOther,
+                locale: locale,
+                catalog: specialties,
+              );
+              final cityDisplay = displayCityName(
                 profile.city,
-                Icons.location_city_outlined,
-                theme,
-                l10n: l10n,
-              ),
-              _buildSettingsRow(
-                l10n?.areaLabel ?? 'Area',
-                profile.area,
-                Icons.place_outlined,
-                theme,
-                l10n: l10n,
-              ),
-              _buildSettingsRow(
-                l10n?.chamberAddressLabel ?? 'Chamber / Hospital Address',
-                profile.chamberAddress,
-                Icons.local_hospital_outlined,
-                theme,
-                l10n: l10n,
-              ),
-              _buildSettingsRow(
-                l10n?.consultationFeeLabel ?? 'Consultation Fee',
+                divisions,
+                locale,
+              );
+              final feeDisplay = formatConsultationFee(
                 profile.consultationFee,
-                Icons.payments_outlined,
-                theme,
-                l10n: l10n,
-              ),
-            ]),
+                locale: locale,
+              );
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SectionHeader(
+                    title: l10n?.professionalInfo ?? 'Professional Information',
+                    icon: Icons.medical_services_outlined,
+                  ),
+                  AppCard(
+                    child: _buildGroupedRows([
+                      _buildSettingsRow(
+                        l10n?.bmdcNumberLabel ?? 'BMDC Registration Number',
+                        profile.bmdcNumber,
+                        Icons.badge_outlined,
+                        theme,
+                        l10n: l10n,
+                      ),
+                      _buildSettingsRow(
+                        l10n?.specialtyLabel ?? 'Medical Specialty',
+                        specialtyDisplay,
+                        Icons.medical_services_outlined,
+                        theme,
+                        l10n: l10n,
+                      ),
+                      _buildSettingsRow(
+                        l10n?.cityLabel ?? 'City',
+                        cityDisplay,
+                        Icons.location_city_outlined,
+                        theme,
+                        l10n: l10n,
+                      ),
+                      _buildSettingsRow(
+                        l10n?.areaLabel ?? 'Area',
+                        profile.area,
+                        Icons.place_outlined,
+                        theme,
+                        l10n: l10n,
+                      ),
+                      _buildSettingsRow(
+                        l10n?.chamberAddressLabel ??
+                            'Chamber / Hospital Address',
+                        profile.chamberAddress,
+                        Icons.local_hospital_outlined,
+                        theme,
+                        l10n: l10n,
+                      ),
+                      _buildSettingsRow(
+                        l10n?.consultationFeeLabel ?? 'Consultation Fee',
+                        feeDisplay,
+                        Icons.payments_outlined,
+                        theme,
+                        l10n: l10n,
+                      ),
+                    ]),
+                  ),
+                ],
+              );
+            },
           ),
         ],
         const SizedBox(height: AppSpacing.lg),
@@ -1125,89 +1172,214 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
           ] else if (role == 'doctor') ...[
-            SectionHeader(
-              title: l10n?.professionalInfo ?? 'Professional Information',
-              icon: Icons.medical_services_outlined,
-            ),
-            AppCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextFormField(
-                    key: const Key('profile_edit_bmdc_field'),
-                    controller: _bmdcController,
-                    decoration: InputDecoration(
-                      labelText:
-                          l10n?.bmdcNumberLabel ?? 'BMDC Registration Number',
-                      prefixIcon: const Icon(Icons.badge_outlined),
+            Builder(
+              builder: (context) {
+                final locale = l10n?.localeName ?? _selectedLanguage;
+                final specialties =
+                    ref.watch(specialtiesProvider).value ?? kFallbackSpecialties;
+                final divisions =
+                    ref.watch(bdDivisionsProvider).value ?? kFallbackBdDivisions;
+                final cities = flattenBdCities(divisions);
+
+                final hasSelectedSpecialtyInCatalog =
+                    _selectedSpecialtyId != null &&
+                        specialties.any((s) => s.id == _selectedSpecialtyId);
+                final hasSelectedCityInCatalog = _selectedCity != null &&
+                    cities.any((c) => c.value == _selectedCity);
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SectionHeader(
+                      title: l10n?.professionalInfo ?? 'Professional Information',
+                      icon: Icons.medical_services_outlined,
                     ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return l10n?.bmdcRequired ?? 'BMDC number is required';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  TextFormField(
-                    key: const Key('profile_edit_specialty_field'),
-                    controller: _specialtyController,
-                    decoration: InputDecoration(
-                      labelText: l10n?.specialtyLabel ?? 'Medical Specialty',
-                      prefixIcon: const Icon(Icons.medical_services_outlined),
-                    ),
-                    validator: (val) {
-                      if (val == null || val.trim().isEmpty) {
-                        return l10n?.specialtyRequired ??
-                            'Specialty is required';
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          key: const Key('profile_edit_city_field'),
-                          controller: _cityController,
-                          decoration: InputDecoration(
-                            labelText: l10n?.cityLabel ?? 'City',
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextFormField(
+                            key: const Key('profile_edit_bmdc_field'),
+                            controller: _bmdcController,
+                            decoration: InputDecoration(
+                              labelText: l10n?.bmdcNumberLabel ??
+                                  'BMDC Registration Number',
+                              prefixIcon: const Icon(Icons.badge_outlined),
+                            ),
+                            validator: (val) {
+                              if (val == null || val.trim().isEmpty) {
+                                return l10n?.bmdcRequired ??
+                                    'BMDC number is required';
+                              }
+                              return null;
+                            },
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-                      Expanded(
-                        child: TextFormField(
-                          key: const Key('profile_edit_area_field'),
-                          controller: _areaController,
-                          decoration: InputDecoration(
-                            labelText: l10n?.areaLabel ?? 'Area',
+                          const SizedBox(height: AppSpacing.lg),
+                          DropdownButtonFormField<String>(
+                            key: const Key('profile_edit_specialty_dropdown'),
+                            initialValue: _selectedSpecialtyId,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              labelText:
+                                  l10n?.specialtyLabel ?? 'Medical Specialty',
+                              hintText: l10n?.specialtySelectHint ??
+                                  'Select medical specialty',
+                              prefixIcon: const Icon(
+                                Icons.medical_services_outlined,
+                              ),
+                            ),
+                            items: [
+                              if (_selectedSpecialtyId != null &&
+                                  !hasSelectedSpecialtyInCatalog)
+                                DropdownMenuItem<String>(
+                                  value: _selectedSpecialtyId,
+                                  child: Text(
+                                    _selectedSpecialtyId!,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ...specialties.map(
+                                (item) => DropdownMenuItem<String>(
+                                  value: item.id,
+                                  child: Text(
+                                    item.displayName(locale),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              setState(() {
+                                _selectedSpecialtyId = value;
+                                if (value != 'other') {
+                                  _specialtyOtherController.clear();
+                                }
+                              });
+                            },
+                            validator: (val) {
+                              if (val == null || val.trim().isEmpty) {
+                                return l10n?.specialtyRequired ??
+                                    'Specialty is required';
+                              }
+                              return null;
+                            },
                           ),
-                        ),
+                          if (_selectedSpecialtyId == 'other') ...[
+                            const SizedBox(height: AppSpacing.lg),
+                            TextFormField(
+                              key: const Key('profile_edit_specialty_other_field'),
+                              controller: _specialtyOtherController,
+                              maxLength: 100,
+                              decoration: InputDecoration(
+                                labelText: l10n?.specialtyOtherLabel ??
+                                    'Other Specialty',
+                                hintText: l10n?.specialtyOtherHint ??
+                                    'Enter your specialty',
+                                prefixIcon: const Icon(Icons.edit_note_rounded),
+                              ),
+                              validator: (val) {
+                                if (_selectedSpecialtyId == 'other') {
+                                  final trimmed = val?.trim() ?? '';
+                                  if (trimmed.isEmpty) {
+                                    return l10n?.specialtyOtherRequired ??
+                                        'Please specify your specialty';
+                                  }
+                                  if (trimmed.length > 100) {
+                                    return l10n?.specialtyOtherTooLong ??
+                                        'Specialty must be at most 100 characters';
+                                  }
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                          const SizedBox(height: AppSpacing.lg),
+                          DropdownButtonFormField<String?>(
+                            key: const Key('profile_edit_city_dropdown'),
+                            initialValue: _selectedCity,
+                            isExpanded: true,
+                            decoration: InputDecoration(
+                              labelText: l10n?.cityLabel ?? 'City',
+                              hintText: l10n?.citySelectHint ?? 'Select city',
+                              prefixIcon: const Icon(
+                                Icons.location_city_outlined,
+                              ),
+                            ),
+                            items: [
+                              DropdownMenuItem<String?>(
+                                value: null,
+                                child: Text(
+                                  l10n?.citySelectHint ?? 'Select city',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (_selectedCity != null &&
+                                  !hasSelectedCityInCatalog)
+                                DropdownMenuItem<String?>(
+                                  value: _selectedCity,
+                                  child: Text(
+                                    _selectedCity!,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ...cities.map((city) {
+                                final cityLabel = city.displayName(locale);
+                                final divLabel =
+                                    city.divisionDisplayName(locale);
+                                final fullLabel = cityLabel == divLabel
+                                    ? cityLabel
+                                    : '$cityLabel ($divLabel)';
+                                return DropdownMenuItem<String?>(
+                                  value: city.value,
+                                  child: Text(
+                                    fullLabel,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                );
+                              }),
+                            ],
+                            onChanged: (value) {
+                              setState(() {
+                                _selectedCity = value;
+                              });
+                            },
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          TextFormField(
+                            key: const Key('profile_edit_area_field'),
+                            controller: _areaController,
+                            decoration: InputDecoration(
+                              labelText: l10n?.areaLabel ?? 'Area',
+                              prefixIcon: const Icon(Icons.place_outlined),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          TextFormField(
+                            key: const Key('profile_edit_chamber_field'),
+                            controller: _chamberController,
+                            decoration: InputDecoration(
+                              labelText: l10n?.chamberAddressLabel ??
+                                  'Chamber / Hospital Address',
+                              prefixIcon:
+                                  const Icon(Icons.local_hospital_outlined),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          TextFormField(
+                            key: const Key('profile_edit_fee_field'),
+                            controller: _feeController,
+                            decoration: InputDecoration(
+                              labelText: l10n?.consultationFeeLabel ??
+                                  'Consultation Fee',
+                              prefixIcon: const Icon(Icons.payments_outlined),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  TextFormField(
-                    key: const Key('profile_edit_chamber_field'),
-                    controller: _chamberController,
-                    decoration: InputDecoration(
-                      labelText: l10n?.chamberAddressLabel ??
-                          'Chamber / Hospital Address',
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  TextFormField(
-                    key: const Key('profile_edit_fee_field'),
-                    controller: _feeController,
-                    decoration: InputDecoration(
-                      labelText: l10n?.consultationFeeLabel ??
-                          'Consultation Fee',
-                    ),
-                  ),
-                ],
-              ),
+                  ],
+                );
+              },
             ),
           ],
 
@@ -1347,6 +1519,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.xl),
+
+                        if (role == 'doctor') ...[
+                          DoctorStatusBanner(
+                            verificationStatus: profile.verificationStatus,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                        ],
 
                         if (_errorMessage != null) ...[
                           Container(

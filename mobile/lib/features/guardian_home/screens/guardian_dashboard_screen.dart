@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
+import 'package:sheba_bondhu/features/doctor/screens/doctor_search_screen.dart';
 import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
 import 'package:sheba_bondhu/features/guardian_home/data/guardian_dashboard_models.dart';
 import 'package:sheba_bondhu/features/guardian_home/providers/guardian_dashboard_provider.dart';
@@ -12,7 +13,6 @@ import 'package:sheba_bondhu/features/guardian_home/widgets/patient_readings.dar
 import 'package:sheba_bondhu/features/medicine/widgets/adherence_chart.dart';
 import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
-import 'package:sheba_bondhu/shared/widgets/coming_soon_screen.dart';
 import 'package:sheba_bondhu/shared/widgets/section_header.dart';
 import 'package:sheba_bondhu/shared/widgets/state_views.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -161,16 +161,14 @@ class _GuardianDashboardScreenState
     }
   }
 
-  void _openDoctorPlaceholder() {
+  void _openDoctorSearch() {
     final router = GoRouter.maybeOf(context);
     if (router != null) {
       router.push('/guardian/doctors');
     } else {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => const ComingSoonScreen(
-            feature: ComingSoonFeature.doctor,
-          ),
+          builder: (_) => const DoctorSearchScreen(readOnly: true),
         ),
       );
     }
@@ -392,7 +390,7 @@ class _GuardianDashboardScreenState
                               height: 48,
                               child: OutlinedButton.icon(
                                 key: const Key('guardian_doctor_button'),
-                                onPressed: _openDoctorPlaceholder,
+                                onPressed: _openDoctorSearch,
                                 icon: const Icon(
                                   Icons.medical_services_outlined,
                                 ),

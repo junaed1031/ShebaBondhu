@@ -3637,6 +3637,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Can I take {name} with my medicines?'**
   String chatCheckMedicineQuery(String name);
+
+  /// No description provided for @navProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get navProfile;
+
+  /// No description provided for @doctorHomeAppointmentsComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointments coming soon'**
+  String get doctorHomeAppointmentsComingSoon;
+
+  /// No description provided for @doctorHomeAppointmentsComingSoonDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'You will be able to view and manage patient appointment requests here soon.'**
+  String get doctorHomeAppointmentsComingSoonDesc;
+
+  /// No description provided for @doctorStatusBannerPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is waiting for verification, patients cannot see you yet.'**
+  String get doctorStatusBannerPending;
+
+  /// No description provided for @doctorStatusBannerApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is verified. Patients can now find your profile.'**
+  String get doctorStatusBannerApproved;
+
+  /// No description provided for @doctorStatusBannerRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your verification request was not approved. Please review your details and update your profile.'**
+  String get doctorStatusBannerRejected;
+
+  /// No description provided for @specialtySelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select medical specialty'**
+  String get specialtySelectHint;
+
+  /// No description provided for @specialtyOtherLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Other Specialty'**
+  String get specialtyOtherLabel;
+
+  /// No description provided for @specialtyOtherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your specialty'**
+  String get specialtyOtherHint;
+
+  /// No description provided for @specialtyOtherRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please specify your specialty'**
+  String get specialtyOtherRequired;
+
+  /// No description provided for @specialtyOtherTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Specialty must be at most 100 characters'**
+  String get specialtyOtherTooLong;
+
+  /// No description provided for @citySelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select city'**
+  String get citySelectHint;
+
+  /// No description provided for @doctorSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a Doctor'**
+  String get doctorSearchTitle;
+
+  /// No description provided for @doctorSearchNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor name'**
+  String get doctorSearchNameLabel;
+
+  /// No description provided for @doctorSearchNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by name'**
+  String get doctorSearchNameHint;
+
+  /// No description provided for @doctorSearchAllSpecialties.
+  ///
+  /// In en, this message translates to:
+  /// **'All specialties'**
+  String get doctorSearchAllSpecialties;
+
+  /// No description provided for @doctorSearchAllCities.
+  ///
+  /// In en, this message translates to:
+  /// **'All cities'**
+  String get doctorSearchAllCities;
+
+  /// No description provided for @doctorSearchAreaOptionalLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Area (optional)'**
+  String get doctorSearchAreaOptionalLabel;
+
+  /// No description provided for @doctorSearchButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get doctorSearchButton;
+
+  /// No description provided for @doctorSearchClearFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get doctorSearchClearFilters;
+
+  /// No description provided for @doctorSearchLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching doctors...'**
+  String get doctorSearchLoading;
+
+  /// No description provided for @doctorSearchEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No doctors found'**
+  String get doctorSearchEmptyTitle;
+
+  /// No description provided for @doctorSearchEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Try clearing a filter or searching in another area.'**
+  String get doctorSearchEmptyMessage;
+
+  /// No description provided for @doctorSearchError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load doctors. Please try again.'**
+  String get doctorSearchError;
+
+  /// No description provided for @doctorSearchLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get doctorSearchLoadMore;
+
+  /// No description provided for @doctorSearchLoadingMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading more doctors...'**
+  String get doctorSearchLoadingMore;
+
+  /// No description provided for @doctorSearchLoadMoreError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load more doctors.'**
+  String get doctorSearchLoadMoreError;
+
+  /// No description provided for @doctorSearchResultsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} doctors found'**
+  String doctorSearchResultsCount(String count);
+
+  /// No description provided for @doctorProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor Profile'**
+  String get doctorProfileTitle;
+
+  /// No description provided for @doctorProfileLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading doctor profile...'**
+  String get doctorProfileLoading;
+
+  /// No description provided for @doctorProfileNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor profile not found or not available.'**
+  String get doctorProfileNotFound;
+
+  /// No description provided for @doctorProfileLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load doctor profile.'**
+  String get doctorProfileLoadError;
+
+  /// No description provided for @doctorViewProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'View profile'**
+  String get doctorViewProfile;
+
+  /// No description provided for @requestAppointment.
+  ///
+  /// In en, this message translates to:
+  /// **'Request appointment'**
+  String get requestAppointment;
+
+  /// No description provided for @appointmentComingSoonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get appointmentComingSoonHint;
+
+  /// No description provided for @doctorChamberSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chamber & Consultation'**
+  String get doctorChamberSectionTitle;
 }
 
 class _AppLocalizationsDelegate
