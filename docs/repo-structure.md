@@ -106,10 +106,10 @@ ShebaBondhu/
 │   │   │   │
 │   │   │   ├── appointment/                 # Appointment requests and management
 │   │   │   │   ├── __init__.py
-│   │   │   │   ├── router.py                # POST request, PATCH status, GET list
-│   │   │   │   ├── service.py               # Request/confirm/cancel logic
-│   │   │   │   ├── schemas.py               # AppointmentRequest, AppointmentStatus
-│   │   │   │   └── repository.py            # Appointment document CRUD
+│   │   │   │   ├── router.py                # POST /appointments, GET list/detail, /confirm, /reject, /cancel, /complete, PATCH /summary-permission
+│   │   │   │   ├── service.py               # Transactional lifecycle, visibility allowlists, generic push hooks
+│   │   │   │   ├── schemas.py               # AppointmentCreateRequest, Patient/Doctor views
+│   │   │   │   └── repository.py            # Transactional appointment CRUD & queries
 │   │   │   │
 │   │   │   ├── guardian/                    # Guardian connections and data sharing
 │   │   │   │   ├── __init__.py

@@ -416,17 +416,26 @@ Doc ID is the date string: `"2026-10-22"`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `id` | string | ✓ | Auto-generated |
+| `id` | string | ✓ | Auto-generated (`appt-...`) |
 | `patient_id` | string | ✓ | Patient UID |
 | `doctor_id` | string | ✓ | Doctor UID |
-| `patient_name` | string | ✓ | Denormalized |
-| `doctor_name` | string | ✓ | Denormalized |
-| `specialty` | string | ✓ | Denormalized |
-| `status` | string | ✓ | "requested" / "confirmed" / "completed" / "cancelled" |
-| `requested_date` | timestamp | | Preferred appointment date |
-| `confirmed_date` | timestamp | | Confirmed date/time |
-| `notes` | string | | Patient's message to doctor |
-| `patient_allows_summary` | boolean | ✓ | Patient permits doctor to view PDF |
+| `patient_name` | string | ✓ | Denormalized patient display name |
+| `doctor_name` | string | ✓ | Denormalized doctor display name |
+| `specialty` | string | | Denormalized doctor specialty ID |
+| `specialty_other` | string | | Denormalized custom specialty when `specialty == "other"` |
+| `status` | string | ✓ | `"requested"` / `"confirmed"` / `"rejected"` / `"cancelled"` / `"completed"` (`"expired"` is computed on read when `status == "requested"` and `preferred_date < today` in `Asia/Dhaka`) |
+| `preferred_date` | string | ✓ | Preferred appointment date (`"YYYY-MM-DD"`, `Asia/Dhaka`, today..today+60 days) |
+| `preferred_time` | string | | Optional time window (`"morning"` / `"afternoon"` / `"evening"`) or exact `"HH:MM"` |
+| `scheduled_at` | timestamp | | Confirmed ISO 8601 datetime (`+06:00`), set when doctor confirms |
+| `reason` | string | ✓ | Patient's appointment reason (max 300 characters) |
+| `allow_summary` | boolean | ✓ | Patient permits doctor to view health summary PDF (default `false`) |
+| `status_reason` | string | | Optional reason provided on `reject` or `cancel` |
+| `cancelled_by` | string | | `"patient"` or `"doctor"` when `status == "cancelled"` |
+| `confirmed_at` | timestamp | | When doctor confirmed |
+| `rejected_at` | timestamp | | When doctor rejected |
+| `cancelled_at` | timestamp | | When patient or doctor cancelled |
+| `completed_at` | timestamp | | When doctor marked completed |
+| `status_history` | array\<map\> | ✓ | Transition audit trail `[{ status, at, by }]`, capped at 10 entries |
 | `created_at` | timestamp | ✓ | |
 | `updated_at` | timestamp | ✓ | |
 
@@ -571,8 +580,10 @@ Firestore automatically indexes each field. The following **composite indexes** 
 | `users/{uid}/daily_summaries` | `date` DESC | Weekly adherence view (last 7 days) |
 | `guardian_links` | `guardian_id` ASC, `status` ASC | Guardian's active patients |
 | `guardian_links` | `patient_id` ASC, `status` ASC | Patient's active guardians |
-| `appointments` | `patient_id` ASC, `status` ASC, `created_at` DESC | Patient's appointment list |
-| `appointments` | `doctor_id` ASC, `status` ASC, `created_at` DESC | Doctor's appointment requests |
+| `appointments` | `patient_id` ASC, `created_at` DESC | Patient's unfiltered appointment list |
+| `appointments` | `doctor_id` ASC, `created_at` DESC | Doctor's unfiltered appointment list |
+| `appointments` | `patient_id` ASC, `status` ASC, `created_at` DESC | Patient's filtered appointment list |
+| `appointments` | `doctor_id` ASC, `status` ASC, `created_at` DESC | Doctor's filtered appointment list |
 | `alerts` | `recipient_id` ASC, `created_at` DESC | User's alert history |
 | `alerts` | `patient_id` ASC, `type` ASC, `created_at` DESC | Guardian: patient alert history |
 | `users` | `role` ASC, `verification_status` ASC | Admin: pending doctor list |
@@ -780,6 +791,56 @@ In `firestore.indexes.json`:
 ```
 
 If queried before creating this index, Firestore returns `400 FailedPrecondition: The query requires an index.` with a direct Firebase Console creation link.
+
+### Composite Indexes for Appointments (`GET /appointments`)
+
+Querying the top-level `appointments` collection by `patient_id` or `doctor_id`, optionally filtered by `status`, and sorted by `created_at` DESC requires the following **collection-scoped composite indexes** on `appointments`:
+
+1. **Patient list (all statuses):** `patient_id` (`ASCENDING`), `created_at` (`DESCENDING`)
+2. **Doctor list (all statuses):** `doctor_id` (`ASCENDING`), `created_at` (`DESCENDING`)
+3. **Patient list (filtered by status):** `patient_id` (`ASCENDING`), `status` (`ASCENDING`), `created_at` (`DESCENDING`)
+4. **Doctor list (filtered by status):** `doctor_id` (`ASCENDING`), `status` (`ASCENDING`), `created_at` (`DESCENDING`)
+
+In `firestore.indexes.json`:
+
+```json
+[
+  {
+    "collectionGroup": "appointments",
+    "queryScope": "COLLECTION",
+    "fields": [
+      { "fieldPath": "patient_id", "order": "ASCENDING" },
+      { "fieldPath": "created_at", "order": "DESCENDING" }
+    ]
+  },
+  {
+    "collectionGroup": "appointments",
+    "queryScope": "COLLECTION",
+    "fields": [
+      { "fieldPath": "doctor_id", "order": "ASCENDING" },
+      { "fieldPath": "created_at", "order": "DESCENDING" }
+    ]
+  },
+  {
+    "collectionGroup": "appointments",
+    "queryScope": "COLLECTION",
+    "fields": [
+      { "fieldPath": "patient_id", "order": "ASCENDING" },
+      { "fieldPath": "status", "order": "ASCENDING" },
+      { "fieldPath": "created_at", "order": "DESCENDING" }
+    ]
+  },
+  {
+    "collectionGroup": "appointments",
+    "queryScope": "COLLECTION",
+    "fields": [
+      { "fieldPath": "doctor_id", "order": "ASCENDING" },
+      { "fieldPath": "status", "order": "ASCENDING" },
+      { "fieldPath": "created_at", "order": "DESCENDING" }
+    ]
+  }
+]
+```
 
 ---
 

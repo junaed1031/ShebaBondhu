@@ -1,3 +1,4 @@
+import threading
 from typing import Any, Generator
 from unittest.mock import MagicMock
 
@@ -22,6 +23,8 @@ from app.agents.orchestrator import set_orchestrator
 from app.agents.registry import set_tool_registry
 from app.agents.tools.medicine_tools import set_interaction_entries_provider
 from app.agents.triage import set_triage_agent
+from app.modules.appointment.repository import set_appointment_repository
+from app.modules.appointment.service import set_appointment_service
 from app.modules.chat.repository import set_chat_repository
 from app.modules.chat.service import set_chat_service
 from app.modules.doctor.repository import set_doctor_repository
@@ -132,7 +135,7 @@ class FakeQuery:
         for item in self.items:
             yield item
 
-    def get(self):
+    def get(self, *args: Any, **kwargs: Any):
         return list(self.items)
 
 
@@ -258,23 +261,37 @@ class FakeCollectionRef:
 
 
 class FakeTransaction:
-    def __init__(self, store: dict[str, dict[str, Any]]) -> None:
+    def __init__(
+        self,
+        store: dict[str, dict[str, Any]],
+        lock: Any = None,
+    ) -> None:
         self.store = store
+        self._lock = lock
+        self._locked = False
         self._id = b"fake-tx"
         self._read_only = False
         self._max_attempts = 1
 
     def _clean_up(self) -> None:
-        pass
+        if self._locked and self._lock is not None:
+            self._locked = False
+            self._lock.release()
 
     def _begin(self, **kwargs: Any) -> None:
-        pass
+        if self._lock is not None and not self._locked:
+            self._lock.acquire()
+            self._locked = True
 
     def _commit(self) -> None:
-        pass
+        if self._locked and self._lock is not None:
+            self._locked = False
+            self._lock.release()
 
     def _rollback(self) -> None:
-        pass
+        if self._locked and self._lock is not None:
+            self._locked = False
+            self._lock.release()
 
     def get(self, ref: Any, *args: Any, **kwargs: Any) -> Any:
         return ref.get(*args, **kwargs)
@@ -292,6 +309,7 @@ class FakeTransaction:
 class FakeFirestore:
     def __init__(self) -> None:
         self.store: dict[str, dict[str, Any]] = {}
+        self._tx_lock = threading.Lock()
 
     def collection(self, collection_name: str) -> FakeCollectionRef:
         return FakeCollectionRef(self.store, collection_name)
@@ -313,7 +331,7 @@ class FakeFirestore:
         return FakeQuery(snapshots)
 
     def transaction(self) -> FakeTransaction:
-        return FakeTransaction(self.store)
+        return FakeTransaction(self.store, lock=self._tx_lock)
 
 
 @pytest.fixture
@@ -351,6 +369,8 @@ def fake_db(monkeypatch: pytest.MonkeyPatch) -> Generator[FakeFirestore, None, N
     set_chat_service(None)
     set_doctor_repository(None)
     set_doctor_service(None)
+    set_appointment_repository(None)
+    set_appointment_service(None)
     get_settings.cache_clear()
 
 

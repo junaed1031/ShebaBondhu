@@ -434,12 +434,15 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
 
 **What to build:**
 - **Backend:**
-  - `POST /appointments` — patient requests
-  - `GET /appointments` — list by role
-  - `PATCH /appointments/{id}` — status transitions
-  - `POST /appointments/{id}/prescription` — doctor uploads
-  - `POST /appointments/{id}/prescription/confirm` — patient adds to medicines
-  - FCM notifications for status changes
+  - Part 1 (appointments lifecycle):
+    - `POST /appointments` — patient requests (approved doctor only, max 3 open, 1 open per patient-doctor pair)
+    - `GET /appointments`, `GET /appointments/{id}` — role-aware list/detail (computed `expired`, strict doctor allowlist)
+    - `POST /appointments/{id}/confirm`, `/reject`, `/cancel`, `/complete` — transactional state transitions with `status_history`
+    - `PATCH /appointments/{id}/summary-permission` — patient toggles `allow_summary` while `requested` or `confirmed`
+    - Generic localized FCM notifications for request, confirm, reject, and cancel
+  - Part 2 (prescriptions):
+    - `POST /appointments/{id}/prescription` — doctor uploads
+    - `POST /appointments/{id}/prescription/confirm` — patient adds to medicines
 - **Flutter:**
   - Appointment request screen (from doctor profile)
   - Appointment list screen
@@ -479,7 +482,7 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
 - [ ] After yellow triage → doctor suggestions shown in chat
 - [ ] PDF generates correctly with Bangla text
 - [ ] PDF includes all required sections
-- [ ] Doctor can only view PDF if patient allows (`patient_allows_summary`)
+- [ ] Doctor can only view PDF if patient allows (`allow_summary`)
 - [ ] PDF is not stored — generated fresh each time
 
 **Tests:**

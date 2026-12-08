@@ -947,7 +947,7 @@ Returns AI-recommended doctors based on the patient's conditions and latest tria
 |---|---|
 | **Method** | `POST` |
 | **Path** | `/appointments` |
-| **Roles** | `patient` |
+| **Roles** | `patient` only (`guardian` and `doctor` receive `403 FORBIDDEN`) |
 | **Screen** | Doctor profile screen |
 
 **Request body:**
@@ -955,16 +955,47 @@ Returns AI-recommended doctors based on the patient's conditions and latest tria
 ```json
 {
   "doctor_id": "uid-dr-nasrin",
-  "requested_date": "2026-10-25",
-  "notes": "High sugar, need consultation",
-  "allow_summary": true
+  "preferred_date": "2026-10-25",
+  "preferred_time": "morning",
+  "reason": "High sugar, need consultation",
+  "allow_summary": false
 }
 ```
 
-**Response (201):** Created appointment document.
+- `doctor_id` (string, required): must belong to an active, approved doctor (`role == "doctor"`, `verification_status == "approved"`, `is_active == true`), else `404 NOT_FOUND`.
+- `preferred_date` (string, required): `"YYYY-MM-DD"` in `Asia/Dhaka`; must not be in the past (`< today`) and must be at most 60 days ahead (`<= today + 60 days`), else `422 VALIDATION_ERROR`.
+- `preferred_time` (string, optional): `"morning"` | `"afternoon"` | `"evening"` or exact 24-hour `"HH:MM"`.
+- `reason` (string, required): trimmed non-empty text, max 300 characters (`422 VALIDATION_ERROR`).
+- `allow_summary` (boolean, optional, default `false`): whether the patient allows the doctor to view their health summary PDF.
+
+**Limits (enforced atomically inside a Firestore transaction; computed-expired requests do not count as open):**
+- At most **3** open (`requested` or `confirmed`) appointments per patient in total → `409 APPOINTMENT_LIMIT_REACHED`.
+- At most **1** open appointment per `(patient_id, doctor_id)` pair → `409 DUPLICATE_OPEN_APPOINTMENT`.
+
+**Response (201):** Patient appointment view:
+
+```json
+{
+  "id": "appt-001",
+  "doctor_id": "uid-dr-nasrin",
+  "doctor_name": "Dr. Nasrin Akter",
+  "specialty": "medicine",
+  "specialty_name": "Medicine",
+  "status": "requested",
+  "preferred_date": "2026-10-25",
+  "preferred_time": "morning",
+  "scheduled_at": null,
+  "reason": "High sugar, need consultation",
+  "allow_summary": false,
+  "status_reason": null,
+  "cancelled_by": null,
+  "created_at": "2026-10-22T10:00:00+06:00",
+  "updated_at": "2026-10-22T10:00:00+06:00"
+}
+```
 
 **Side effects:**
-- Sends FCM push to the doctor.
+- Sends a generic localized FCM push (in the doctor's language, without patient name or reason) to the doctor with `data: { "type": "appointment", "appointment_id": "..." }`. Push failures never fail the request.
 
 ---
 
@@ -974,42 +1005,143 @@ Returns AI-recommended doctors based on the patient's conditions and latest tria
 |---|---|
 | **Method** | `GET` |
 | **Path** | `/appointments` |
-| **Roles** | `patient`, `doctor` |
+| **Roles** | `patient`, `doctor` (`guardian` receives `403 FORBIDDEN`) |
 | **Screen** | Appointment list (patient), Doctor dashboard |
-| **Query params** | `?status=requested&limit=20` |
+| **Query params** | `?status=requested&limit=20&cursor=<last_appointment_id>` (`status` optional: `requested|confirmed|rejected|cancelled|completed|expired`; `limit` 1–50, default 20) |
 
-Returns appointments filtered by the caller's role (patient sees theirs, doctor sees theirs).
+Returns appointments owned by the caller, ordered newest first (`created_at` DESC), with cursor pagination (`{ "appointments": [...], "next_cursor": ... }`).
+- **Computed expiry (no cron):** Any stored `requested` appointment whose `preferred_date` is earlier than today in `Asia/Dhaka` is returned with `status: "expired"`.
+- **Patient view fields:** `id`, `doctor_id`, `doctor_name`, `specialty`, `specialty_name`, `status`, `preferred_date`, `preferred_time`, `scheduled_at`, `reason`, `allow_summary`, `status_reason`, `cancelled_by`, `created_at`, `updated_at`.
+- **Doctor view allowlist:** Returns ONLY `id`, `patient_id`, `patient_name`, `patient_age` (computed from `date_of_birth`), `patient_gender`, `reason`, `preferred_date`, `preferred_time`, `scheduled_at`, `status`, `allow_summary`, `status_reason`, `cancelled_by`, `created_at`, `updated_at`. **NEVER** returns `email`, `phone`, `date_of_birth`, health profile (`conditions`, `allergies`, `blood_group`, `height_cm`, `weight_kg`, `emergency_contact`), readings, medicines, chats, or FCM tokens.
 
 ---
 
-### 7.3 Update appointment status
+### 7.3 Get appointment detail
+
+| | |
+|---|---|
+| **Method** | `GET` |
+| **Path** | `/appointments/{appointment_id}` |
+| **Roles** | `patient`, `doctor` (own appointments only; `403 FORBIDDEN` for another user's appointment or for `guardian`; `404 NOT_FOUND` if missing) |
+| **Screen** | Appointment detail |
+
+Returns the role-appropriate allowlisted appointment view (same shape as `GET /appointments`, with computed `"expired"` status where applicable).
+
+---
+
+### 7.4 Confirm appointment
+
+| | |
+|---|---|
+| **Method** | `POST` |
+| **Path** | `/appointments/{appointment_id}/confirm` |
+| **Roles** | `doctor` only (must own the appointment and still have `verification_status == "approved"` and `is_active == true`, else `403 FORBIDDEN`) |
+| **Screen** | Doctor dashboard |
+
+**Request body (optional):**
+
+```json
+{
+  "scheduled_at": "2026-10-25T10:00:00+06:00"
+}
+```
+
+- If `scheduled_at` is omitted, defaults in `Asia/Dhaka` to `preferred_date` combined with `preferred_time` (`HH:MM` if exact, `"morning" → "09:00"`, `"afternoon" → "15:00"`, `"evening" → "18:00"`, omitted → `"10:00"`).
+- `scheduled_at` must be strictly in the future (`> now`), else `422 VALIDATION_ERROR`.
+- **Transaction transition:** `requested → confirmed` only. Any other effective status (including `confirmed`, terminal states, or computed `expired`) returns `409 INVALID_TRANSITION` with `details.current_status`.
+- Appends `{ status: "confirmed", at, by: "doctor" }` to `status_history` (capped at 10 entries).
+- **Side effects:** Sends a generic localized FCM push to the patient (`data: { "type": "appointment", "appointment_id": "..." }`).
+
+---
+
+### 7.5 Reject appointment
+
+| | |
+|---|---|
+| **Method** | `POST` |
+| **Path** | `/appointments/{appointment_id}/reject` |
+| **Roles** | `doctor` only (own appointment, must still be approved & active) |
+| **Screen** | Doctor dashboard |
+
+**Request body (optional):**
+
+```json
+{
+  "reason": "Doctor unavailable on this date"
+}
+```
+
+- `reason` is optional (trimmed, max 300 characters).
+- **Transaction transition:** `requested → rejected` only; any other effective status returns `409 INVALID_TRANSITION` with `details.current_status`.
+- Appends `{ status: "rejected", at, by: "doctor" }` to `status_history` (capped at 10 entries).
+- **Side effects:** Sends a generic localized FCM push to the patient (`data: { "type": "appointment", "appointment_id": "..." }`).
+
+---
+
+### 7.6 Cancel appointment
+
+| | |
+|---|---|
+| **Method** | `POST` |
+| **Path** | `/appointments/{appointment_id}/cancel` |
+| **Roles** | `patient`, `doctor` (own appointment only) |
+| **Screen** | Appointment detail, Doctor dashboard |
+
+**Request body (optional):**
+
+```json
+{
+  "reason": "Rescheduling to next week"
+}
+```
+
+- `reason` is optional (trimmed, max 300 characters).
+- **Transaction transitions:**
+  - `patient`: `requested → cancelled` or `confirmed → cancelled`.
+  - `doctor`: `confirmed → cancelled` only.
+  - Any other effective status returns `409 INVALID_TRANSITION` with `details.current_status`.
+- Appends `{ status: "cancelled", at, by: "patient" | "doctor" }` to `status_history` (capped at 10 entries).
+- **Side effects:** Sends a generic localized FCM push to the other party (`data: { "type": "appointment", "appointment_id": "..." }`).
+
+---
+
+### 7.7 Complete appointment
+
+| | |
+|---|---|
+| **Method** | `POST` |
+| **Path** | `/appointments/{appointment_id}/complete` |
+| **Roles** | `doctor` only (own appointment) |
+| **Screen** | Doctor dashboard |
+
+- **Transaction transition:** `confirmed → completed` only, and only when `now >= scheduled_at`; otherwise returns `409 INVALID_TRANSITION` with `details.current_status` (and `details.scheduled_at` if before `scheduled_at`).
+- Appends `{ status: "completed", at, by: "doctor" }` to `status_history` (capped at 10 entries).
+
+---
+
+### 7.8 Update summary permission
 
 | | |
 |---|---|
 | **Method** | `PATCH` |
-| **Path** | `/appointments/{appointment_id}` |
-| **Roles** | `doctor`, `patient` |
-| **Screen** | Doctor dashboard, Appointment detail |
+| **Path** | `/appointments/{appointment_id}/summary-permission` |
+| **Roles** | `patient` only (own appointment) |
+| **Screen** | Appointment detail |
 
 **Request body:**
 
 ```json
 {
-  "status": "confirmed",
-  "confirmed_date": "2026-10-25T10:00:00+06:00"
+  "allow_summary": true
 }
 ```
 
-**Allowed transitions:**
-- Doctor: `requested → confirmed`, `requested → cancelled`, `confirmed → completed`
-- Patient: `requested → cancelled`, `confirmed → cancelled`
-
-**Side effects:**
-- Sends FCM push to the other party.
+- `allow_summary` is a required strict boolean.
+- Allowed only while the appointment's effective status is `requested` or `confirmed` (enforced in a Firestore transaction); terminal or expired appointments return `409 INVALID_TRANSITION` with `details.current_status`.
 
 ---
 
-### 7.4 Upload prescription
+### 7.9 Upload prescription *(Slice 5.2 Part 2 — not yet built)*
 
 | | |
 |---|---|
@@ -1038,7 +1170,7 @@ Returns appointments filtered by the caller's role (patient sees theirs, doctor 
 
 ---
 
-### 7.5 Confirm prescription (patient)
+### 7.10 Confirm prescription (patient) *(Slice 5.2 Part 2 — not yet built)*
 
 | | |
 |---|---|
@@ -1345,7 +1477,7 @@ Generated on demand using WeasyPrint. Not stored. Includes:
 | **Path** | `/pdf/doctor-summary/{patient_id}` |
 | **Roles** | `doctor` |
 | **Screen** | Doctor dashboard (patient summary) |
-| **Authorization** | Requires an active appointment where `patient_allows_summary == true` |
+| **Authorization** | Requires an active appointment where `allow_summary == true` |
 
 ---
 
@@ -1591,13 +1723,18 @@ Used by Render health checks and uptime monitoring.
 | 24 | GET | `/doctors/suggestions` | patient | Doctor |
 | 25 | POST | `/appointments` | patient | Appointment |
 | 26 | GET | `/appointments` | patient, doctor | Appointment |
-| 27 | PATCH | `/appointments/{id}` | patient, doctor | Appointment |
-| 28 | POST | `/appointments/{id}/prescription` | doctor | Appointment |
-| 29 | POST | `/appointments/{id}/prescription/confirm` | patient | Appointment |
-| 30 | POST | `/guardian/invite-code` | patient | Guardian |
-| 31 | POST | `/guardian/connect` | guardian | Guardian |
-| 32 | PATCH | `/guardian/links/{id}` | patient | Guardian |
-| 33 | DELETE | `/guardian/links/{id}` | patient | Guardian |
+| 27 | GET | `/appointments/{id}` | patient, doctor | Appointment |
+| 28 | POST | `/appointments/{id}/confirm` | doctor | Appointment |
+| 29 | POST | `/appointments/{id}/reject` | doctor | Appointment |
+| 30 | POST | `/appointments/{id}/cancel` | patient, doctor | Appointment |
+| 31 | POST | `/appointments/{id}/complete` | doctor | Appointment |
+| 32 | PATCH | `/appointments/{id}/summary-permission` | patient | Appointment |
+| 33 | POST | `/appointments/{id}/prescription` | doctor | Appointment |
+| 34 | POST | `/appointments/{id}/prescription/confirm` | patient | Appointment |
+| 35 | POST | `/guardian/invite-code` | patient | Guardian |
+| 36 | POST | `/guardian/connect` | guardian | Guardian |
+| 37 | PATCH | `/guardian/links/{id}` | patient | Guardian |
+| 38 | DELETE | `/guardian/links/{id}` | patient | Guardian |
 | 34 | GET | `/guardian/my-guardians` | patient | Guardian |
 | 35 | GET | `/guardian/my-patients` | guardian | Guardian |
 | 36 | GET | `/guardian/patients/{id}/status` | guardian | Guardian |

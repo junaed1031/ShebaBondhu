@@ -557,8 +557,9 @@ class NotificationService:
 | Dose taken late | Patient takes dose after grace window | Guardian | FCM push (generic, no medicine names) |
 | Emergency (RED) | Triage agent | Guardian | FCM push |
 | Yellow triage | Triage agent | Guardian | FCM push (summary only) |
-| Appointment request | Patient action | Doctor | FCM push |
-| Appointment confirmed | Doctor action | Patient | FCM push |
+| Appointment request | Patient action | Doctor | FCM push (generic, no names or reasons, recipient language) |
+| Appointment confirmed / rejected | Doctor action | Patient | FCM push (generic, no names or reasons, recipient language) |
+| Appointment cancelled | Patient or doctor action | Other side | FCM push (generic, no names or reasons, recipient language) |
 | Guardian invite | Patient action | Guardian | FCM push |
 | Prescription uploaded | Doctor action | Patient | FCM push |
 
