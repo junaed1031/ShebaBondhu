@@ -66,6 +66,19 @@ class PrescriptionRepository {
       response.data as Map<String, dynamic>,
     );
   }
+
+  Future<PrescriptionModel> createPrescription(
+    String appointmentId,
+    PrescriptionCreatePayload payload,
+  ) async {
+    final response = await apiClient.post(
+      '/appointments/${appointmentId.trim()}/prescriptions',
+      data: payload.toJson(),
+    );
+    return PrescriptionModel.fromJson(
+      response.data as Map<String, dynamic>,
+    );
+  }
 }
 
 final prescriptionRepositoryProvider = Provider<PrescriptionRepository>((ref) {

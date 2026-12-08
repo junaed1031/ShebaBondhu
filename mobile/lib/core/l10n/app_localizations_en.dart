@@ -2471,4 +2471,291 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get prescriptionResultRemindersUpdated =>
       'Your Medicine tab, Home dose card, and local reminders have been updated.';
+
+  @override
+  String doctorPatientAgeYears(String age) {
+    return '$age yrs';
+  }
+
+  @override
+  String get doctorAppointmentsTitle => 'Appointments';
+
+  @override
+  String get doctorTabRequests => 'Requests';
+
+  @override
+  String get doctorTabUpcoming => 'Upcoming';
+
+  @override
+  String get doctorTabPast => 'Past';
+
+  @override
+  String get doctorRequestsEmptyTitle => 'No pending requests';
+
+  @override
+  String get doctorRequestsEmptyMessage =>
+      'New appointment requests from patients will appear here.';
+
+  @override
+  String get doctorUpcomingEmptyTitle => 'No upcoming appointments';
+
+  @override
+  String get doctorUpcomingEmptyMessage =>
+      'Confirmed appointments will appear here.';
+
+  @override
+  String get doctorPastEmptyTitle => 'No past appointments';
+
+  @override
+  String get doctorPastEmptyMessage =>
+      'Completed, cancelled, declined, or expired appointments will appear here.';
+
+  @override
+  String get doctorSummarySharedLabel => 'Health summary shared';
+
+  @override
+  String get doctorSummaryNotSharedLabel => 'Health summary not shared';
+
+  @override
+  String get doctorConfirmButton => 'Confirm';
+
+  @override
+  String get doctorRejectButton => 'Reject';
+
+  @override
+  String get doctorConfirmDialogTitle => 'Confirm appointment';
+
+  @override
+  String get doctorConfirmDialogDateLabel => 'Appointment date';
+
+  @override
+  String get doctorConfirmDialogTimeLabel => 'Appointment time (12-hour)';
+
+  @override
+  String get doctorConfirmDialogPastTimeError =>
+      'Please choose a date and time in the future.';
+
+  @override
+  String get doctorConfirmDialogSubmitButton => 'Confirm appointment';
+
+  @override
+  String get doctorConfirmSuccess => 'Appointment confirmed.';
+
+  @override
+  String get doctorRejectDialogTitle => 'Reject appointment request?';
+
+  @override
+  String get doctorRejectDialogMessage =>
+      'The patient will be notified that this request was declined.';
+
+  @override
+  String get doctorRejectReasonLabel => 'Reason (optional)';
+
+  @override
+  String get doctorRejectReasonHint => 'e.g. Unavailable on this date';
+
+  @override
+  String get doctorRejectConfirmButton => 'Reject request';
+
+  @override
+  String get doctorRejectSuccess => 'Appointment request rejected.';
+
+  @override
+  String get doctorCompleteButton => 'Mark completed';
+
+  @override
+  String get doctorCompleteConfirmTitle => 'Mark appointment as completed?';
+
+  @override
+  String get doctorCompleteConfirmMessage =>
+      'This marks the consultation as finished.';
+
+  @override
+  String get doctorCompleteSuccess => 'Appointment marked as completed.';
+
+  @override
+  String get doctorCompleteTooEarlyHint =>
+      'Available after the scheduled appointment time.';
+
+  @override
+  String get doctorCancelDialogTitle => 'Cancel confirmed appointment?';
+
+  @override
+  String get doctorCancelDialogMessage =>
+      'The patient will be notified about this cancellation.';
+
+  @override
+  String get doctorWritePrescriptionButton => 'Write prescription';
+
+  @override
+  String get doctorSentPrescriptionsButton => 'Sent prescriptions';
+
+  @override
+  String get doctorSentPrescriptionsTitle => 'Sent Prescriptions';
+
+  @override
+  String get doctorSentPrescriptionsEmptyTitle => 'No sent prescriptions';
+
+  @override
+  String get doctorSentPrescriptionsEmptyMessage =>
+      'Prescriptions you share with patients will appear here.';
+
+  @override
+  String get doctorPatientBasicsTitle => 'Patient basics';
+
+  @override
+  String get doctorPatientNameUnknown => 'Patient';
+
+  @override
+  String get doctorTimelineWaitingDoctor => 'Waiting for your confirmation';
+
+  @override
+  String get doctorTimelineConfirmedByYou => 'Confirmed by you';
+
+  @override
+  String get doctorTimelineRejectedByYou => 'Rejected by you';
+
+  @override
+  String get doctorTimelineCancelledByPatient => 'Cancelled by patient';
+
+  @override
+  String get doctorTimelineCancelledByYou => 'Cancelled by you';
+
+  @override
+  String get doctorErrorInvalidTransition =>
+      'This appointment status has already changed. Please refresh and try again.';
+
+  @override
+  String get doctorErrorScheduledTimePast =>
+      'The scheduled appointment time must be in the future.';
+
+  @override
+  String get doctorErrorNotApproved =>
+      'Your doctor account is not approved for this action yet.';
+
+  @override
+  String get doctorErrorCompleteBeforeScheduledTime =>
+      'You can mark this appointment completed only after its scheduled time.';
+
+  @override
+  String get doctorErrorValidationFailed =>
+      'Please check the entered details and try again.';
+
+  @override
+  String get doctorErrorActionFailed =>
+      'Could not complete this action. Please try again.';
+
+  @override
+  String get doctorPrescriptionFormTitle => 'Write Prescription';
+
+  @override
+  String get doctorPrescriptionSummaryTitle => 'Review Prescription';
+
+  @override
+  String doctorPrescriptionMedicineItemHeader(String number) {
+    return 'Medicine $number';
+  }
+
+  @override
+  String get doctorPrescriptionMedicineNameLabel => 'Medicine name';
+
+  @override
+  String get doctorPrescriptionMedicineNameHint => 'e.g. Amlodipine';
+
+  @override
+  String get doctorPrescriptionDoseLabel => 'Dose (optional)';
+
+  @override
+  String get doctorPrescriptionDoseHint => 'e.g. 5mg';
+
+  @override
+  String get doctorPrescriptionScheduleTimesMode => 'Exact times';
+
+  @override
+  String get doctorPrescriptionScheduleFreqMode => 'Frequency note';
+
+  @override
+  String get doctorPrescriptionAddTimeButton => 'Add time';
+
+  @override
+  String get doctorPrescriptionFreqNoteLabel => 'Frequency note';
+
+  @override
+  String get doctorPrescriptionFreqNoteHint => 'e.g. 1+0+1 or twice daily';
+
+  @override
+  String get doctorPrescriptionInstructionsLabel => 'Instructions (optional)';
+
+  @override
+  String get doctorPrescriptionInstructionsHint => 'e.g. After meals';
+
+  @override
+  String get doctorPrescriptionDurationLabel => 'Duration in days (optional)';
+
+  @override
+  String get doctorPrescriptionDurationHint => 'e.g. 30';
+
+  @override
+  String get doctorPrescriptionAddMedicineButton => 'Add medicine';
+
+  @override
+  String get doctorPrescriptionMaxItemsNotice =>
+      'Maximum of 10 medicines per prescription.';
+
+  @override
+  String get doctorPrescriptionNoteLabel => 'Note to patient (optional)';
+
+  @override
+  String get doctorPrescriptionNoteHint =>
+      'Any follow-up advice or instructions';
+
+  @override
+  String get doctorPrescriptionReviewButton => 'Review & Send';
+
+  @override
+  String get doctorPrescriptionEditButton => 'Edit';
+
+  @override
+  String get doctorPrescriptionSendButton => 'Send Prescription';
+
+  @override
+  String get doctorPrescriptionSending => 'Sending...';
+
+  @override
+  String get doctorPrescriptionSendSuccess => 'Prescription sent to patient.';
+
+  @override
+  String get doctorPrescriptionSendError =>
+      'Could not send prescription. Please try again.';
+
+  @override
+  String get doctorPrescriptionErrorMedicineRequired =>
+      'Please enter a medicine name.';
+
+  @override
+  String get doctorPrescriptionErrorScheduleRequired =>
+      'Add at least one time or enter a frequency note.';
+
+  @override
+  String get doctorPrescriptionErrorDurationInvalid =>
+      'Enter a whole number of days between 1 and 365.';
+
+  @override
+  String get doctorPrescriptionErrorMaxItems =>
+      'You can add at most 10 medicines.';
+
+  @override
+  String doctorPrescriptionSummaryForPatient(String name) {
+    return 'For $name';
+  }
+
+  @override
+  String get doctorPrescriptionDetailTitle => 'Prescription Details';
+
+  @override
+  String get doctorPrescriptionStatusLabel => 'Patient status';
+
+  @override
+  String get doctorAppointmentPrescriptionsTitle =>
+      'Prescriptions for this appointment';
 }

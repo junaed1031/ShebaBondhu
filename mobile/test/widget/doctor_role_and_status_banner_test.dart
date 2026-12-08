@@ -131,7 +131,7 @@ void main() {
 
   group('Doctor Role Shell & Profile Tests', () {
     testWidgets(
-      'doctor sees only Home (Appointments coming soon) and Profile tabs',
+      'doctor sees only Home and Profile tabs, and pending doctor sees status banner without appointment actions',
       (WidgetTester tester) async {
         setPhoneViewport(tester);
         const doctor = UserModel(
@@ -178,10 +178,14 @@ void main() {
         expect(find.byKey(const Key('nav_destination_doctor')), findsNothing);
         expect(find.byKey(const Key('nav_destination_family')), findsNothing);
 
-        expect(find.text('Appointments coming soon'), findsOneWidget);
         expect(
           find.byKey(const Key('doctor_status_banner_pending')),
           findsOneWidget,
+        );
+        expect(find.byKey(const Key('doctor_appointments_tabs')), findsNothing);
+        expect(
+          find.byKey(const Key('doctor_home_sent_prescriptions_button')),
+          findsNothing,
         );
 
         // Tap Profile tab -> opens ProfileScreen with status banner

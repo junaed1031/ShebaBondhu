@@ -1,3 +1,72 @@
+const int kMaxPrescriptionItems = 10;
+const int kMaxDoctorNoteLength = 500;
+const int kMaxMedicineNameLength = 200;
+const int kMaxDoseTextLength = 100;
+const int kMaxFrequencyNoteLength = 150;
+const int kMaxInstructionsLength = 300;
+const int kMaxDurationDays = 365;
+
+class PrescriptionItemPayload {
+  final String medicineName;
+  final String? doseText;
+  final List<String>? times;
+  final String? frequencyNote;
+  final String? instructions;
+  final int? durationDays;
+
+  const PrescriptionItemPayload({
+    required this.medicineName,
+    this.doseText,
+    this.times,
+    this.frequencyNote,
+    this.instructions,
+    this.durationDays,
+  });
+
+  Map<String, dynamic> toJson() {
+    final trimmedDose = doseText?.trim();
+    final trimmedFreq = frequencyNote?.trim();
+    final trimmedInstr = instructions?.trim();
+    final cleanTimes = times
+            ?.map((t) => t.trim())
+            .where((t) => t.isNotEmpty)
+            .toList() ??
+        const <String>[];
+
+    return <String, dynamic>{
+      'medicine_name': medicineName.trim(),
+      if (trimmedDose != null && trimmedDose.isNotEmpty)
+        'dose_text': trimmedDose,
+      if (cleanTimes.isNotEmpty)
+        'times': cleanTimes
+      else if (trimmedFreq != null && trimmedFreq.isNotEmpty)
+        'frequency_note': trimmedFreq,
+      if (trimmedInstr != null && trimmedInstr.isNotEmpty)
+        'instructions': trimmedInstr,
+      if (durationDays != null) 'duration_days': durationDays,
+    };
+  }
+}
+
+class PrescriptionCreatePayload {
+  final List<PrescriptionItemPayload> items;
+  final String? doctorNote;
+
+  const PrescriptionCreatePayload({
+    required this.items,
+    this.doctorNote,
+  });
+
+  Map<String, dynamic> toJson() {
+    final trimmedNote = doctorNote?.trim();
+    return <String, dynamic>{
+      'items': items.map((e) => e.toJson()).toList(),
+      if (trimmedNote != null && trimmedNote.isNotEmpty)
+        'doctor_note': trimmedNote,
+    };
+  }
+}
+
 class PrescriptionItemModel {
   final String id;
   final String medicineName;

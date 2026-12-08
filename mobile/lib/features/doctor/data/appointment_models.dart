@@ -10,6 +10,10 @@ class AppointmentModel {
   final String id;
   final String doctorId;
   final String doctorName;
+  final String? patientId;
+  final String? patientName;
+  final int? patientAge;
+  final String? patientGender;
   final String? specialty;
   final String? specialtyName;
   final String status;
@@ -27,6 +31,10 @@ class AppointmentModel {
     required this.id,
     required this.doctorId,
     required this.doctorName,
+    this.patientId,
+    this.patientName,
+    this.patientAge,
+    this.patientGender,
     this.specialty,
     this.specialtyName,
     required this.status,
@@ -46,6 +54,13 @@ class AppointmentModel {
   bool get isRequest => status == 'requested';
   bool get isPast => !isOpen;
   bool get isExpired => status == 'expired';
+
+  bool canMarkCompleted(DateTime nowDhaka) {
+    final scheduled = scheduledAtDateTime;
+    return status == 'confirmed' &&
+        scheduled != null &&
+        !nowDhaka.isBefore(scheduled);
+  }
 
   DateTime? get scheduledAtDateTime {
     final raw = scheduledAt?.trim();
@@ -84,11 +99,22 @@ class AppointmentModel {
     return (text != null && text.isNotEmpty) ? text : null;
   }
 
+  static int? _parseOptionalInt(dynamic raw) {
+    if (raw == null || raw is bool) return null;
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    return int.tryParse(raw.toString().trim());
+  }
+
   factory AppointmentModel.fromJson(Map<String, dynamic> json) {
     return AppointmentModel(
       id: json['id']?.toString().trim() ?? '',
       doctorId: json['doctor_id']?.toString().trim() ?? '',
       doctorName: json['doctor_name']?.toString().trim() ?? '',
+      patientId: _cleanOptional(json['patient_id']),
+      patientName: _cleanOptional(json['patient_name']),
+      patientAge: _parseOptionalInt(json['patient_age']),
+      patientGender: _cleanOptional(json['patient_gender']),
       specialty: _cleanOptional(json['specialty']),
       specialtyName: _cleanOptional(json['specialty_name']),
       status: json['status']?.toString().trim() ?? 'requested',
@@ -108,6 +134,14 @@ class AppointmentModel {
     String? id,
     String? doctorId,
     String? doctorName,
+    String? patientId,
+    bool clearPatientId = false,
+    String? patientName,
+    bool clearPatientName = false,
+    int? patientAge,
+    bool clearPatientAge = false,
+    String? patientGender,
+    bool clearPatientGender = false,
     String? specialty,
     String? specialtyName,
     String? status,
@@ -129,6 +163,11 @@ class AppointmentModel {
       id: id ?? this.id,
       doctorId: doctorId ?? this.doctorId,
       doctorName: doctorName ?? this.doctorName,
+      patientId: clearPatientId ? null : (patientId ?? this.patientId),
+      patientName: clearPatientName ? null : (patientName ?? this.patientName),
+      patientAge: clearPatientAge ? null : (patientAge ?? this.patientAge),
+      patientGender:
+          clearPatientGender ? null : (patientGender ?? this.patientGender),
       specialty: specialty ?? this.specialty,
       specialtyName: specialtyName ?? this.specialtyName,
       status: status ?? this.status,

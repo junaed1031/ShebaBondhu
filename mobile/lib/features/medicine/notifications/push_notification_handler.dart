@@ -83,25 +83,37 @@ class PushNotificationHandler {
     }
 
     if (type == 'appointment') {
-      if (userRole != 'patient') {
-        return null;
-      }
       final appointmentId = (data['appointment_id'] as String?)?.trim();
-      if (appointmentId != null && appointmentId.isNotEmpty) {
-        return '/appointments/${Uri.encodeComponent(appointmentId)}';
+      if (userRole == 'patient') {
+        if (appointmentId != null && appointmentId.isNotEmpty) {
+          return '/appointments/${Uri.encodeComponent(appointmentId)}';
+        }
+        return '/appointments';
       }
-      return '/appointments';
+      if (userRole == 'doctor') {
+        if (appointmentId != null && appointmentId.isNotEmpty) {
+          return '/doctor-home/appointments/${Uri.encodeComponent(appointmentId)}';
+        }
+        return '/home';
+      }
+      return null;
     }
 
     if (type == 'prescription') {
-      if (userRole != 'patient') {
-        return null;
-      }
       final prescriptionId = (data['prescription_id'] as String?)?.trim();
-      if (prescriptionId != null && prescriptionId.isNotEmpty) {
-        return '/prescriptions/${Uri.encodeComponent(prescriptionId)}';
+      if (userRole == 'patient') {
+        if (prescriptionId != null && prescriptionId.isNotEmpty) {
+          return '/prescriptions/${Uri.encodeComponent(prescriptionId)}';
+        }
+        return '/prescriptions';
       }
-      return '/prescriptions';
+      if (userRole == 'doctor') {
+        if (prescriptionId != null && prescriptionId.isNotEmpty) {
+          return '/doctor-home/prescriptions/${Uri.encodeComponent(prescriptionId)}';
+        }
+        return '/doctor-home/prescriptions';
+      }
+      return null;
     }
 
     // Default: family connection push types open the Family screen
@@ -194,8 +206,8 @@ class PushNotificationHandler {
     }
 
     if (type == 'appointment' || type == 'prescription') {
-      if (userRole != 'patient') {
-        debugPrint('Ignoring $type push because user is not a patient');
+      if (userRole != 'patient' && userRole != 'doctor') {
+        debugPrint('Ignoring $type push for role: $userRole');
         return false;
       }
 
@@ -203,7 +215,11 @@ class PushNotificationHandler {
             data: message.data,
             userRole: userRole,
           ) ??
-          (type == 'appointment' ? '/appointments' : '/prescriptions');
+          (userRole == 'doctor'
+              ? (type == 'appointment'
+                  ? '/home'
+                  : '/doctor-home/prescriptions')
+              : (type == 'appointment' ? '/appointments' : '/prescriptions'));
 
       await _notificationService.showAlertNotification(
         title: title,

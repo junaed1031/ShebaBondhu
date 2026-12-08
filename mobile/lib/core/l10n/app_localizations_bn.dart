@@ -2486,4 +2486,297 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get prescriptionResultRemindersUpdated =>
       'আপনার ওষুধ ট্যাব, হোম ডোজ কার্ড এবং লোকাল রিমাইন্ডার হালনাগাদ হয়েছে।';
+
+  @override
+  String doctorPatientAgeYears(String age) {
+    return '$age বছর';
+  }
+
+  @override
+  String get doctorAppointmentsTitle => 'অ্যাপয়েন্টমেন্ট';
+
+  @override
+  String get doctorTabRequests => 'অনুরোধ';
+
+  @override
+  String get doctorTabUpcoming => 'আসন্ন';
+
+  @override
+  String get doctorTabPast => 'পূর্ববর্তী';
+
+  @override
+  String get doctorRequestsEmptyTitle => 'কোনো নতুন অনুরোধ নেই';
+
+  @override
+  String get doctorRequestsEmptyMessage =>
+      'রোগীদের পাঠানো অ্যাপয়েন্টমেন্ট অনুরোধ এখানে দেখা যাবে।';
+
+  @override
+  String get doctorUpcomingEmptyTitle => 'কোনো আসন্ন অ্যাপয়েন্টমেন্ট নেই';
+
+  @override
+  String get doctorUpcomingEmptyMessage =>
+      'নিশ্চিত করা অ্যাপয়েন্টমেন্টগুলো এখানে দেখা যাবে।';
+
+  @override
+  String get doctorPastEmptyTitle => 'কোনো পূর্ববর্তী অ্যাপয়েন্টমেন্ট নেই';
+
+  @override
+  String get doctorPastEmptyMessage =>
+      'সম্পন্ন, বাতিল, প্রত্যাখ্যাত বা মেয়াদোত্তীর্ণ অ্যাপয়েন্টমেন্ট এখানে দেখা যাবে।';
+
+  @override
+  String get doctorSummarySharedLabel =>
+      'স্বাস্থ্য সারসংক্ষেপ শেয়ার করা হয়েছে';
+
+  @override
+  String get doctorSummaryNotSharedLabel =>
+      'স্বাস্থ্য সারসংক্ষেপ শেয়ার করা হয়নি';
+
+  @override
+  String get doctorConfirmButton => 'নিশ্চিত করুন';
+
+  @override
+  String get doctorRejectButton => 'প্রত্যাখ্যান';
+
+  @override
+  String get doctorConfirmDialogTitle => 'অ্যাপয়েন্টমেন্ট নিশ্চিত করুন';
+
+  @override
+  String get doctorConfirmDialogDateLabel => 'অ্যাপয়েন্টমেন্টের তারিখ';
+
+  @override
+  String get doctorConfirmDialogTimeLabel =>
+      'অ্যাপয়েন্টমেন্টের সময় (১২ ঘণ্টা)';
+
+  @override
+  String get doctorConfirmDialogPastTimeError =>
+      'অনুগ্রহ করে ভবিষ্যতের একটি তারিখ ও সময় নির্বাচন করুন।';
+
+  @override
+  String get doctorConfirmDialogSubmitButton => 'নিশ্চিত করুন';
+
+  @override
+  String get doctorConfirmSuccess => 'অ্যাপয়েন্টমেন্ট নিশ্চিত করা হয়েছে।';
+
+  @override
+  String get doctorRejectDialogTitle => 'অনুরোধ প্রত্যাখ্যান করবেন?';
+
+  @override
+  String get doctorRejectDialogMessage =>
+      'অনুরোধটি গ্রহণ করা হয়নি বলে রোগীকে জানানো হবে।';
+
+  @override
+  String get doctorRejectReasonLabel => 'কারণ (ঐচ্ছিক)';
+
+  @override
+  String get doctorRejectReasonHint => 'যেমন: এই তারিখে সময় নেই';
+
+  @override
+  String get doctorRejectConfirmButton => 'প্রত্যাখ্যান করুন';
+
+  @override
+  String get doctorRejectSuccess =>
+      'অ্যাপয়েন্টমেন্ট অনুরোধ প্রত্যাখ্যান করা হয়েছে।';
+
+  @override
+  String get doctorCompleteButton => 'সম্পন্ন হিসেবে চিহ্নিত করুন';
+
+  @override
+  String get doctorCompleteConfirmTitle => 'অ্যাপয়েন্টমেন্ট সম্পন্ন হয়েছে?';
+
+  @override
+  String get doctorCompleteConfirmMessage =>
+      'এটি পরামর্শ সম্পন্ন হিসেবে চিহ্নিত করবে।';
+
+  @override
+  String get doctorCompleteSuccess =>
+      'অ্যাপয়েন্টমেন্ট সম্পন্ন হিসেবে চিহ্নিত হয়েছে।';
+
+  @override
+  String get doctorCompleteTooEarlyHint =>
+      'নির্ধারিত সময়ের পরেই সম্পন্ন হিসেবে চিহ্নিত করা যাবে।';
+
+  @override
+  String get doctorCancelDialogTitle =>
+      'নিশ্চিত করা অ্যাপয়েন্টমেন্ট বাতিল করবেন?';
+
+  @override
+  String get doctorCancelDialogMessage =>
+      'এই বাতিলের বিষয়ে রোগীকে জানানো হবে।';
+
+  @override
+  String get doctorWritePrescriptionButton => 'প্রেসক্রিপশন লিখুন';
+
+  @override
+  String get doctorSentPrescriptionsButton => 'পাঠানো প্রেসক্রিপশন';
+
+  @override
+  String get doctorSentPrescriptionsTitle => 'পাঠানো প্রেসক্রিপশন';
+
+  @override
+  String get doctorSentPrescriptionsEmptyTitle =>
+      'কোনো পাঠানো প্রেসক্রিপশন নেই';
+
+  @override
+  String get doctorSentPrescriptionsEmptyMessage =>
+      'আপনার পাঠানো প্রেসক্রিপশনগুলো এখানে দেখা যাবে।';
+
+  @override
+  String get doctorPatientBasicsTitle => 'রোগীর প্রাথমিক তথ্য';
+
+  @override
+  String get doctorPatientNameUnknown => 'রোগী';
+
+  @override
+  String get doctorTimelineWaitingDoctor => 'আপনার নিশ্চয়তার অপেক্ষায়';
+
+  @override
+  String get doctorTimelineConfirmedByYou => 'আপনি নিশ্চিত করেছেন';
+
+  @override
+  String get doctorTimelineRejectedByYou => 'আপনি প্রত্যাখ্যান করেছেন';
+
+  @override
+  String get doctorTimelineCancelledByPatient => 'রোগী বাতিল করেছেন';
+
+  @override
+  String get doctorTimelineCancelledByYou => 'আপনি বাতিল করেছেন';
+
+  @override
+  String get doctorErrorInvalidTransition =>
+      'এই অ্যাপয়েন্টমেন্টের অবস্থা ইতিমধ্যে পরিবর্তিত হয়েছে। রিফ্রেশ করে আবার চেষ্টা করুন।';
+
+  @override
+  String get doctorErrorScheduledTimePast =>
+      'নির্ধারিত অ্যাপয়েন্টমেন্টের সময় অবশ্যই ভবিষ্যতের হতে হবে।';
+
+  @override
+  String get doctorErrorNotApproved =>
+      'আপনার ডাক্তার অ্যাকাউন্ট এখনো এই কাজের জন্য অনুমোদিত নয়।';
+
+  @override
+  String get doctorErrorCompleteBeforeScheduledTime =>
+      'নির্ধারিত সময় পার হওয়ার পরেই অ্যাপয়েন্টমেন্ট সম্পন্ন করা যাবে।';
+
+  @override
+  String get doctorErrorValidationFailed => 'তথ্য যাচাই করে আবার চেষ্টা করুন।';
+
+  @override
+  String get doctorErrorActionFailed =>
+      'কাজটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get doctorPrescriptionFormTitle => 'প্রেসক্রিপশন লিখুন';
+
+  @override
+  String get doctorPrescriptionSummaryTitle => 'প্রেসক্রিপশন পর্যালোচনা';
+
+  @override
+  String doctorPrescriptionMedicineItemHeader(String number) {
+    return 'ওষুধ $number';
+  }
+
+  @override
+  String get doctorPrescriptionMedicineNameLabel => 'ওষুধের নাম';
+
+  @override
+  String get doctorPrescriptionMedicineNameHint => 'যেমন: Amlodipine';
+
+  @override
+  String get doctorPrescriptionDoseLabel => 'মাত্রা (ঐচ্ছিক)';
+
+  @override
+  String get doctorPrescriptionDoseHint => 'যেমন: 5mg';
+
+  @override
+  String get doctorPrescriptionScheduleTimesMode => 'নির্দিষ্ট সময়';
+
+  @override
+  String get doctorPrescriptionScheduleFreqMode => 'খাওয়ার নিয়ম';
+
+  @override
+  String get doctorPrescriptionAddTimeButton => 'সময় যোগ করুন';
+
+  @override
+  String get doctorPrescriptionFreqNoteLabel => 'খাওয়ার নিয়ম';
+
+  @override
+  String get doctorPrescriptionFreqNoteHint => 'যেমন: ১+০+১ বা দিনে ২ বার';
+
+  @override
+  String get doctorPrescriptionInstructionsLabel => 'নির্দেশনা (ঐচ্ছিক)';
+
+  @override
+  String get doctorPrescriptionInstructionsHint => 'যেমন: খাওয়ার পর';
+
+  @override
+  String get doctorPrescriptionDurationLabel => 'মেয়াদ (দিন, ঐচ্ছিক)';
+
+  @override
+  String get doctorPrescriptionDurationHint => 'যেমন: ৩০';
+
+  @override
+  String get doctorPrescriptionAddMedicineButton => 'আরও ওষুধ যোগ করুন';
+
+  @override
+  String get doctorPrescriptionMaxItemsNotice =>
+      'প্রতি প্রেসক্রিপশনে সর্বোচ্চ ১০টি ওষুধ যোগ করা যাবে।';
+
+  @override
+  String get doctorPrescriptionNoteLabel => 'রোগীর জন্য নোট (ঐচ্ছিক)';
+
+  @override
+  String get doctorPrescriptionNoteHint => 'পরবর্তী পরামর্শ বা নির্দেশনা';
+
+  @override
+  String get doctorPrescriptionReviewButton => 'পর্যালোচনা ও পাঠান';
+
+  @override
+  String get doctorPrescriptionEditButton => 'সম্পাদনা';
+
+  @override
+  String get doctorPrescriptionSendButton => 'প্রেসক্রিপশন পাঠান';
+
+  @override
+  String get doctorPrescriptionSending => 'পাঠানো হচ্ছে...';
+
+  @override
+  String get doctorPrescriptionSendSuccess =>
+      'রোগীর কাছে প্রেসক্রিপশন পাঠানো হয়েছে।';
+
+  @override
+  String get doctorPrescriptionSendError =>
+      'প্রেসক্রিপশন পাঠানো যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get doctorPrescriptionErrorMedicineRequired =>
+      'অনুগ্রহ করে ওষুধের নাম লিখুন।';
+
+  @override
+  String get doctorPrescriptionErrorScheduleRequired =>
+      'অন্তত একটি সময় যোগ করুন বা খাওয়ার নিয়ম লিখুন।';
+
+  @override
+  String get doctorPrescriptionErrorDurationInvalid =>
+      '১ থেকে ৩৬৫ দিনের মধ্যে একটি পূর্ণ সংখ্যা লিখুন।';
+
+  @override
+  String get doctorPrescriptionErrorMaxItems =>
+      'সর্বোচ্চ ১০টি ওষুধ যোগ করা যাবে।';
+
+  @override
+  String doctorPrescriptionSummaryForPatient(String name) {
+    return 'রোগী: $name';
+  }
+
+  @override
+  String get doctorPrescriptionDetailTitle => 'প্রেসক্রিপশনের বিস্তারিত';
+
+  @override
+  String get doctorPrescriptionStatusLabel => 'রোগীর অবস্থা';
+
+  @override
+  String get doctorAppointmentPrescriptionsTitle =>
+      'এই অ্যাপয়েন্টমেন্টের প্রেসক্রিপশন';
 }

@@ -80,6 +80,48 @@ class AppointmentRepository {
       response.data as Map<String, dynamic>,
     );
   }
+
+  Future<AppointmentModel> confirmAppointment(
+    String appointmentId, {
+    String? scheduledAt,
+  }) async {
+    final trimmedScheduledAt = scheduledAt?.trim();
+    final response = await apiClient.post(
+      '/appointments/${appointmentId.trim()}/confirm',
+      data: (trimmedScheduledAt != null && trimmedScheduledAt.isNotEmpty)
+          ? <String, dynamic>{'scheduled_at': trimmedScheduledAt}
+          : <String, dynamic>{},
+    );
+    return AppointmentModel.fromJson(
+      response.data as Map<String, dynamic>,
+    );
+  }
+
+  Future<AppointmentModel> rejectAppointment(
+    String appointmentId, {
+    String? reason,
+  }) async {
+    final trimmedReason = reason?.trim();
+    final response = await apiClient.post(
+      '/appointments/${appointmentId.trim()}/reject',
+      data: (trimmedReason != null && trimmedReason.isNotEmpty)
+          ? <String, dynamic>{'reason': trimmedReason}
+          : <String, dynamic>{},
+    );
+    return AppointmentModel.fromJson(
+      response.data as Map<String, dynamic>,
+    );
+  }
+
+  Future<AppointmentModel> completeAppointment(String appointmentId) async {
+    final response = await apiClient.post(
+      '/appointments/${appointmentId.trim()}/complete',
+      data: <String, dynamic>{},
+    );
+    return AppointmentModel.fromJson(
+      response.data as Map<String, dynamic>,
+    );
+  }
 }
 
 final appointmentRepositoryProvider = Provider<AppointmentRepository>((ref) {

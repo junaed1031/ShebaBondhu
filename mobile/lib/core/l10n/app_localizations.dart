@@ -4561,6 +4561,522 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your Medicine tab, Home dose card, and local reminders have been updated.'**
   String get prescriptionResultRemindersUpdated;
+
+  /// No description provided for @doctorPatientAgeYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{age} yrs'**
+  String doctorPatientAgeYears(String age);
+
+  /// No description provided for @doctorAppointmentsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointments'**
+  String get doctorAppointmentsTitle;
+
+  /// No description provided for @doctorTabRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests'**
+  String get doctorTabRequests;
+
+  /// No description provided for @doctorTabUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get doctorTabUpcoming;
+
+  /// No description provided for @doctorTabPast.
+  ///
+  /// In en, this message translates to:
+  /// **'Past'**
+  String get doctorTabPast;
+
+  /// No description provided for @doctorRequestsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending requests'**
+  String get doctorRequestsEmptyTitle;
+
+  /// No description provided for @doctorRequestsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'New appointment requests from patients will appear here.'**
+  String get doctorRequestsEmptyMessage;
+
+  /// No description provided for @doctorUpcomingEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming appointments'**
+  String get doctorUpcomingEmptyTitle;
+
+  /// No description provided for @doctorUpcomingEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed appointments will appear here.'**
+  String get doctorUpcomingEmptyMessage;
+
+  /// No description provided for @doctorPastEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No past appointments'**
+  String get doctorPastEmptyTitle;
+
+  /// No description provided for @doctorPastEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed, cancelled, declined, or expired appointments will appear here.'**
+  String get doctorPastEmptyMessage;
+
+  /// No description provided for @doctorSummarySharedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Health summary shared'**
+  String get doctorSummarySharedLabel;
+
+  /// No description provided for @doctorSummaryNotSharedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Health summary not shared'**
+  String get doctorSummaryNotSharedLabel;
+
+  /// No description provided for @doctorConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get doctorConfirmButton;
+
+  /// No description provided for @doctorRejectButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get doctorRejectButton;
+
+  /// No description provided for @doctorConfirmDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm appointment'**
+  String get doctorConfirmDialogTitle;
+
+  /// No description provided for @doctorConfirmDialogDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment date'**
+  String get doctorConfirmDialogDateLabel;
+
+  /// No description provided for @doctorConfirmDialogTimeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment time (12-hour)'**
+  String get doctorConfirmDialogTimeLabel;
+
+  /// No description provided for @doctorConfirmDialogPastTimeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose a date and time in the future.'**
+  String get doctorConfirmDialogPastTimeError;
+
+  /// No description provided for @doctorConfirmDialogSubmitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm appointment'**
+  String get doctorConfirmDialogSubmitButton;
+
+  /// No description provided for @doctorConfirmSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment confirmed.'**
+  String get doctorConfirmSuccess;
+
+  /// No description provided for @doctorRejectDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject appointment request?'**
+  String get doctorRejectDialogTitle;
+
+  /// No description provided for @doctorRejectDialogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The patient will be notified that this request was declined.'**
+  String get doctorRejectDialogMessage;
+
+  /// No description provided for @doctorRejectReasonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get doctorRejectReasonLabel;
+
+  /// No description provided for @doctorRejectReasonHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Unavailable on this date'**
+  String get doctorRejectReasonHint;
+
+  /// No description provided for @doctorRejectConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject request'**
+  String get doctorRejectConfirmButton;
+
+  /// No description provided for @doctorRejectSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment request rejected.'**
+  String get doctorRejectSuccess;
+
+  /// No description provided for @doctorCompleteButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark completed'**
+  String get doctorCompleteButton;
+
+  /// No description provided for @doctorCompleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark appointment as completed?'**
+  String get doctorCompleteConfirmTitle;
+
+  /// No description provided for @doctorCompleteConfirmMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This marks the consultation as finished.'**
+  String get doctorCompleteConfirmMessage;
+
+  /// No description provided for @doctorCompleteSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment marked as completed.'**
+  String get doctorCompleteSuccess;
+
+  /// No description provided for @doctorCompleteTooEarlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Available after the scheduled appointment time.'**
+  String get doctorCompleteTooEarlyHint;
+
+  /// No description provided for @doctorCancelDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel confirmed appointment?'**
+  String get doctorCancelDialogTitle;
+
+  /// No description provided for @doctorCancelDialogMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'The patient will be notified about this cancellation.'**
+  String get doctorCancelDialogMessage;
+
+  /// No description provided for @doctorWritePrescriptionButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Write prescription'**
+  String get doctorWritePrescriptionButton;
+
+  /// No description provided for @doctorSentPrescriptionsButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent prescriptions'**
+  String get doctorSentPrescriptionsButton;
+
+  /// No description provided for @doctorSentPrescriptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent Prescriptions'**
+  String get doctorSentPrescriptionsTitle;
+
+  /// No description provided for @doctorSentPrescriptionsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No sent prescriptions'**
+  String get doctorSentPrescriptionsEmptyTitle;
+
+  /// No description provided for @doctorSentPrescriptionsEmptyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Prescriptions you share with patients will appear here.'**
+  String get doctorSentPrescriptionsEmptyMessage;
+
+  /// No description provided for @doctorPatientBasicsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient basics'**
+  String get doctorPatientBasicsTitle;
+
+  /// No description provided for @doctorPatientNameUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient'**
+  String get doctorPatientNameUnknown;
+
+  /// No description provided for @doctorTimelineWaitingDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your confirmation'**
+  String get doctorTimelineWaitingDoctor;
+
+  /// No description provided for @doctorTimelineConfirmedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed by you'**
+  String get doctorTimelineConfirmedByYou;
+
+  /// No description provided for @doctorTimelineRejectedByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected by you'**
+  String get doctorTimelineRejectedByYou;
+
+  /// No description provided for @doctorTimelineCancelledByPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled by patient'**
+  String get doctorTimelineCancelledByPatient;
+
+  /// No description provided for @doctorTimelineCancelledByYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled by you'**
+  String get doctorTimelineCancelledByYou;
+
+  /// No description provided for @doctorErrorInvalidTransition.
+  ///
+  /// In en, this message translates to:
+  /// **'This appointment status has already changed. Please refresh and try again.'**
+  String get doctorErrorInvalidTransition;
+
+  /// No description provided for @doctorErrorScheduledTimePast.
+  ///
+  /// In en, this message translates to:
+  /// **'The scheduled appointment time must be in the future.'**
+  String get doctorErrorScheduledTimePast;
+
+  /// No description provided for @doctorErrorNotApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your doctor account is not approved for this action yet.'**
+  String get doctorErrorNotApproved;
+
+  /// No description provided for @doctorErrorCompleteBeforeScheduledTime.
+  ///
+  /// In en, this message translates to:
+  /// **'You can mark this appointment completed only after its scheduled time.'**
+  String get doctorErrorCompleteBeforeScheduledTime;
+
+  /// No description provided for @doctorErrorValidationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Please check the entered details and try again.'**
+  String get doctorErrorValidationFailed;
+
+  /// No description provided for @doctorErrorActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete this action. Please try again.'**
+  String get doctorErrorActionFailed;
+
+  /// No description provided for @doctorPrescriptionFormTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Write Prescription'**
+  String get doctorPrescriptionFormTitle;
+
+  /// No description provided for @doctorPrescriptionSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Prescription'**
+  String get doctorPrescriptionSummaryTitle;
+
+  /// No description provided for @doctorPrescriptionMedicineItemHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine {number}'**
+  String doctorPrescriptionMedicineItemHeader(String number);
+
+  /// No description provided for @doctorPrescriptionMedicineNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine name'**
+  String get doctorPrescriptionMedicineNameLabel;
+
+  /// No description provided for @doctorPrescriptionMedicineNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Amlodipine'**
+  String get doctorPrescriptionMedicineNameHint;
+
+  /// No description provided for @doctorPrescriptionDoseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dose (optional)'**
+  String get doctorPrescriptionDoseLabel;
+
+  /// No description provided for @doctorPrescriptionDoseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 5mg'**
+  String get doctorPrescriptionDoseHint;
+
+  /// No description provided for @doctorPrescriptionScheduleTimesMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact times'**
+  String get doctorPrescriptionScheduleTimesMode;
+
+  /// No description provided for @doctorPrescriptionScheduleFreqMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency note'**
+  String get doctorPrescriptionScheduleFreqMode;
+
+  /// No description provided for @doctorPrescriptionAddTimeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add time'**
+  String get doctorPrescriptionAddTimeButton;
+
+  /// No description provided for @doctorPrescriptionFreqNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequency note'**
+  String get doctorPrescriptionFreqNoteLabel;
+
+  /// No description provided for @doctorPrescriptionFreqNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 1+0+1 or twice daily'**
+  String get doctorPrescriptionFreqNoteHint;
+
+  /// No description provided for @doctorPrescriptionInstructionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Instructions (optional)'**
+  String get doctorPrescriptionInstructionsLabel;
+
+  /// No description provided for @doctorPrescriptionInstructionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. After meals'**
+  String get doctorPrescriptionInstructionsHint;
+
+  /// No description provided for @doctorPrescriptionDurationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration in days (optional)'**
+  String get doctorPrescriptionDurationLabel;
+
+  /// No description provided for @doctorPrescriptionDurationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 30'**
+  String get doctorPrescriptionDurationHint;
+
+  /// No description provided for @doctorPrescriptionAddMedicineButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Add medicine'**
+  String get doctorPrescriptionAddMedicineButton;
+
+  /// No description provided for @doctorPrescriptionMaxItemsNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum of 10 medicines per prescription.'**
+  String get doctorPrescriptionMaxItemsNotice;
+
+  /// No description provided for @doctorPrescriptionNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note to patient (optional)'**
+  String get doctorPrescriptionNoteLabel;
+
+  /// No description provided for @doctorPrescriptionNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Any follow-up advice or instructions'**
+  String get doctorPrescriptionNoteHint;
+
+  /// No description provided for @doctorPrescriptionReviewButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Review & Send'**
+  String get doctorPrescriptionReviewButton;
+
+  /// No description provided for @doctorPrescriptionEditButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get doctorPrescriptionEditButton;
+
+  /// No description provided for @doctorPrescriptionSendButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Send Prescription'**
+  String get doctorPrescriptionSendButton;
+
+  /// No description provided for @doctorPrescriptionSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending...'**
+  String get doctorPrescriptionSending;
+
+  /// No description provided for @doctorPrescriptionSendSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Prescription sent to patient.'**
+  String get doctorPrescriptionSendSuccess;
+
+  /// No description provided for @doctorPrescriptionSendError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send prescription. Please try again.'**
+  String get doctorPrescriptionSendError;
+
+  /// No description provided for @doctorPrescriptionErrorMedicineRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a medicine name.'**
+  String get doctorPrescriptionErrorMedicineRequired;
+
+  /// No description provided for @doctorPrescriptionErrorScheduleRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one time or enter a frequency note.'**
+  String get doctorPrescriptionErrorScheduleRequired;
+
+  /// No description provided for @doctorPrescriptionErrorDurationInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number of days between 1 and 365.'**
+  String get doctorPrescriptionErrorDurationInvalid;
+
+  /// No description provided for @doctorPrescriptionErrorMaxItems.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add at most 10 medicines.'**
+  String get doctorPrescriptionErrorMaxItems;
+
+  /// No description provided for @doctorPrescriptionSummaryForPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'For {name}'**
+  String doctorPrescriptionSummaryForPatient(String name);
+
+  /// No description provided for @doctorPrescriptionDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prescription Details'**
+  String get doctorPrescriptionDetailTitle;
+
+  /// No description provided for @doctorPrescriptionStatusLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient status'**
+  String get doctorPrescriptionStatusLabel;
+
+  /// No description provided for @doctorAppointmentPrescriptionsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prescriptions for this appointment'**
+  String get doctorAppointmentPrescriptionsTitle;
 }
 
 class _AppLocalizationsDelegate

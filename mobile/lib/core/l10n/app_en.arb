@@ -1216,6 +1216,114 @@
       }
     }
   },
-  "prescriptionResultRemindersUpdated": "Your Medicine tab, Home dose card, and local reminders have been updated."
+  "prescriptionResultRemindersUpdated": "Your Medicine tab, Home dose card, and local reminders have been updated.",
+
+  "doctorPatientAgeYears": "{age} yrs",
+  "@doctorPatientAgeYears": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorAppointmentsTitle": "Appointments",
+  "doctorTabRequests": "Requests",
+  "doctorTabUpcoming": "Upcoming",
+  "doctorTabPast": "Past",
+  "doctorRequestsEmptyTitle": "No pending requests",
+  "doctorRequestsEmptyMessage": "New appointment requests from patients will appear here.",
+  "doctorUpcomingEmptyTitle": "No upcoming appointments",
+  "doctorUpcomingEmptyMessage": "Confirmed appointments will appear here.",
+  "doctorPastEmptyTitle": "No past appointments",
+  "doctorPastEmptyMessage": "Completed, cancelled, declined, or expired appointments will appear here.",
+  "doctorSummarySharedLabel": "Health summary shared",
+  "doctorSummaryNotSharedLabel": "Health summary not shared",
+  "doctorConfirmButton": "Confirm",
+  "doctorRejectButton": "Reject",
+  "doctorConfirmDialogTitle": "Confirm appointment",
+  "doctorConfirmDialogDateLabel": "Appointment date",
+  "doctorConfirmDialogTimeLabel": "Appointment time (12-hour)",
+  "doctorConfirmDialogPastTimeError": "Please choose a date and time in the future.",
+  "doctorConfirmDialogSubmitButton": "Confirm appointment",
+  "doctorConfirmSuccess": "Appointment confirmed.",
+  "doctorRejectDialogTitle": "Reject appointment request?",
+  "doctorRejectDialogMessage": "The patient will be notified that this request was declined.",
+  "doctorRejectReasonLabel": "Reason (optional)",
+  "doctorRejectReasonHint": "e.g. Unavailable on this date",
+  "doctorRejectConfirmButton": "Reject request",
+  "doctorRejectSuccess": "Appointment request rejected.",
+  "doctorCompleteButton": "Mark completed",
+  "doctorCompleteConfirmTitle": "Mark appointment as completed?",
+  "doctorCompleteConfirmMessage": "This marks the consultation as finished.",
+  "doctorCompleteSuccess": "Appointment marked as completed.",
+  "doctorCompleteTooEarlyHint": "Available after the scheduled appointment time.",
+  "doctorCancelDialogTitle": "Cancel confirmed appointment?",
+  "doctorCancelDialogMessage": "The patient will be notified about this cancellation.",
+  "doctorWritePrescriptionButton": "Write prescription",
+  "doctorSentPrescriptionsButton": "Sent prescriptions",
+  "doctorSentPrescriptionsTitle": "Sent Prescriptions",
+  "doctorSentPrescriptionsEmptyTitle": "No sent prescriptions",
+  "doctorSentPrescriptionsEmptyMessage": "Prescriptions you share with patients will appear here.",
+  "doctorPatientBasicsTitle": "Patient basics",
+  "doctorPatientNameUnknown": "Patient",
+  "doctorTimelineWaitingDoctor": "Waiting for your confirmation",
+  "doctorTimelineConfirmedByYou": "Confirmed by you",
+  "doctorTimelineRejectedByYou": "Rejected by you",
+  "doctorTimelineCancelledByPatient": "Cancelled by patient",
+  "doctorTimelineCancelledByYou": "Cancelled by you",
+  "doctorErrorInvalidTransition": "This appointment status has already changed. Please refresh and try again.",
+  "doctorErrorScheduledTimePast": "The scheduled appointment time must be in the future.",
+  "doctorErrorNotApproved": "Your doctor account is not approved for this action yet.",
+  "doctorErrorCompleteBeforeScheduledTime": "You can mark this appointment completed only after its scheduled time.",
+  "doctorErrorValidationFailed": "Please check the entered details and try again.",
+  "doctorErrorActionFailed": "Could not complete this action. Please try again.",
+  "doctorPrescriptionFormTitle": "Write Prescription",
+  "doctorPrescriptionSummaryTitle": "Review Prescription",
+  "doctorPrescriptionMedicineItemHeader": "Medicine {number}",
+  "@doctorPrescriptionMedicineItemHeader": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorPrescriptionMedicineNameLabel": "Medicine name",
+  "doctorPrescriptionMedicineNameHint": "e.g. Amlodipine",
+  "doctorPrescriptionDoseLabel": "Dose (optional)",
+  "doctorPrescriptionDoseHint": "e.g. 5mg",
+  "doctorPrescriptionScheduleTimesMode": "Exact times",
+  "doctorPrescriptionScheduleFreqMode": "Frequency note",
+  "doctorPrescriptionAddTimeButton": "Add time",
+  "doctorPrescriptionFreqNoteLabel": "Frequency note",
+  "doctorPrescriptionFreqNoteHint": "e.g. 1+0+1 or twice daily",
+  "doctorPrescriptionInstructionsLabel": "Instructions (optional)",
+  "doctorPrescriptionInstructionsHint": "e.g. After meals",
+  "doctorPrescriptionDurationLabel": "Duration in days (optional)",
+  "doctorPrescriptionDurationHint": "e.g. 30",
+  "doctorPrescriptionAddMedicineButton": "Add medicine",
+  "doctorPrescriptionMaxItemsNotice": "Maximum of 10 medicines per prescription.",
+  "doctorPrescriptionNoteLabel": "Note to patient (optional)",
+  "doctorPrescriptionNoteHint": "Any follow-up advice or instructions",
+  "doctorPrescriptionReviewButton": "Review & Send",
+  "doctorPrescriptionEditButton": "Edit",
+  "doctorPrescriptionSendButton": "Send Prescription",
+  "doctorPrescriptionSending": "Sending...",
+  "doctorPrescriptionSendSuccess": "Prescription sent to patient.",
+  "doctorPrescriptionSendError": "Could not send prescription. Please try again.",
+  "doctorPrescriptionErrorMedicineRequired": "Please enter a medicine name.",
+  "doctorPrescriptionErrorScheduleRequired": "Add at least one time or enter a frequency note.",
+  "doctorPrescriptionErrorDurationInvalid": "Enter a whole number of days between 1 and 365.",
+  "doctorPrescriptionErrorMaxItems": "You can add at most 10 medicines.",
+  "doctorPrescriptionSummaryForPatient": "For {name}",
+  "@doctorPrescriptionSummaryForPatient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorPrescriptionDetailTitle": "Prescription Details",
+  "doctorPrescriptionStatusLabel": "Patient status",
+  "doctorAppointmentPrescriptionsTitle": "Prescriptions for this appointment"
 }
 

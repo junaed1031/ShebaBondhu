@@ -10,6 +10,7 @@ import 'package:sheba_bondhu/features/auth/screens/register_step2_screen.dart';
 import 'package:sheba_bondhu/features/auth/screens/verify_email_screen.dart';
 import 'package:sheba_bondhu/features/chat/screens/chat_screen.dart';
 import 'package:sheba_bondhu/features/chat/screens/chat_sessions_screen.dart';
+import 'package:sheba_bondhu/features/doctor/data/appointment_models.dart';
 import 'package:sheba_bondhu/features/doctor/data/doctor_models.dart';
 import 'package:sheba_bondhu/features/doctor/screens/appointment_detail_screen.dart';
 import 'package:sheba_bondhu/features/doctor/screens/appointment_list_screen.dart';
@@ -19,6 +20,10 @@ import 'package:sheba_bondhu/features/doctor/screens/doctor_search_screen.dart';
 import 'package:sheba_bondhu/features/doctor/screens/doctor_tab_screen.dart';
 import 'package:sheba_bondhu/features/doctor/screens/prescription_list_screen.dart';
 import 'package:sheba_bondhu/features/doctor/screens/prescription_review_screen.dart';
+import 'package:sheba_bondhu/features/doctor_home/screens/doctor_appointment_detail_screen.dart';
+import 'package:sheba_bondhu/features/doctor_home/screens/doctor_prescription_detail_screen.dart';
+import 'package:sheba_bondhu/features/doctor_home/screens/doctor_prescription_list_screen.dart';
+import 'package:sheba_bondhu/features/doctor_home/screens/write_prescription_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/connect_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/family_screen.dart';
 import 'package:sheba_bondhu/features/family/screens/invite_screen.dart';
@@ -87,6 +92,7 @@ class RouterNotifier extends ChangeNotifier {
               location.startsWith('/readings') ||
               location == '/doctor' ||
               location.startsWith('/doctors') ||
+              location.startsWith('/doctor-home') ||
               location.startsWith('/appointments') ||
               location.startsWith('/prescriptions') ||
               location.startsWith('/my-profile')) {
@@ -107,6 +113,7 @@ class RouterNotifier extends ChangeNotifier {
           }
         } else {
           if (location.startsWith('/guardian/') ||
+              location.startsWith('/doctor-home') ||
               location.startsWith('/my-profile')) {
             return '/home';
           }
@@ -249,6 +256,35 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/prescriptions/:prescriptionId',
         name: 'prescription-review',
         builder: (context, state) => PrescriptionReviewScreen(
+          prescriptionId: state.pathParameters['prescriptionId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/doctor-home/appointments/:appointmentId',
+        name: 'doctor-appointment-detail',
+        builder: (context, state) => DoctorAppointmentDetailScreen(
+          appointmentId: state.pathParameters['appointmentId']!,
+        ),
+      ),
+      GoRoute(
+        path: '/doctor-home/appointments/:appointmentId/prescribe',
+        name: 'doctor-write-prescription',
+        builder: (context, state) => WritePrescriptionScreen(
+          appointmentId: state.pathParameters['appointmentId']!,
+          initialAppointment: state.extra is AppointmentModel
+              ? state.extra as AppointmentModel
+              : null,
+        ),
+      ),
+      GoRoute(
+        path: '/doctor-home/prescriptions',
+        name: 'doctor-prescriptions',
+        builder: (context, state) => const DoctorPrescriptionListScreen(),
+      ),
+      GoRoute(
+        path: '/doctor-home/prescriptions/:prescriptionId',
+        name: 'doctor-prescription-detail',
+        builder: (context, state) => DoctorPrescriptionDetailScreen(
           prescriptionId: state.pathParameters['prescriptionId']!,
         ),
       ),

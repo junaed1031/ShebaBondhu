@@ -236,7 +236,7 @@ void main() {
       );
     });
 
-    test('appointment and prescription route to detail or list for patient only', () {
+    test('appointment and prescription route to right screen for patient and doctor', () {
       expect(
         PushNotificationHandler.getRouteForPush(
           data: {'type': 'appointment', 'appointment_id': 'appt-1'},
@@ -268,6 +268,34 @@ void main() {
       expect(
         PushNotificationHandler.getRouteForPush(
           data: {'type': 'appointment', 'appointment_id': 'appt-1'},
+          userRole: 'doctor',
+        ),
+        equals('/doctor-home/appointments/appt-1'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'appointment'},
+          userRole: 'doctor',
+        ),
+        equals('/home'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'prescription', 'prescription_id': 'rx-1'},
+          userRole: 'doctor',
+        ),
+        equals('/doctor-home/prescriptions/rx-1'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'prescription'},
+          userRole: 'doctor',
+        ),
+        equals('/doctor-home/prescriptions'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'appointment', 'appointment_id': 'appt-1'},
           userRole: 'guardian',
         ),
         isNull,
@@ -275,7 +303,7 @@ void main() {
       expect(
         PushNotificationHandler.getRouteForPush(
           data: {'type': 'prescription', 'prescription_id': 'rx-1'},
-          userRole: 'doctor',
+          userRole: 'guardian',
         ),
         isNull,
       );
@@ -596,6 +624,34 @@ void main() {
       );
       expect(ignoredGuardian, isFalse);
       expect(fakeNotificationService.alertNotifications.length, equals(2));
+
+      String? docApptRoute;
+      final handledDocAppt = await handler.handleForegroundMessage(
+        message: apptMsg,
+        userRole: 'doctor',
+        onShowBanner: (route, _, _) => docApptRoute = route,
+      );
+      expect(handledDocAppt, isTrue);
+      expect(docApptRoute, equals('/doctor-home/appointments/appt-77'));
+      expect(fakeNotificationService.alertNotifications.length, equals(3));
+      expect(
+        fakeNotificationService.alertNotifications.last['payload'],
+        equals('/doctor-home/appointments/appt-77'),
+      );
+
+      String? docRxRoute;
+      final handledDocRx = await handler.handleForegroundMessage(
+        message: rxMsg,
+        userRole: 'doctor',
+        onShowBanner: (route, _, _) => docRxRoute = route,
+      );
+      expect(handledDocRx, isTrue);
+      expect(docRxRoute, equals('/doctor-home/prescriptions/rx-88'));
+      expect(fakeNotificationService.alertNotifications.length, equals(4));
+      expect(
+        fakeNotificationService.alertNotifications.last['payload'],
+        equals('/doctor-home/prescriptions/rx-88'),
+      );
     });
   });
 
@@ -733,6 +789,22 @@ void main() {
       );
       expect(handledRx, isTrue);
       expect(route, equals('/prescriptions/rx-99'));
+
+      final handledDocAppt = handler.handleNotificationTap(
+        message: apptMsg,
+        userRole: 'doctor',
+        navigate: (r) => route = r,
+      );
+      expect(handledDocAppt, isTrue);
+      expect(route, equals('/doctor-home/appointments/appt-42'));
+
+      final handledDocRx = handler.handleNotificationTap(
+        message: rxMsg,
+        userRole: 'doctor',
+        navigate: (r) => route = r,
+      );
+      expect(handledDocRx, isTrue);
+      expect(route, equals('/doctor-home/prescriptions/rx-99'));
     });
   });
 

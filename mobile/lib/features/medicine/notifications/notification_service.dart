@@ -404,7 +404,8 @@ class NotificationService {
       openPatientDashboard(payload);
     } else if (payload != null &&
         (payload.startsWith('/appointments') ||
-            payload.startsWith('/prescriptions'))) {
+            payload.startsWith('/prescriptions') ||
+            payload.startsWith('/doctor-home/'))) {
       openDetailRoute(payload);
     } else if (payload != null && payload.startsWith('/medicines')) {
       openMedicineTab(doseLogId: extractDoseLogIdFromPayload(payload));
@@ -651,7 +652,8 @@ class NotificationService {
           openPatientDashboard(payload);
         } else if (payload != null &&
             (payload.startsWith('/appointments') ||
-                payload.startsWith('/prescriptions'))) {
+                payload.startsWith('/prescriptions') ||
+                payload.startsWith('/doctor-home/'))) {
           pendingDetailRoute = payload;
           openDetailRoute(payload);
         } else if (payload != null &&
