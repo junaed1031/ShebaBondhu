@@ -2078,4 +2078,412 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get doctorChamberSectionTitle => 'চেম্বার ও পরামর্শ তথ্য';
+
+  @override
+  String get doctorTabSearch => 'ডাক্তার';
+
+  @override
+  String get doctorTabAppointments => 'অ্যাপয়েন্টমেন্ট';
+
+  @override
+  String get doctorTabPrescriptions => 'প্রেসক্রিপশন';
+
+  @override
+  String get viewAction => 'দেখুন';
+
+  @override
+  String get appointmentRequestTitle => 'অ্যাপয়েন্টমেন্ট অনুরোধ';
+
+  @override
+  String get appointmentPreferredDateLabel => 'পছন্দের তারিখ';
+
+  @override
+  String get appointmentPreferredDateHint =>
+      'তারিখ নির্বাচন করুন (আজ থেকে ৬০ দিন পর্যন্ত)';
+
+  @override
+  String get appointmentDateRequiredError =>
+      'অনুগ্রহ করে একটি তারিখ নির্বাচন করুন।';
+
+  @override
+  String get appointmentDateRangeError =>
+      'আজ থেকে ৬০ দিনের মধ্যে একটি তারিখ নির্বাচন করুন।';
+
+  @override
+  String get appointmentTimePreferenceLabel => 'পছন্দের সময় (ঐচ্ছিক)';
+
+  @override
+  String get appointmentTimeMorning => 'সকাল';
+
+  @override
+  String get appointmentTimeAfternoon => 'বিকাল';
+
+  @override
+  String get appointmentTimeEvening => 'সন্ধ্যা';
+
+  @override
+  String get appointmentTimeExact => 'নির্দিষ্ট সময়';
+
+  @override
+  String appointmentTimeExactSelected(String time) {
+    return 'নির্দিষ্ট: $time';
+  }
+
+  @override
+  String get appointmentTimeNotSpecified => 'উল্লেখ করা হয়নি';
+
+  @override
+  String get appointmentTimeClear => 'সময় মুছুন';
+
+  @override
+  String get appointmentReasonLabel => 'অ্যাপয়েন্টমেন্টের কারণ';
+
+  @override
+  String get appointmentReasonHint => 'আপনার সমস্যা বা প্রশ্ন সংক্ষেপে লিখুন';
+
+  @override
+  String get appointmentReasonRequiredError =>
+      'অনুগ্রহ করে অ্যাপয়েন্টমেন্টের কারণ লিখুন।';
+
+  @override
+  String appointmentReasonTooLongError(String max) {
+    return 'কারণ সর্বোচ্চ $max অক্ষরের মধ্যে হতে হবে।';
+  }
+
+  @override
+  String appointmentReasonCounter(String count, String max) {
+    return '$count/$max';
+  }
+
+  @override
+  String get appointmentShareSummaryTitle =>
+      'ডাক্তারের সাথে আমার স্বাস্থ্য সারসংক্ষেপ শেয়ার করুন';
+
+  @override
+  String get appointmentShareSummarySubtitle =>
+      'ডাক্তারকে আপনার স্বাস্থ্য সারসংক্ষেপ দেখার অনুমতি দিন। আপনি যেকোনো সময় এটি বন্ধ করতে পারবেন।';
+
+  @override
+  String get appointmentSubmitButton => 'অনুরোধ পাঠান';
+
+  @override
+  String get appointmentSubmitting => 'অনুরোধ পাঠানো হচ্ছে...';
+
+  @override
+  String get appointmentRequestSuccess =>
+      'অ্যাপয়েন্টমেন্টের অনুরোধ পাঠানো হয়েছে।';
+
+  @override
+  String get appointmentErrorLimitReached =>
+      'আপনার ইতিমধ্যেই ৩টি চলমান অ্যাপয়েন্টমেন্ট রয়েছে। নতুন অনুরোধের আগে একটি সম্পন্ন বা বাতিল করুন।';
+
+  @override
+  String get appointmentErrorDuplicateOpen =>
+      'এই ডাক্তারের সাথে আপনার ইতিমধ্যেই একটি চলমান অ্যাপয়েন্টমেন্ট রয়েছে।';
+
+  @override
+  String get appointmentErrorDoctorNotFound =>
+      'এই ডাক্তারের সাথে বর্তমানে অ্যাপয়েন্টমেন্ট নেওয়া যাচ্ছে না।';
+
+  @override
+  String get appointmentErrorGeneric =>
+      'অ্যাপয়েন্টমেন্টের অনুরোধ পাঠানো যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get myAppointmentsTitle => 'আমার অ্যাপয়েন্টমেন্ট';
+
+  @override
+  String get appointmentsSegmentUpcoming => 'আসন্ন';
+
+  @override
+  String get appointmentsSegmentRequests => 'অনুরোধ';
+
+  @override
+  String get appointmentsSegmentPast => 'পূর্ববর্তী';
+
+  @override
+  String get appointmentsLoading => 'অ্যাপয়েন্টমেন্ট লোড হচ্ছে...';
+
+  @override
+  String get appointmentsLoadError =>
+      'অ্যাপয়েন্টমেন্ট লোড করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get appointmentsLoadMore => 'আরও দেখুন';
+
+  @override
+  String get appointmentsLoadMoreError =>
+      'আরও অ্যাপয়েন্টমেন্ট লোড করা যায়নি।';
+
+  @override
+  String get appointmentsEmptyUpcomingTitle =>
+      'কোনো আসন্ন অ্যাপয়েন্টমেন্ট নেই';
+
+  @override
+  String get appointmentsEmptyUpcomingMessage =>
+      'নিশ্চিত হওয়া অ্যাপয়েন্টমেন্টগুলো নির্ধারিত সময়সহ এখানে দেখা যাবে।';
+
+  @override
+  String get appointmentsEmptyRequestsTitle => 'কোনো অপেক্ষমাণ অনুরোধ নেই';
+
+  @override
+  String get appointmentsEmptyRequestsMessage =>
+      'অ্যাপয়েন্টমেন্টের অনুরোধ করতে একজন ডাক্তার খুঁজুন।';
+
+  @override
+  String get appointmentsEmptyPastTitle =>
+      'কোনো পূর্ববর্তী অ্যাপয়েন্টমেন্ট নেই';
+
+  @override
+  String get appointmentsEmptyPastMessage =>
+      'সম্পন্ন, বাতিল, প্রত্যাখ্যাত বা মেয়াদোত্তীর্ণ অ্যাপয়েন্টমেন্ট এখানে দেখা যাবে।';
+
+  @override
+  String get appointmentStatusRequested => 'অনুরোধকৃত';
+
+  @override
+  String get appointmentStatusConfirmed => 'নিশ্চিত';
+
+  @override
+  String get appointmentStatusCompleted => 'সম্পন্ন';
+
+  @override
+  String get appointmentStatusCancelled => 'বাতিল';
+
+  @override
+  String get appointmentStatusRejected => 'প্রত্যাখ্যাত';
+
+  @override
+  String get appointmentStatusExpired => 'মেয়াদোত্তীর্ণ';
+
+  @override
+  String get appointmentDetailTitle => 'অ্যাপয়েন্টমেন্টের বিস্তারিত';
+
+  @override
+  String get appointmentDetailLoading => 'অ্যাপয়েন্টমেন্টের তথ্য লোড হচ্ছে...';
+
+  @override
+  String get appointmentDetailNotFound => 'অ্যাপয়েন্টমেন্ট পাওয়া যায়নি।';
+
+  @override
+  String get appointmentDetailLoadError =>
+      'অ্যাপয়েন্টমেন্টের তথ্য লোড করা যায়নি।';
+
+  @override
+  String get appointmentScheduledTimeLabel => 'নির্ধারিত সময়';
+
+  @override
+  String get appointmentPreferredDateValueLabel => 'পছন্দের তারিখ';
+
+  @override
+  String get appointmentPreferredTimeValueLabel => 'পছন্দের সময়';
+
+  @override
+  String get appointmentReasonSectionTitle => 'কারণ';
+
+  @override
+  String get appointmentStatusNoteLabel => 'মন্তব্য';
+
+  @override
+  String get appointmentTimelineTitle => 'অবস্থার ধাপসমূহ';
+
+  @override
+  String get appointmentTimelineRequested => 'অনুরোধ পাঠানো হয়েছে';
+
+  @override
+  String get appointmentTimelineWaiting => 'ডাক্তারের নিশ্চয়তার অপেক্ষায়';
+
+  @override
+  String get appointmentTimelineConfirmed => 'ডাক্তার নিশ্চিত করেছেন';
+
+  @override
+  String get appointmentTimelineCompleted => 'অ্যাপয়েন্টমেন্ট সম্পন্ন হয়েছে';
+
+  @override
+  String get appointmentTimelineRejected => 'ডাক্তার প্রত্যাখ্যান করেছেন';
+
+  @override
+  String get appointmentTimelineCancelledByPatient => 'আপনি বাতিল করেছেন';
+
+  @override
+  String get appointmentTimelineCancelledByDoctor => 'ডাক্তার বাতিল করেছেন';
+
+  @override
+  String get appointmentTimelineCancelled => 'বাতিল করা হয়েছে';
+
+  @override
+  String get appointmentTimelineExpired =>
+      'মেয়াদোত্তীর্ণ (নিশ্চয়তা ছাড়াই পছন্দের তারিখ পার হয়েছে)';
+
+  @override
+  String get appointmentSummaryPermissionUpdated =>
+      'স্বাস্থ্য সারসংক্ষেপ শেয়ার করার অনুমতি হালনাগাদ হয়েছে।';
+
+  @override
+  String get appointmentSummaryPermissionError =>
+      'স্বাস্থ্য সারসংক্ষেপ শেয়ার করার অনুমতি পরিবর্তন করা যায়নি।';
+
+  @override
+  String get appointmentSummaryPermissionLocked =>
+      'কেবল অনুরোধকৃত বা নিশ্চিত অবস্থায় শেয়ার করার অনুমতি পরিবর্তন করা যাবে।';
+
+  @override
+  String get appointmentCancelButton => 'অ্যাপয়েন্টমেন্ট বাতিল করুন';
+
+  @override
+  String get appointmentCancelDialogTitle => 'অ্যাপয়েন্টমেন্ট বাতিল করবেন?';
+
+  @override
+  String get appointmentCancelDialogMessage =>
+      'আপনি কি নিশ্চিত যে এই অ্যাপয়েন্টমেন্টটি বাতিল করতে চান?';
+
+  @override
+  String get appointmentCancelReasonLabel => 'কারণ (ঐচ্ছিক)';
+
+  @override
+  String get appointmentCancelReasonHint => 'যেমন: অন্য দিনে সময় নিতে চাই';
+
+  @override
+  String get appointmentCancelKeepButton => 'অ্যাপয়েন্টমেন্ট রাখুন';
+
+  @override
+  String get appointmentCancelConfirmButton => 'হ্যাঁ, বাতিল করুন';
+
+  @override
+  String get appointmentCancelSuccess => 'অ্যাপয়েন্টমেন্ট বাতিল করা হয়েছে।';
+
+  @override
+  String get appointmentCancelError =>
+      'অ্যাপয়েন্টমেন্ট বাতিল করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get prescriptionsTitle => 'প্রেসক্রিপশন';
+
+  @override
+  String get prescriptionsLoading => 'প্রেসক্রিপশন লোড হচ্ছে...';
+
+  @override
+  String get prescriptionsLoadError =>
+      'প্রেসক্রিপশন লোড করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get prescriptionsLoadMore => 'আরও দেখুন';
+
+  @override
+  String get prescriptionsLoadMoreError => 'আরও প্রেসক্রিপশন লোড করা যায়নি।';
+
+  @override
+  String get prescriptionsEmptyTitle => 'এখনো কোনো প্রেসক্রিপশন নেই';
+
+  @override
+  String get prescriptionsEmptyMessage =>
+      'অ্যাপয়েন্টমেন্টের পর আপনার ডাক্তার যে ওষুধের তালিকা শেয়ার করবেন তা এখানে দেখা যাবে।';
+
+  @override
+  String prescriptionMedicinesCount(String count) {
+    return '$countটি ওষুধ';
+  }
+
+  @override
+  String get prescriptionStatusSent => 'পর্যালোচনা বাকি';
+
+  @override
+  String get prescriptionStatusConfirmed => 'নিশ্চিত';
+
+  @override
+  String get prescriptionStatusDeclined => 'প্রত্যাখ্যাত';
+
+  @override
+  String get prescriptionReviewTitle => 'প্রেসক্রিপশন পর্যালোচনা';
+
+  @override
+  String get prescriptionReviewLoading => 'প্রেসক্রিপশন লোড হচ্ছে...';
+
+  @override
+  String get prescriptionReviewNotFound => 'প্রেসক্রিপশন পাওয়া যায়নি।';
+
+  @override
+  String get prescriptionReviewLoadError => 'প্রেসক্রিপশন লোড করা যায়নি।';
+
+  @override
+  String get prescriptionAppointmentDateLabel => 'তারিখ';
+
+  @override
+  String get prescriptionDoctorNoteTitle => 'ডাক্তারের নোট';
+
+  @override
+  String get prescriptionMedicinesSectionTitle => 'ওষুধসমূহ';
+
+  @override
+  String prescriptionDurationDays(String days) {
+    return '$days দিন';
+  }
+
+  @override
+  String prescriptionEndDateLabel(String date) {
+    return '$date পর্যন্ত';
+  }
+
+  @override
+  String get prescriptionInteractionTitle => 'ওষুধ যাচাই নোট';
+
+  @override
+  String prescriptionInteractionPair(String newMed, String activeMed) {
+    return '$activeMed-এর সাথে $newMed';
+  }
+
+  @override
+  String get prescriptionInteractionAdviceFallback =>
+      'এই তালিকাটি ছোট এবং সম্পূর্ণ নয়। কোনো সতর্কতা না থাকা মানেই নিরাপদ নয়। অনুগ্রহ করে আপনার ডাক্তার বা ফার্মাসিস্টের পরামর্শ নিন।';
+
+  @override
+  String get prescriptionDisclaimerFallback =>
+      'এটি সেবাবন্ধুর মাধ্যমে আপনার ডাক্তারের শেয়ার করা ওষুধের তালিকা। এটি কোনো অফিসিয়াল প্রেসক্রিপশন নয়; আপনার মূল প্রেসক্রিপশনটি সংরক্ষণ করুন।';
+
+  @override
+  String get prescriptionAddAllButton => 'সব যোগ করুন';
+
+  @override
+  String prescriptionAddSelectedButton(String count) {
+    return 'নির্বাচিতগুলো যোগ করুন ($count)';
+  }
+
+  @override
+  String get prescriptionDeclineButton => 'প্রত্যাখ্যান করুন';
+
+  @override
+  String get prescriptionDeclineDialogTitle =>
+      'এই ওষুধের তালিকা প্রত্যাখ্যান করবেন?';
+
+  @override
+  String get prescriptionDeclineDialogMessage =>
+      'এই তালিকা থেকে কোনো ওষুধ আপনার তালিকায় যোগ করা হবে না।';
+
+  @override
+  String get prescriptionDeclineConfirmButton => 'প্রত্যাখ্যান করুন';
+
+  @override
+  String get prescriptionDeclineSuccess =>
+      'ওষুধের তালিকা প্রত্যাখ্যান করা হয়েছে।';
+
+  @override
+  String get prescriptionActionError =>
+      'কাজটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get prescriptionResultTitle => 'ওষুধের তালিকা হালনাগাদ হয়েছে';
+
+  @override
+  String prescriptionResultAddedCount(String count) {
+    return '$countটি ওষুধ আপনার তালিকায় যোগ হয়েছে';
+  }
+
+  @override
+  String prescriptionResultSkippedCount(String count) {
+    return '$countটি বাদ দেওয়া হয়েছে (ইতিমধ্যেই সক্রিয় আছে)';
+  }
+
+  @override
+  String get prescriptionResultRemindersUpdated =>
+      'আপনার ওষুধ ট্যাব, হোম ডোজ কার্ড এবং লোকাল রিমাইন্ডার হালনাগাদ হয়েছে।';
 }

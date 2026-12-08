@@ -9,6 +9,7 @@ import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
 import 'package:sheba_bondhu/features/chat/data/chat_repository.dart';
 import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
+import 'package:sheba_bondhu/features/doctor/providers/appointment_provider.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 import 'package:sheba_bondhu/features/readings/providers/reading_provider.dart';
 
@@ -430,6 +431,7 @@ class ChatNotifier extends AsyncNotifier<ChatViewState> {
     ref.invalidate(weeklyAdherenceProvider);
     ref.invalidate(healthSnapshotProvider);
     ref.invalidate(readingHistoryProvider);
+    ref.invalidate(appointmentListProvider);
     ref.invalidate(chatSessionsProvider);
   }
 

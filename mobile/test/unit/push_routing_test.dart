@@ -235,6 +235,58 @@ void main() {
         isNull,
       );
     });
+
+    test('appointment and prescription route to detail or list for patient only', () {
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'appointment', 'appointment_id': 'appt-1'},
+          userRole: 'patient',
+        ),
+        equals('/appointments/appt-1'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'appointment'},
+          userRole: 'patient',
+        ),
+        equals('/appointments'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'prescription', 'prescription_id': 'rx-1'},
+          userRole: 'patient',
+        ),
+        equals('/prescriptions/rx-1'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'prescription'},
+          userRole: 'patient',
+        ),
+        equals('/prescriptions'),
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'appointment', 'appointment_id': 'appt-1'},
+          userRole: 'guardian',
+        ),
+        isNull,
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'prescription', 'prescription_id': 'rx-1'},
+          userRole: 'doctor',
+        ),
+        isNull,
+      );
+      expect(
+        PushNotificationHandler.getRouteForPush(
+          data: {'type': 'prescription', 'prescription_id': 'rx-1'},
+          userRole: null,
+        ),
+        isNull,
+      );
+    });
   });
 
   group('Foreground Push Handling Tests', () {
@@ -483,6 +535,68 @@ void main() {
         equals('/guardian/patients/p-456'),
       );
     });
+
+    test(
+        'foreground appointment and prescription pushes show local notification for patient and ignore non-patient',
+        () async {
+      const apptMsg = RemoteMessage(
+        data: {'type': 'appointment', 'appointment_id': 'appt-77'},
+        notification: RemoteNotification(
+          title: 'Appointment Confirmed',
+          body: 'Your appointment request was confirmed.',
+        ),
+      );
+
+      String? apptBannerRoute;
+      bool apptRefreshed = false;
+      final handledAppt = await handler.handleForegroundMessage(
+        message: apptMsg,
+        userRole: 'patient',
+        onShowBanner: (route, _, _) => apptBannerRoute = route,
+        onRefresh: () => apptRefreshed = true,
+      );
+      expect(handledAppt, isTrue);
+      expect(apptBannerRoute, equals('/appointments/appt-77'));
+      expect(apptRefreshed, isTrue);
+      expect(fakeNotificationService.alertNotifications.length, equals(1));
+      expect(
+        fakeNotificationService.alertNotifications.first['payload'],
+        equals('/appointments/appt-77'),
+      );
+
+      const rxMsg = RemoteMessage(
+        data: {
+          'type': 'prescription',
+          'prescription_id': 'rx-88',
+          'appointment_id': 'appt-77',
+        },
+        notification: RemoteNotification(
+          title: 'New Medicine List Shared',
+          body: 'Open ShebaBondhu to review and confirm.',
+        ),
+      );
+
+      String? rxBannerRoute;
+      final handledRx = await handler.handleForegroundMessage(
+        message: rxMsg,
+        userRole: 'patient',
+        onShowBanner: (route, _, _) => rxBannerRoute = route,
+      );
+      expect(handledRx, isTrue);
+      expect(rxBannerRoute, equals('/prescriptions/rx-88'));
+      expect(fakeNotificationService.alertNotifications.length, equals(2));
+      expect(
+        fakeNotificationService.alertNotifications.last['payload'],
+        equals('/prescriptions/rx-88'),
+      );
+
+      final ignoredGuardian = await handler.handleForegroundMessage(
+        message: rxMsg,
+        userRole: 'guardian',
+      );
+      expect(ignoredGuardian, isFalse);
+      expect(fakeNotificationService.alertNotifications.length, equals(2));
+    });
   });
 
   group('Background & Terminated Tap Handling Tests', () {
@@ -594,6 +708,31 @@ void main() {
 
       expect(handled, isTrue);
       expect(navigatedRoute, equals('/family'));
+    });
+
+    test('tapping appointment and prescription push opens right screen for patient', () {
+      const apptMsg = RemoteMessage(
+        data: {'type': 'appointment', 'appointment_id': 'appt-42'},
+      );
+      String? route;
+      final handledAppt = handler.handleNotificationTap(
+        message: apptMsg,
+        userRole: 'patient',
+        navigate: (r) => route = r,
+      );
+      expect(handledAppt, isTrue);
+      expect(route, equals('/appointments/appt-42'));
+
+      const rxMsg = RemoteMessage(
+        data: {'type': 'prescription', 'prescription_id': 'rx-99'},
+      );
+      final handledRx = handler.handleNotificationTap(
+        message: rxMsg,
+        userRole: 'patient',
+        navigate: (r) => route = r,
+      );
+      expect(handledRx, isTrue);
+      expect(route, equals('/prescriptions/rx-99'));
     });
   });
 

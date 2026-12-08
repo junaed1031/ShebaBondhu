@@ -2069,4 +2069,406 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get doctorChamberSectionTitle => 'Chamber & Consultation';
+
+  @override
+  String get doctorTabSearch => 'Doctors';
+
+  @override
+  String get doctorTabAppointments => 'Appointments';
+
+  @override
+  String get doctorTabPrescriptions => 'Prescriptions';
+
+  @override
+  String get viewAction => 'View';
+
+  @override
+  String get appointmentRequestTitle => 'Request Appointment';
+
+  @override
+  String get appointmentPreferredDateLabel => 'Preferred date';
+
+  @override
+  String get appointmentPreferredDateHint =>
+      'Select a date (today to 60 days ahead)';
+
+  @override
+  String get appointmentDateRequiredError => 'Please select a preferred date.';
+
+  @override
+  String get appointmentDateRangeError =>
+      'Please choose a date between today and 60 days ahead.';
+
+  @override
+  String get appointmentTimePreferenceLabel => 'Time preference (optional)';
+
+  @override
+  String get appointmentTimeMorning => 'Morning';
+
+  @override
+  String get appointmentTimeAfternoon => 'Afternoon';
+
+  @override
+  String get appointmentTimeEvening => 'Evening';
+
+  @override
+  String get appointmentTimeExact => 'Exact time';
+
+  @override
+  String appointmentTimeExactSelected(String time) {
+    return 'Exact: $time';
+  }
+
+  @override
+  String get appointmentTimeNotSpecified => 'Not specified';
+
+  @override
+  String get appointmentTimeClear => 'Clear time';
+
+  @override
+  String get appointmentReasonLabel => 'Reason for appointment';
+
+  @override
+  String get appointmentReasonHint =>
+      'Briefly describe your symptoms or question';
+
+  @override
+  String get appointmentReasonRequiredError =>
+      'Please enter the reason for your appointment.';
+
+  @override
+  String appointmentReasonTooLongError(String max) {
+    return 'Reason must be at most $max characters.';
+  }
+
+  @override
+  String appointmentReasonCounter(String count, String max) {
+    return '$count/$max';
+  }
+
+  @override
+  String get appointmentShareSummaryTitle =>
+      'Share my health summary with the doctor';
+
+  @override
+  String get appointmentShareSummarySubtitle =>
+      'Allow the doctor to view your health summary. You can switch it off any time.';
+
+  @override
+  String get appointmentSubmitButton => 'Submit request';
+
+  @override
+  String get appointmentSubmitting => 'Submitting request...';
+
+  @override
+  String get appointmentRequestSuccess => 'Appointment request sent.';
+
+  @override
+  String get appointmentErrorLimitReached =>
+      'You already have 3 open appointments. Please complete or cancel one before requesting another.';
+
+  @override
+  String get appointmentErrorDuplicateOpen =>
+      'You already have an open appointment with this doctor.';
+
+  @override
+  String get appointmentErrorDoctorNotFound =>
+      'This doctor is currently unavailable for appointments.';
+
+  @override
+  String get appointmentErrorGeneric =>
+      'Could not send appointment request. Please try again.';
+
+  @override
+  String get myAppointmentsTitle => 'My Appointments';
+
+  @override
+  String get appointmentsSegmentUpcoming => 'Upcoming';
+
+  @override
+  String get appointmentsSegmentRequests => 'Requests';
+
+  @override
+  String get appointmentsSegmentPast => 'Past';
+
+  @override
+  String get appointmentsLoading => 'Loading appointments...';
+
+  @override
+  String get appointmentsLoadError =>
+      'Could not load appointments. Please try again.';
+
+  @override
+  String get appointmentsLoadMore => 'Load more';
+
+  @override
+  String get appointmentsLoadMoreError => 'Could not load more appointments.';
+
+  @override
+  String get appointmentsEmptyUpcomingTitle => 'No upcoming appointments';
+
+  @override
+  String get appointmentsEmptyUpcomingMessage =>
+      'Confirmed appointments with a scheduled time will appear here.';
+
+  @override
+  String get appointmentsEmptyRequestsTitle => 'No pending requests';
+
+  @override
+  String get appointmentsEmptyRequestsMessage =>
+      'Find a doctor to request an appointment.';
+
+  @override
+  String get appointmentsEmptyPastTitle => 'No past appointments';
+
+  @override
+  String get appointmentsEmptyPastMessage =>
+      'Completed, cancelled, declined, or expired appointments will appear here.';
+
+  @override
+  String get appointmentStatusRequested => 'Requested';
+
+  @override
+  String get appointmentStatusConfirmed => 'Confirmed';
+
+  @override
+  String get appointmentStatusCompleted => 'Completed';
+
+  @override
+  String get appointmentStatusCancelled => 'Cancelled';
+
+  @override
+  String get appointmentStatusRejected => 'Declined';
+
+  @override
+  String get appointmentStatusExpired => 'Expired';
+
+  @override
+  String get appointmentDetailTitle => 'Appointment Details';
+
+  @override
+  String get appointmentDetailLoading => 'Loading appointment details...';
+
+  @override
+  String get appointmentDetailNotFound => 'Appointment not found.';
+
+  @override
+  String get appointmentDetailLoadError =>
+      'Could not load appointment details.';
+
+  @override
+  String get appointmentScheduledTimeLabel => 'Scheduled time';
+
+  @override
+  String get appointmentPreferredDateValueLabel => 'Preferred date';
+
+  @override
+  String get appointmentPreferredTimeValueLabel => 'Preferred time';
+
+  @override
+  String get appointmentReasonSectionTitle => 'Reason';
+
+  @override
+  String get appointmentStatusNoteLabel => 'Note';
+
+  @override
+  String get appointmentTimelineTitle => 'Status timeline';
+
+  @override
+  String get appointmentTimelineRequested => 'Request sent';
+
+  @override
+  String get appointmentTimelineWaiting => 'Waiting for doctor confirmation';
+
+  @override
+  String get appointmentTimelineConfirmed => 'Confirmed by doctor';
+
+  @override
+  String get appointmentTimelineCompleted => 'Appointment completed';
+
+  @override
+  String get appointmentTimelineRejected => 'Declined by doctor';
+
+  @override
+  String get appointmentTimelineCancelledByPatient => 'Cancelled by you';
+
+  @override
+  String get appointmentTimelineCancelledByDoctor => 'Cancelled by doctor';
+
+  @override
+  String get appointmentTimelineCancelled => 'Cancelled';
+
+  @override
+  String get appointmentTimelineExpired =>
+      'Expired (preferred date passed without confirmation)';
+
+  @override
+  String get appointmentSummaryPermissionUpdated =>
+      'Health summary sharing preference updated.';
+
+  @override
+  String get appointmentSummaryPermissionError =>
+      'Could not update health summary sharing preference.';
+
+  @override
+  String get appointmentSummaryPermissionLocked =>
+      'Sharing preference can only be changed while the appointment is requested or confirmed.';
+
+  @override
+  String get appointmentCancelButton => 'Cancel appointment';
+
+  @override
+  String get appointmentCancelDialogTitle => 'Cancel this appointment?';
+
+  @override
+  String get appointmentCancelDialogMessage =>
+      'Are you sure you want to cancel this appointment?';
+
+  @override
+  String get appointmentCancelReasonLabel => 'Reason (optional)';
+
+  @override
+  String get appointmentCancelReasonHint => 'e.g. Need to reschedule';
+
+  @override
+  String get appointmentCancelKeepButton => 'Keep appointment';
+
+  @override
+  String get appointmentCancelConfirmButton => 'Yes, cancel';
+
+  @override
+  String get appointmentCancelSuccess => 'Appointment cancelled.';
+
+  @override
+  String get appointmentCancelError =>
+      'Could not cancel appointment. Please try again.';
+
+  @override
+  String get prescriptionsTitle => 'Prescriptions';
+
+  @override
+  String get prescriptionsLoading => 'Loading prescriptions...';
+
+  @override
+  String get prescriptionsLoadError =>
+      'Could not load prescriptions. Please try again.';
+
+  @override
+  String get prescriptionsLoadMore => 'Load more';
+
+  @override
+  String get prescriptionsLoadMoreError => 'Could not load more prescriptions.';
+
+  @override
+  String get prescriptionsEmptyTitle => 'No prescriptions yet';
+
+  @override
+  String get prescriptionsEmptyMessage =>
+      'Medicine lists shared by your doctor after an appointment will appear here.';
+
+  @override
+  String prescriptionMedicinesCount(String count) {
+    return '$count medicines';
+  }
+
+  @override
+  String get prescriptionStatusSent => 'Pending review';
+
+  @override
+  String get prescriptionStatusConfirmed => 'Confirmed';
+
+  @override
+  String get prescriptionStatusDeclined => 'Declined';
+
+  @override
+  String get prescriptionReviewTitle => 'Prescription Review';
+
+  @override
+  String get prescriptionReviewLoading => 'Loading prescription...';
+
+  @override
+  String get prescriptionReviewNotFound => 'Prescription not found.';
+
+  @override
+  String get prescriptionReviewLoadError => 'Could not load prescription.';
+
+  @override
+  String get prescriptionAppointmentDateLabel => 'Date';
+
+  @override
+  String get prescriptionDoctorNoteTitle => 'Doctor\'s note';
+
+  @override
+  String get prescriptionMedicinesSectionTitle => 'Medicines';
+
+  @override
+  String prescriptionDurationDays(String days) {
+    return '$days days';
+  }
+
+  @override
+  String prescriptionEndDateLabel(String date) {
+    return 'Until $date';
+  }
+
+  @override
+  String get prescriptionInteractionTitle => 'Medicine check notes';
+
+  @override
+  String prescriptionInteractionPair(String newMed, String activeMed) {
+    return '$newMed with $activeMed';
+  }
+
+  @override
+  String get prescriptionInteractionAdviceFallback =>
+      'This list is small and not complete. No warning does not mean it is safe. Please ask your doctor or pharmacist.';
+
+  @override
+  String get prescriptionDisclaimerFallback =>
+      'This is the medicine list shared by your doctor through ShebaBondhu. It is not an official prescription; keep your official prescription.';
+
+  @override
+  String get prescriptionAddAllButton => 'Add all';
+
+  @override
+  String prescriptionAddSelectedButton(String count) {
+    return 'Add selected ($count)';
+  }
+
+  @override
+  String get prescriptionDeclineButton => 'Decline';
+
+  @override
+  String get prescriptionDeclineDialogTitle => 'Decline this medicine list?';
+
+  @override
+  String get prescriptionDeclineDialogMessage =>
+      'None of these medicines will be added to your medicine list.';
+
+  @override
+  String get prescriptionDeclineConfirmButton => 'Decline';
+
+  @override
+  String get prescriptionDeclineSuccess => 'Medicine list declined.';
+
+  @override
+  String get prescriptionActionError =>
+      'Could not complete request. Please try again.';
+
+  @override
+  String get prescriptionResultTitle => 'Medicines updated';
+
+  @override
+  String prescriptionResultAddedCount(String count) {
+    return '$count added to your medicines';
+  }
+
+  @override
+  String prescriptionResultSkippedCount(String count) {
+    return '$count skipped (already active)';
+  }
+
+  @override
+  String get prescriptionResultRemindersUpdated =>
+      'Your Medicine tab, Home dose card, and local reminders have been updated.';
 }

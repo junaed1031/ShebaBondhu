@@ -82,6 +82,28 @@ class PushNotificationHandler {
       return '/medicines';
     }
 
+    if (type == 'appointment') {
+      if (userRole != 'patient') {
+        return null;
+      }
+      final appointmentId = (data['appointment_id'] as String?)?.trim();
+      if (appointmentId != null && appointmentId.isNotEmpty) {
+        return '/appointments/${Uri.encodeComponent(appointmentId)}';
+      }
+      return '/appointments';
+    }
+
+    if (type == 'prescription') {
+      if (userRole != 'patient') {
+        return null;
+      }
+      final prescriptionId = (data['prescription_id'] as String?)?.trim();
+      if (prescriptionId != null && prescriptionId.isNotEmpty) {
+        return '/prescriptions/${Uri.encodeComponent(prescriptionId)}';
+      }
+      return '/prescriptions';
+    }
+
     // Default: family connection push types open the Family screen
     return '/family';
   }
@@ -164,6 +186,29 @@ class PushNotificationHandler {
         body: body,
         payload: route,
         languageCode: languageCode,
+      );
+
+      onShowBanner?.call(route, title, body);
+      onRefresh?.call();
+      return true;
+    }
+
+    if (type == 'appointment' || type == 'prescription') {
+      if (userRole != 'patient') {
+        debugPrint('Ignoring $type push because user is not a patient');
+        return false;
+      }
+
+      final route = getRouteForPush(
+            data: message.data,
+            userRole: userRole,
+          ) ??
+          (type == 'appointment' ? '/appointments' : '/prescriptions');
+
+      await _notificationService.showAlertNotification(
+        title: title,
+        body: body,
+        payload: route,
       );
 
       onShowBanner?.call(route, title, body);
