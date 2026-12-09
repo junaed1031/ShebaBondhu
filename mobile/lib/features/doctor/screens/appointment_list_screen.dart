@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/doctor/data/appointment_formatters.dart';
 import 'package:sheba_bondhu/features/doctor/data/appointment_models.dart';
@@ -117,6 +120,16 @@ class _AppointmentListViewState extends ConsumerState<AppointmentListView> {
     }
   }
 
+  String _extractErrorCode(Object error) {
+    if (error is ApiException) {
+      return error.code;
+    }
+    if (error is DioException) {
+      return ApiException.fromDioException(error).code;
+    }
+    return error.runtimeType.toString();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n =
@@ -168,16 +181,21 @@ class _AppointmentListViewState extends ConsumerState<AppointmentListView> {
                 message: l10n.appointmentsLoading,
               ),
             ),
-            error: (_, _) => AppCard(
-              child: ErrorStateView(
-                key: const Key('appointments_error'),
-                message: l10n.appointmentsLoadError,
-                retryLabel: l10n.retry,
-                retryButtonKey: const Key('appointments_retry_button'),
-                onRetry: () =>
-                    ref.read(appointmentListProvider.notifier).refresh(),
-              ),
-            ),
+            error: (error, _) {
+              final errorMessage = kDebugMode
+                  ? '${l10n.appointmentsLoadError} (${_extractErrorCode(error)})'
+                  : l10n.appointmentsLoadError;
+              return AppCard(
+                child: ErrorStateView(
+                  key: const Key('appointments_error'),
+                  message: errorMessage,
+                  retryLabel: l10n.retry,
+                  retryButtonKey: const Key('appointments_retry_button'),
+                  onRetry: () =>
+                      ref.read(appointmentListProvider.notifier).refresh(),
+                ),
+              );
+            },
             data: (data) {
               final items = _filterBySegment(data.appointments);
               if (items.isEmpty) {
@@ -328,7 +346,9 @@ class _AppointmentListViewState extends ConsumerState<AppointmentListView> {
                   else if (data.loadMoreError != null)
                     AppCard(
                       child: ErrorStateView(
-                        message: l10n.appointmentsLoadMoreError,
+                        message: kDebugMode
+                            ? '${l10n.appointmentsLoadMoreError} (${_extractErrorCode(data.loadMoreError!)})'
+                            : l10n.appointmentsLoadMoreError,
                         retryLabel: l10n.retry,
                         onRetry: () => ref
                             .read(appointmentListProvider.notifier)

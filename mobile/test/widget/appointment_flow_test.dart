@@ -514,5 +514,67 @@ void main() {
         expect(find.text('Cancelled by you'), findsOneWidget);
       },
     );
+
+    testWidgets(
+      'My Appointments debugPrints DioException details and shows error code in debug builds',
+      (WidgetTester tester) async {
+        setPhoneViewport(tester);
+        final logs = <String>[];
+        final originalDebugPrint = debugPrint;
+        debugPrint = (String? message, {int? wrapWidth}) {
+          if (message != null) {
+            logs.add(message);
+          }
+        };
+
+        try {
+          final dioError = DioException(
+            requestOptions: RequestOptions(path: '/appointments'),
+            response: Response(
+              requestOptions: RequestOptions(path: '/appointments'),
+              statusCode: 500,
+              data: <String, dynamic>{
+                'error': <String, dynamic>{
+                  'code': 'INTERNAL_ERROR',
+                  'message': 'An unexpected error occurred',
+                },
+              },
+            ),
+            type: DioExceptionType.badResponse,
+          );
+
+          final repo = _FakeAppointmentRepository()..listError = dioError;
+
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                appointmentRepositoryProvider.overrideWithValue(repo),
+              ],
+              child: const MaterialApp(
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                locale: Locale('en'),
+                home: AppointmentListScreen(),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(find.byKey(const Key('appointments_error')), findsOneWidget);
+          expect(find.textContaining('INTERNAL_ERROR'), findsOneWidget);
+          expect(
+            logs.any(
+              (line) =>
+                  line.contains('500') &&
+                  line.contains('INTERNAL_ERROR') &&
+                  line.contains('An unexpected error occurred'),
+            ),
+            isTrue,
+          );
+        } finally {
+          debugPrint = originalDebugPrint;
+        }
+      },
+    );
   });
 }

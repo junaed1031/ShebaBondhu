@@ -1,15 +1,26 @@
+import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import datetime, timedelta
+import json
+import logging
+from pathlib import Path
 import threading
+from types import SimpleNamespace
 from typing import Any, Iterator
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 from app.core.datetime_utils import DHAKA_TZ, to_iso_dhaka
+from app.core.errors import unhandled_exception_handler
 from app.modules.appointment.repository import append_status_history
 from app.modules.appointment.router import get_now as appointment_get_now
+from app.modules.appointment.schemas import (
+    AppointmentListResponse,
+    to_patient_appointment_view,
+)
 from app.modules.notification.channels.base import NotificationChannel
 from app.modules.notification.schemas import NotificationMessage
 from app.modules.notification.service import (
@@ -1075,3 +1086,150 @@ def test_race_two_confirms_one_wins(
     stored = fake_db.store["appointments"][appt_id]
     assert stored["status"] == "confirmed"
     assert [e["status"] for e in stored["status_history"]] == ["requested", "confirmed"]
+
+
+# 27. test_get_appointments_serializes_exact_post_created_document
+def test_get_appointments_serializes_exact_post_created_document(
+    client: TestClient, test_app: Any, fake_db: FakeFirestore
+) -> None:
+    _seed_user(fake_db, "pat-1", role="patient", name="Rahela Begum", language="en")
+    _seed_doctor(fake_db, "doc-1", name="Dr. Nasrin Akter", specialty="medicine")
+    _seed_doctor(fake_db, "doc-2", name="Dr. Karim", specialty=None)
+
+    res_with_none_time = _create_appt(
+        client,
+        test_app,
+        doctor_id="doc-2",
+        preferred_date="2026-12-10",
+        preferred_time=None,
+        reason="General checkup",
+        allow_summary=False,
+    )
+    assert res_with_none_time.status_code == 201
+    appt_none_id = res_with_none_time.json()["id"]
+
+    res_with_window = _create_appt(
+        client,
+        test_app,
+        doctor_id="doc-1",
+        preferred_date="2026-12-11",
+        preferred_time="morning",
+        reason="Diabetes follow-up",
+        allow_summary=True,
+    )
+    assert res_with_window.status_code == 201
+    appt_win_id = res_with_window.json()["id"]
+
+    # Verify the exact raw Firestore documents written by POST /appointments serialize cleanly.
+    raw_docs = [
+        dict(fake_db.store["appointments"][appt_win_id]),
+        dict(fake_db.store["appointments"][appt_none_id]),
+    ]
+    assert raw_docs[1]["preferred_time"] is None
+    assert raw_docs[1]["scheduled_at"] is None
+    assert raw_docs[1]["status_reason"] is None
+    assert raw_docs[1]["cancelled_by"] is None
+    assert raw_docs[1]["specialty"] is None
+
+    views = [
+        to_patient_appointment_view(doc, FIXED_NOW, language="en") for doc in raw_docs
+    ]
+    validated = AppointmentListResponse.model_validate(
+        {"appointments": views, "next_cursor": None}
+    )
+    assert len(validated.appointments) == 2
+
+    with _as_user(test_app, "pat-1"):
+        list_res = client.get(
+            "/appointments",
+            params={"limit": 50},
+            headers=_headers("pat-1"),
+        )
+    assert list_res.status_code == 200
+    payload = list_res.json()
+    assert payload["next_cursor"] is None
+    by_id = {item["id"]: item for item in payload["appointments"]}
+    assert set(by_id.keys()) == {appt_none_id, appt_win_id}
+    assert by_id[appt_none_id]["preferred_time"] is None
+    assert by_id[appt_none_id]["scheduled_at"] is None
+    assert by_id[appt_none_id]["specialty"] is None
+    assert by_id[appt_none_id]["status"] == "requested"
+    assert by_id[appt_win_id]["preferred_time"] == "morning"
+    assert by_id[appt_win_id]["specialty_name"] == "Medicine"
+
+
+# 28. test_appointments_composite_indexes_defined_in_firestore_indexes_json
+def test_appointments_composite_indexes_defined_in_firestore_indexes_json() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    indexes_file = repo_root / "firestore.indexes.json"
+    assert indexes_file.exists(), "firestore.indexes.json must exist at repo root"
+
+    data = json.loads(indexes_file.read_text(encoding="utf-8"))
+    appt_indexes = [
+        tuple((f["fieldPath"], f["order"]) for f in idx["fields"])
+        for idx in data.get("indexes", [])
+        if idx.get("collectionGroup") == "appointments"
+        and idx.get("queryScope") == "COLLECTION"
+    ]
+    expected = {
+        (("patient_id", "ASCENDING"), ("created_at", "DESCENDING")),
+        (("doctor_id", "ASCENDING"), ("created_at", "DESCENDING")),
+        (
+            ("patient_id", "ASCENDING"),
+            ("status", "ASCENDING"),
+            ("created_at", "DESCENDING"),
+        ),
+        (
+            ("doctor_id", "ASCENDING"),
+            ("status", "ASCENDING"),
+            ("created_at", "DESCENDING"),
+        ),
+    }
+    assert expected.issubset(set(appt_indexes))
+
+
+# 29. test_unhandled_exception_handler_logs_class_and_message_only_in_development
+def test_unhandled_exception_handler_logs_class_and_message_only_in_development(
+    caplog: Any,
+) -> None:
+    request = Request(
+        {
+            "type": "http",
+            "method": "GET",
+            "path": "/appointments",
+            "headers": [],
+        }
+    )
+
+    with caplog.at_level(logging.ERROR, logger="app.core.errors"):
+        with patch(
+            "app.core.errors.get_settings",
+            return_value=SimpleNamespace(APP_ENV="development"),
+        ):
+            resp_dev = asyncio.run(
+                unhandled_exception_handler(
+                    request, RuntimeError("400 The query requires an index")
+                )
+            )
+
+    assert resp_dev.status_code == 500
+    assert json.loads(resp_dev.body)["error"]["code"] == "INTERNAL_ERROR"
+    assert "RuntimeError" in caplog.text
+    assert "400 The query requires an index" in caplog.text
+
+    caplog.clear()
+    with caplog.at_level(logging.ERROR, logger="app.core.errors"):
+        with patch(
+            "app.core.errors.get_settings",
+            return_value=SimpleNamespace(APP_ENV="production"),
+        ):
+            resp_prod = asyncio.run(
+                unhandled_exception_handler(
+                    request, RuntimeError("secret-prod-detail-do-not-log")
+                )
+            )
+
+    assert resp_prod.status_code == 500
+    assert json.loads(resp_prod.body)["error"]["code"] == "INTERNAL_ERROR"
+    assert "RuntimeError" in caplog.text
+    assert "secret-prod-detail-do-not-log" not in caplog.text

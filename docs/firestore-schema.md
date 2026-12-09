@@ -876,6 +876,19 @@ In `firestore.indexes.json`:
 ]
 ```
 
+These 4 index definitions are checked into the repo root at `firestore.indexes.json`.
+
+#### Deploy steps (Firebase CLI)
+1. From the repo root, select your Firebase project (`firebase use <PROJECT_ID>`).
+2. Deploy the indexes:
+   ```bash
+   firebase deploy --only firestore:indexes
+   ```
+3. Wait for each index status in Firebase Console (**Firestore Database > Indexes > Composite**) to transition from `Building` to `Enabled`.
+
+#### Alternative: Firebase Console (UI)
+If you prefer creating them manually, open **Build > Firestore Database > Indexes > Composite > Create Index**, set **Collection ID** to `appointments` and **Query scope** to **Collection**, and add the field pairs above (`ASCENDING` / `DESCENDING` as listed).
+
 ### Composite Indexes for Prescriptions (`GET /prescriptions`)
 
 Querying the top-level `prescriptions` collection by `patient_id` or `doctor_id`, optionally filtered by `status`, and sorted by `created_at` DESC uses the same 4 collection-scoped composite indexes on `prescriptions`:

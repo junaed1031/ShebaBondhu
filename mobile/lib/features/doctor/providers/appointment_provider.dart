@@ -1,9 +1,42 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/features/doctor/data/appointment_models.dart';
 import 'package:sheba_bondhu/features/doctor/data/appointment_repository.dart';
 import 'package:sheba_bondhu/features/medicine/data/dose_tracking_utils.dart';
+
+void _debugLogAppointmentError(String operation, Object error) {
+  if (error is DioException) {
+    final statusCode = error.response?.statusCode;
+    final data = error.response?.data;
+    String? code;
+    String? message;
+    if (data is Map<String, dynamic> && data['error'] is Map<String, dynamic>) {
+      final err = data['error'] as Map<String, dynamic>;
+      code = err['code']?.toString();
+      message = err['message']?.toString();
+    }
+    message ??= error.message;
+    debugPrint(
+      '[AppointmentListNotifier.$operation] DioException '
+      'status=$statusCode code=$code message=$message',
+    );
+    return;
+  }
+  if (error is ApiException) {
+    debugPrint(
+      '[AppointmentListNotifier.$operation] ApiException '
+      'status=${error.statusCode} code=${error.code} message=${error.message}',
+    );
+    return;
+  }
+  debugPrint(
+    '[AppointmentListNotifier.$operation] Error type=${error.runtimeType}',
+  );
+}
 
 /// Clock provider for appointment request date bounds (overrideable in tests).
 final appointmentClockProvider = Provider<DateTime Function()>((ref) {
@@ -49,22 +82,32 @@ class AppointmentListNotifier extends AsyncNotifier<AppointmentListState> {
   @override
   FutureOr<AppointmentListState> build() async {
     final repo = ref.watch(appointmentRepositoryProvider);
-    final res = await repo.listAppointments(limit: pageLimit);
-    return AppointmentListState(
-      appointments: res.appointments,
-      nextCursor: res.nextCursor,
-    );
+    try {
+      final res = await repo.listAppointments(limit: pageLimit);
+      return AppointmentListState(
+        appointments: res.appointments,
+        nextCursor: res.nextCursor,
+      );
+    } catch (e) {
+      _debugLogAppointmentError('build', e);
+      rethrow;
+    }
   }
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
       final repo = ref.read(appointmentRepositoryProvider);
-      final res = await repo.listAppointments(limit: pageLimit);
-      return AppointmentListState(
-        appointments: res.appointments,
-        nextCursor: res.nextCursor,
-      );
+      try {
+        final res = await repo.listAppointments(limit: pageLimit);
+        return AppointmentListState(
+          appointments: res.appointments,
+          nextCursor: res.nextCursor,
+        );
+      } catch (e) {
+        _debugLogAppointmentError('refresh', e);
+        rethrow;
+      }
     });
   }
 
@@ -103,6 +146,7 @@ class AppointmentListNotifier extends AsyncNotifier<AppointmentListState> {
         ),
       );
     } catch (e) {
+      _debugLogAppointmentError('loadMore', e);
       if (!ref.mounted) return;
       state = AsyncValue.data(
         current.copyWith(
