@@ -303,6 +303,7 @@ class NotificationService {
   static bool pendingFamilyTabNavigation = false;
   static bool pendingHomeTabNavigation = false;
   static String? pendingPatientDashboardRoute;
+  static String? pendingDetailRoute;
 
   static const String takenActionId = 'mark_taken';
   static const String openAppActionId = 'open_app_taken';
@@ -401,6 +402,11 @@ class NotificationService {
     final payload = response.payload;
     if (payload != null && payload.startsWith('/guardian/patients/')) {
       openPatientDashboard(payload);
+    } else if (payload != null &&
+        (payload.startsWith('/appointments') ||
+            payload.startsWith('/prescriptions') ||
+            payload.startsWith('/doctor-home/'))) {
+      openDetailRoute(payload);
     } else if (payload != null && payload.startsWith('/medicines')) {
       openMedicineTab(doseLogId: extractDoseLogIdFromPayload(payload));
     } else if (payload != null && payload.trimLeft().startsWith('{')) {
@@ -417,6 +423,26 @@ class NotificationService {
       openHomeScreen();
     } else {
       openMedicineTab();
+    }
+  }
+
+  /// Opens a patient detail route (e.g. appointment or prescription) using the root navigator context.
+  static void openDetailRoute(String route) {
+    final context = rootNavigatorKey.currentContext;
+    if (context != null) {
+      try {
+        final router = GoRouter.of(context);
+        final currentPath =
+            router.routerDelegate.currentConfiguration.uri.path;
+        if (currentPath != route) {
+          router.push(route);
+        }
+      } catch (e) {
+        debugPrint('Navigation to $route error: $e');
+        pendingDetailRoute = route;
+      }
+    } else {
+      pendingDetailRoute = route;
     }
   }
 
@@ -624,6 +650,12 @@ class NotificationService {
         if (payload != null && payload.startsWith('/guardian/patients/')) {
           pendingPatientDashboardRoute = payload;
           openPatientDashboard(payload);
+        } else if (payload != null &&
+            (payload.startsWith('/appointments') ||
+                payload.startsWith('/prescriptions') ||
+                payload.startsWith('/doctor-home/'))) {
+          pendingDetailRoute = payload;
+          openDetailRoute(payload);
         } else if (payload != null &&
             (payload.startsWith('/medicines') ||
                 payload.trimLeft().startsWith('{'))) {

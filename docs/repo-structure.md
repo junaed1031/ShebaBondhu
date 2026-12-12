@@ -106,10 +106,17 @@ ShebaBondhu/
 │   │   │   │
 │   │   │   ├── appointment/                 # Appointment requests and management
 │   │   │   │   ├── __init__.py
-│   │   │   │   ├── router.py                # POST request, PATCH status, GET list
-│   │   │   │   ├── service.py               # Request/confirm/cancel logic
-│   │   │   │   ├── schemas.py               # AppointmentRequest, AppointmentStatus
-│   │   │   │   └── repository.py            # Appointment document CRUD
+│   │   │   │   ├── router.py                # POST /appointments, GET list/detail, /confirm, /reject, /cancel, /complete, PATCH /summary-permission
+│   │   │   │   ├── service.py               # Transactional lifecycle, visibility allowlists, generic push hooks
+│   │   │   │   ├── schemas.py               # AppointmentCreateRequest, Patient/Doctor views
+│   │   │   │   └── repository.py            # Transactional appointment CRUD & queries
+│   │   │   │
+│   │   │   ├── prescription/                # Doctor-shared text prescriptions & patient confirmation
+│   │   │   │   ├── __init__.py
+│   │   │   │   ├── router.py                # POST /appointments/{id}/prescriptions, GET /prescriptions/{id}, /confirm, /decline
+│   │   │   │   ├── service.py               # Verified interaction review, MedicineService integration, generic push hooks
+│   │   │   │   ├── schemas.py               # PrescriptionCreateRequest, review & confirmation schemas
+│   │   │   │   └── repository.py            # Transactional prescription CRUD & idempotent confirm/decline
 │   │   │   │
 │   │   │   ├── guardian/                    # Guardian connections and data sharing
 │   │   │   │   ├── __init__.py
@@ -171,6 +178,8 @@ ShebaBondhu/
 │   │       ├── doctor_match.py              # Doctor suggestions, PDF trigger (Phase 5)
 │   │       ├── tools/                       # Domain tools registered into Tool Registry
 │   │       │   ├── __init__.py              # Registers tools (doctor/family/records tools added in later slices)
+│   │       │   ├── appointment_tools.py     # Appointment chat tools (request_appointment, list_appointments)
+│   │       │   ├── doctor_tools.py          # Doctor search chat tool (search_doctors)
 │   │       │   ├── medicine_tools.py        # Medicine Agent v2 tools (add/update/deactivate/list/doses/undo)
 │   │       │   └── reading_tools.py         # Health tracking tools (record_reading, get_latest_readings)
 │   │       ├── prompts/                     # System prompts and prompt templates

@@ -8,6 +8,7 @@ from fastapi import FastAPI, Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
 from app.core.errors import register_error_handlers
+from app.modules.appointment.router import router as appointment_router
 from app.modules.auth.router import router as auth_router
 from app.modules.chat.router import router as chat_router
 from app.modules.cron.router import router as cron_router
@@ -16,6 +17,7 @@ from app.modules.guardian.router import router as guardian_router
 from app.modules.health.router import router as health_router
 from app.modules.medicine.router import router as medicine_router
 from app.modules.notification.router import router as notification_router
+from app.modules.prescription.router import router as prescription_router
 from app.modules.profile.router import router as profile_router
 from app.modules.readings.router import router as readings_router
 
@@ -132,6 +134,8 @@ def create_app() -> FastAPI:
     application.include_router(readings_router)
     application.include_router(chat_router)
     application.include_router(doctor_router)
+    application.include_router(appointment_router)
+    application.include_router(prescription_router)
     application.include_router(cron_router)
 
     return application

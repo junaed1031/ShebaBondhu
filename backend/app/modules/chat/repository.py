@@ -169,6 +169,7 @@ class ChatRepository:
         user_msg_doc: dict[str, Any],
         assistant_msg_doc: dict[str, Any],
         now_iso: str,
+        last_doctor_results: list[dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """
         Atomically create/update the chat session and store both user and assistant messages.
@@ -214,6 +215,13 @@ class ChatRepository:
                     "last_severity": assistant_msg_doc.get("severity"),
                     "message_count": base_seq + 2,
                 }
+
+            if last_doctor_results is not None:
+                doctor_cards = [dict(d) for d in last_doctor_results if isinstance(d, dict)]
+                session_doc["last_doctor_results"] = doctor_cards
+                session_doc["last_doctor_ids"] = [
+                    str(d["id"]) for d in doctor_cards if d.get("id")
+                ]
 
             user_payload = dict(user_msg_doc)
             user_payload["seq"] = base_seq + 1

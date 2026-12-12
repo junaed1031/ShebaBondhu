@@ -308,7 +308,7 @@ void main() {
         expect(repo.searchCalls.last.city, isNull);
         expect(repo.searchCalls.last.area, isNull);
 
-        // Tap card -> opens DoctorProfileScreen with all public fields, disabled appointment button, NO call button
+        // Tap card -> opens DoctorProfileScreen with all public fields, enabled appointment button, NO call button
         await tester.tap(find.byKey(const Key('doctor_card_dr-1')));
         await tester.pumpAndSettle();
 
@@ -318,13 +318,19 @@ void main() {
         final appointmentButton = tester.widget<FilledButton>(
           find.byKey(const Key('doctor_request_appointment_button')),
         );
-        expect(appointmentButton.onPressed, isNull);
+        expect(appointmentButton.onPressed, isNotNull);
         expect(
           find.byKey(const Key('doctor_request_appointment_hint')),
-          findsOneWidget,
+          findsNothing,
         );
-        expect(find.text('Coming soon'), findsOneWidget);
+        expect(find.text('Coming soon'), findsNothing);
         expect(find.textContaining('Call chamber'), findsNothing);
+
+        await tester.tap(
+          find.byKey(const Key('doctor_request_appointment_button')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Request Appointment'), findsOneWidget);
       },
     );
 

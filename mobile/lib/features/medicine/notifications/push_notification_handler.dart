@@ -82,6 +82,40 @@ class PushNotificationHandler {
       return '/medicines';
     }
 
+    if (type == 'appointment') {
+      final appointmentId = (data['appointment_id'] as String?)?.trim();
+      if (userRole == 'patient') {
+        if (appointmentId != null && appointmentId.isNotEmpty) {
+          return '/appointments/${Uri.encodeComponent(appointmentId)}';
+        }
+        return '/appointments';
+      }
+      if (userRole == 'doctor') {
+        if (appointmentId != null && appointmentId.isNotEmpty) {
+          return '/doctor-home/appointments/${Uri.encodeComponent(appointmentId)}';
+        }
+        return '/home';
+      }
+      return null;
+    }
+
+    if (type == 'prescription') {
+      final prescriptionId = (data['prescription_id'] as String?)?.trim();
+      if (userRole == 'patient') {
+        if (prescriptionId != null && prescriptionId.isNotEmpty) {
+          return '/prescriptions/${Uri.encodeComponent(prescriptionId)}';
+        }
+        return '/prescriptions';
+      }
+      if (userRole == 'doctor') {
+        if (prescriptionId != null && prescriptionId.isNotEmpty) {
+          return '/doctor-home/prescriptions/${Uri.encodeComponent(prescriptionId)}';
+        }
+        return '/doctor-home/prescriptions';
+      }
+      return null;
+    }
+
     // Default: family connection push types open the Family screen
     return '/family';
   }
@@ -164,6 +198,33 @@ class PushNotificationHandler {
         body: body,
         payload: route,
         languageCode: languageCode,
+      );
+
+      onShowBanner?.call(route, title, body);
+      onRefresh?.call();
+      return true;
+    }
+
+    if (type == 'appointment' || type == 'prescription') {
+      if (userRole != 'patient' && userRole != 'doctor') {
+        debugPrint('Ignoring $type push for role: $userRole');
+        return false;
+      }
+
+      final route = getRouteForPush(
+            data: message.data,
+            userRole: userRole,
+          ) ??
+          (userRole == 'doctor'
+              ? (type == 'appointment'
+                  ? '/home'
+                  : '/doctor-home/prescriptions')
+              : (type == 'appointment' ? '/appointments' : '/prescriptions'));
+
+      await _notificationService.showAlertNotification(
+        title: title,
+        body: body,
+        payload: route,
       );
 
       onShowBanner?.call(route, title, body);

@@ -42,6 +42,9 @@ firestore-root/
 ├── appointments/                   # Appointment requests and bookings
 │   └── {appointment_id}
 │
+├── prescriptions/                  # Doctor-shared medicine lists (Slice 5.2 Part 2)
+│   └── {prescription_id}
+│
 ├── alerts/                         # Notification history (all types)
 │   └── {alert_id}
 │
@@ -299,6 +302,8 @@ One document per scheduled dose instance per day. **Doc ID is deterministic:** `
 | `is_active` | boolean | ✓ | |
 | `last_severity` | string | | Latest triage severity in this session |
 | `message_count` | number | ✓ | Total messages (denormalized) |
+| `last_doctor_ids` | array\<string\> | | Doctor IDs from the most recent `search_doctors` tool call in this session |
+| `last_doctor_results` | array\<map\> | | Compact doctor cards from the most recent `search_doctors` tool call in this session |
 
 ### 2.6 `users/{user_id}/chat_sessions/{session_id}/messages/{message_id}`
 
@@ -416,17 +421,26 @@ Doc ID is the date string: `"2026-10-22"`.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `id` | string | ✓ | Auto-generated |
+| `id` | string | ✓ | Auto-generated (`appt-...`) |
 | `patient_id` | string | ✓ | Patient UID |
 | `doctor_id` | string | ✓ | Doctor UID |
-| `patient_name` | string | ✓ | Denormalized |
-| `doctor_name` | string | ✓ | Denormalized |
-| `specialty` | string | ✓ | Denormalized |
-| `status` | string | ✓ | "requested" / "confirmed" / "completed" / "cancelled" |
-| `requested_date` | timestamp | | Preferred appointment date |
-| `confirmed_date` | timestamp | | Confirmed date/time |
-| `notes` | string | | Patient's message to doctor |
-| `patient_allows_summary` | boolean | ✓ | Patient permits doctor to view PDF |
+| `patient_name` | string | ✓ | Denormalized patient display name |
+| `doctor_name` | string | ✓ | Denormalized doctor display name |
+| `specialty` | string | | Denormalized doctor specialty ID |
+| `specialty_other` | string | | Denormalized custom specialty when `specialty == "other"` |
+| `status` | string | ✓ | `"requested"` / `"confirmed"` / `"rejected"` / `"cancelled"` / `"completed"` (`"expired"` is computed on read when `status == "requested"` and `preferred_date < today` in `Asia/Dhaka`) |
+| `preferred_date` | string | ✓ | Preferred appointment date (`"YYYY-MM-DD"`, `Asia/Dhaka`, today..today+60 days) |
+| `preferred_time` | string | | Optional time window (`"morning"` / `"afternoon"` / `"evening"`) or exact `"HH:MM"` |
+| `scheduled_at` | timestamp | | Confirmed ISO 8601 datetime (`+06:00`), set when doctor confirms |
+| `reason` | string | ✓ | Patient's appointment reason (max 300 characters) |
+| `allow_summary` | boolean | ✓ | Patient permits doctor to view health summary PDF (default `false`) |
+| `status_reason` | string | | Optional reason provided on `reject` or `cancel` |
+| `cancelled_by` | string | | `"patient"` or `"doctor"` when `status == "cancelled"` |
+| `confirmed_at` | timestamp | | When doctor confirmed |
+| `rejected_at` | timestamp | | When doctor rejected |
+| `cancelled_at` | timestamp | | When patient or doctor cancelled |
+| `completed_at` | timestamp | | When doctor marked completed |
+| `status_history` | array\<map\> | ✓ | Transition audit trail `[{ status, at, by }]`, capped at 10 entries |
 | `created_at` | timestamp | ✓ | |
 | `updated_at` | timestamp | ✓ | |
 
@@ -558,30 +572,56 @@ Staged write actions proposed by the agent runtime (Slice 4.4). Write tools neve
 
 ---
 
+### 2.15 `prescriptions/{prescription_id}`
+
+Text-only medicine lists shared by a doctor for a confirmed or completed appointment. Patients review interactions and confirm to add selected items to `users/{patient_id}/medicines`.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | string | ✓ | Auto-generated (`rx-...`) |
+| `appointment_id` | string | ✓ | Owning `appointments/{id}` reference |
+| `patient_id` | string | ✓ | Patient UID |
+| `doctor_id` | string | ✓ | Doctor UID |
+| `doctor_name` | string | ✓ | Denormalized doctor display name |
+| `patient_name` | string | ✓ | Denormalized patient display name |
+| `appointment_date` | string | ✓ | `"YYYY-MM-DD"` in `Asia/Dhaka` |
+| `items` | array\<map\> | ✓ | 1–10 items: `{ id, medicine_name, dose_text, times, frequency_note, resolved_times, instructions, duration_days, end_date }` |
+| `doctor_note` | string | | Optional doctor note (max 500 chars) |
+| `status` | string | ✓ | `"sent"` / `"confirmed"` / `"declined"` |
+| `selected_item_ids` | array\<string\> | | Selected item IDs recorded on confirmation |
+| `confirm_result` | map | | Stored confirmation result (`added`, `skipped`, etc.) for idempotent replay |
+| `confirmed_at` | timestamp | | When patient confirmed |
+| `declined_at` | timestamp | | When patient declined |
+| `created_at` | timestamp | ✓ | |
+| `updated_at` | timestamp | ✓ | |
+
+---
+
 ## 3. Required Indexes
 
-Firestore automatically indexes each field. The following **composite indexes** are needed for multi-field queries:
+Firestore automatically indexes each field for single-field equality/range/sort queries. All **13** composite and collection-group indexes below are checked into `firestore.indexes.json` at the repo root (with `"fieldOverrides": []`, as no single-field exemptions are required):
 
-| Collection | Fields | Query purpose |
-|-----------|--------|--------------|
-| `users/{uid}/dose_logs` | `scheduled_date` ASC, `scheduled_time` ASC | Today's doses sorted by time |
-| `dose_logs` (collection group) | `status` ASC, `scheduled_at` ASC | Cron: find pending doses before a cutoff time |
-| `users/{uid}/readings` | `type` ASC, `measured_at` DESC | Latest readings by type |
-| `users/{uid}/pending_actions` | `session_id` ASC, `status` ASC, `created_at` DESC | Look up active pending action for a chat session |
-| `users/{uid}/daily_summaries` | `date` DESC | Weekly adherence view (last 7 days) |
-| `guardian_links` | `guardian_id` ASC, `status` ASC | Guardian's active patients |
-| `guardian_links` | `patient_id` ASC, `status` ASC | Patient's active guardians |
-| `appointments` | `patient_id` ASC, `status` ASC, `created_at` DESC | Patient's appointment list |
-| `appointments` | `doctor_id` ASC, `status` ASC, `created_at` DESC | Doctor's appointment requests |
-| `alerts` | `recipient_id` ASC, `created_at` DESC | User's alert history |
-| `alerts` | `patient_id` ASC, `type` ASC, `created_at` DESC | Guardian: patient alert history |
-| `users` | `role` ASC, `verification_status` ASC | Admin: pending doctor list |
-| `users` | `role` ASC, `verification_status` ASC, `is_active` ASC | Doctor search: active approved doctors only |
-| `users` | `role` ASC, `verification_status` ASC, `is_active` ASC, `name_lower` ASC | Doctor search (optional Firestore-side ordering by `name_lower`) |
-| `users` | `role` ASC, `specialty` ASC, `city` ASC | Doctor search by specialty + city |
-| `invite_codes` | `patient_id` ASC, `used` ASC | Patient's active invite code |
+| Collection / Group | Query Scope | Fields | Kind | Query purpose (Repository method) |
+|--------------------|-------------|--------|------|-----------------------------------|
+| `dose_logs` | `COLLECTION_GROUP` | `status` ASC, `scheduled_at` ASC | Required collection group | Cron: pre-alert & overdue pending doses (`MedicineRepository.query_prealert_pending_doses`, `MedicineRepository.query_overdue_pending_doses`) |
+| `users/{uid}/readings` (`readings`) | `COLLECTION` | `type` ASC, `measured_at` DESC | Required composite | Patient readings filtered by type (`ReadingRepository.list_readings`) |
+| `appointments` | `COLLECTION` | `patient_id` ASC, `created_at` DESC | Required composite | Patient's unfiltered appointment list (`AppointmentRepository.list_for_user`) |
+| `appointments` | `COLLECTION` | `doctor_id` ASC, `created_at` DESC | Required composite | Doctor's unfiltered appointment list (`AppointmentRepository.list_for_user`) |
+| `appointments` | `COLLECTION` | `patient_id` ASC, `status` ASC, `created_at` DESC | Required composite | Patient's filtered appointment list (`AppointmentRepository.list_for_user`) |
+| `appointments` | `COLLECTION` | `doctor_id` ASC, `status` ASC, `created_at` DESC | Required composite | Doctor's filtered appointment list (`AppointmentRepository.list_for_user`) |
+| `prescriptions` | `COLLECTION` | `patient_id` ASC, `created_at` DESC | Required composite | Patient's unfiltered prescription list (`PrescriptionRepository.list_for_user`) |
+| `prescriptions` | `COLLECTION` | `doctor_id` ASC, `created_at` DESC | Required composite | Doctor's unfiltered prescription list (`PrescriptionRepository.list_for_user`) |
+| `prescriptions` | `COLLECTION` | `patient_id` ASC, `status` ASC, `created_at` DESC | Required composite | Patient's filtered prescription list (`PrescriptionRepository.list_for_user`) |
+| `prescriptions` | `COLLECTION` | `doctor_id` ASC, `status` ASC, `created_at` DESC | Required composite | Doctor's filtered prescription list (`PrescriptionRepository.list_for_user`) |
+| `users/{uid}/pending_actions` (`pending_actions`) | `COLLECTION` | `session_id` ASC, `status` ASC | Recommended multi-equality | Active pending action lookup/cancel in a session (`ChatRepository.create_pending_action`, `ChatRepository.get_active_pending_action`) |
+| `users` | `COLLECTION` | `role` ASC, `verification_status` ASC, `is_active` ASC | Recommended multi-equality | Active approved doctor search (`DoctorRepository.search_approved_doctors`) |
+| `invite_codes` | `COLLECTION` | `patient_id` ASC, `used` ASC | Recommended multi-equality | Invalidate unused invite codes (`GuardianRepository.invalidate_patient_codes`) |
 
-**Note:** Firestore allows max 200 composite indexes per database. We need ~15, well within limits. The `dose_logs` collection group index is required for the missed-dose cron job.
+**Notes:**
+- Single-field queries (such as `medicines` by `is_active`, `dose_logs` by `scheduled_date`, `readings` unfiltered by `measured_at`, `guardian_links` by `guardian_id` or `patient_id`, `alerts` by `patient_id`, and `users` by `role == "patient"`) use Firestore's automatic single-field indexes and must **not** be added to `firestore.indexes.json`.
+- `fieldOverrides` is `[]` (no single-field exemptions are required).
+- Future slices (e.g., Admin Slice 7.2, Notifications Slice 8.1) will add their composite indexes here and in `firestore.indexes.json` when implemented.
+- Firestore allows up to 200 composite indexes per database; 13 is well within limits.
 
 ---
 
@@ -780,6 +820,77 @@ In `firestore.indexes.json`:
 ```
 
 If queried before creating this index, Firestore returns `400 FailedPrecondition: The query requires an index.` with a direct Firebase Console creation link.
+
+### Composite Indexes for Appointments (`GET /appointments`)
+
+Querying the top-level `appointments` collection by `patient_id` or `doctor_id`, optionally filtered by `status`, and sorted by `created_at` DESC requires the following **collection-scoped composite indexes** on `appointments`:
+
+1. **Patient list (all statuses):** `patient_id` (`ASCENDING`), `created_at` (`DESCENDING`)
+2. **Doctor list (all statuses):** `doctor_id` (`ASCENDING`), `created_at` (`DESCENDING`)
+3. **Patient list (filtered by status):** `patient_id` (`ASCENDING`), `status` (`ASCENDING`), `created_at` (`DESCENDING`)
+4. **Doctor list (filtered by status):** `doctor_id` (`ASCENDING`), `status` (`ASCENDING`), `created_at` (`DESCENDING`)
+
+In `firestore.indexes.json`:
+
+```json
+[
+  {
+    "collectionGroup": "appointments",
+    "queryScope": "COLLECTION",
+    "fields": [
+      { "fieldPath": "patient_id", "order": "ASCENDING" },
+      { "fieldPath": "created_at", "order": "DESCENDING" }
+    ]
+  },
+  {
+    "collectionGroup": "appointments",
+    "queryScope": "COLLECTION",
+    "fields": [
+      { "fieldPath": "doctor_id", "order": "ASCENDING" },
+      { "fieldPath": "created_at", "order": "DESCENDING" }
+    ]
+  },
+  {
+    "collectionGroup": "appointments",
+    "queryScope": "COLLECTION",
+    "fields": [
+      { "fieldPath": "patient_id", "order": "ASCENDING" },
+      { "fieldPath": "status", "order": "ASCENDING" },
+      { "fieldPath": "created_at", "order": "DESCENDING" }
+    ]
+  },
+  {
+    "collectionGroup": "appointments",
+    "queryScope": "COLLECTION",
+    "fields": [
+      { "fieldPath": "doctor_id", "order": "ASCENDING" },
+      { "fieldPath": "status", "order": "ASCENDING" },
+      { "fieldPath": "created_at", "order": "DESCENDING" }
+    ]
+  }
+]
+```
+
+All 13 active composite and collection-group index definitions (including `dose_logs` collection group, `readings`, `appointments`, `prescriptions`, `pending_actions`, `users`, and `invite_codes`) are checked into the repo root at `firestore.indexes.json`, referenced by `firebase.json` (which configures only `firestore.indexes`).
+
+#### Deploy steps (Firebase CLI)
+1. From the repo root, select your Firebase project (`firebase use <PROJECT_ID>`).
+2. Deploy only the indexes (never deploy test-mode security rules):
+   ```bash
+   firebase deploy --only firestore:indexes
+   ```
+3. Wait for each index status in Firebase Console (**Firestore Database > Indexes > Composite**) to transition from `Building` to `Enabled`.
+
+#### Alternative: Firebase Console (UI)
+If you prefer creating them manually, open **Build > Firestore Database > Indexes > Composite > Create Index**, set **Collection ID** to `appointments` and **Query scope** to **Collection**, and add the field pairs above (`ASCENDING` / `DESCENDING` as listed).
+
+### Composite Indexes for Prescriptions (`GET /prescriptions`)
+
+Querying the top-level `prescriptions` collection by `patient_id` or `doctor_id`, optionally filtered by `status`, and sorted by `created_at` DESC uses the same 4 collection-scoped composite indexes on `prescriptions`:
+1. `patient_id` (`ASCENDING`), `created_at` (`DESCENDING`)
+2. `doctor_id` (`ASCENDING`), `created_at` (`DESCENDING`)
+3. `patient_id` (`ASCENDING`), `status` (`ASCENDING`), `created_at` (`DESCENDING`)
+4. `doctor_id` (`ASCENDING`), `status` (`ASCENDING`), `created_at` (`DESCENDING`)
 
 ---
 

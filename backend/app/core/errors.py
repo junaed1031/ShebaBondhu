@@ -7,6 +7,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.config import get_settings
+
 logger = logging.getLogger(__name__)
 
 
@@ -176,7 +178,10 @@ async def unhandled_exception_handler(
     request: Request, exc: Exception
 ) -> JSONResponse:
     request_id = get_request_id(request)
-    logger.exception("Unhandled server error: %s", exc)
+    if get_settings().APP_ENV.strip().lower() == "development":
+        logger.error("Unhandled server error: %s: %s", type(exc).__name__, str(exc))
+    else:
+        logger.error("Unhandled server error: %s", type(exc).__name__)
     return JSONResponse(
         status_code=500,
         content={

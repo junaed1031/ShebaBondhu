@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/features/auth/data/auth_repository.dart';
 import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
+import 'package:sheba_bondhu/features/doctor/providers/appointment_provider.dart';
+import 'package:sheba_bondhu/features/doctor/providers/prescription_provider.dart';
 import 'package:sheba_bondhu/features/family/providers/guardian_provider.dart';
 import 'package:sheba_bondhu/features/guardian_home/providers/guardian_dashboard_provider.dart';
 import 'package:sheba_bondhu/features/medicine/notifications/notification_service.dart';
@@ -63,12 +65,22 @@ class _MainNavigationScaffoldState
       WidgetsBinding.instance.addPostFrameCallback((_) {
         NotificationService.openPatientDashboard(route);
       });
+    } else if (NotificationService.pendingDetailRoute != null) {
+      final route = NotificationService.pendingDetailRoute!;
+      NotificationService.pendingDetailRoute = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        NotificationService.openDetailRoute(route);
+      });
     }
   }
 
   void _navigateFromPushRoute(String route) {
     if (route.startsWith('/guardian/patients/')) {
       NotificationService.openPatientDashboard(route);
+    } else if (route.startsWith('/appointments') ||
+        route.startsWith('/prescriptions') ||
+        route.startsWith('/doctor-home/')) {
+      NotificationService.openDetailRoute(route);
     } else if (route.startsWith('/medicines')) {
       final doseId = Uri.tryParse(route)?.queryParameters['openTakenDoseId'];
       if (doseId != null && doseId.isNotEmpty) {
@@ -102,8 +114,13 @@ class _MainNavigationScaffoldState
                 if (role == 'guardian') {
                   ref.read(patientListProvider.notifier).refresh();
                   ref.read(guardianPushRefreshProvider.notifier).trigger();
-                } else if (role != 'doctor') {
+                } else if (role == 'doctor') {
+                  ref.invalidate(appointmentListProvider);
+                  ref.invalidate(prescriptionListProvider);
+                } else {
                   ref.read(guardianListProvider.notifier).refresh();
+                  ref.invalidate(appointmentListProvider);
+                  ref.invalidate(prescriptionListProvider);
                 }
               },
             );
@@ -127,11 +144,15 @@ class _MainNavigationScaffoldState
               final l10n = AppLocalizations.of(context);
               final actionLabel = route.startsWith('/guardian/patients/')
                   ? (l10n?.viewPatientDashboardAction ?? 'View')
-                  : route.startsWith('/medicines')
-                      ? (l10n?.navMedicine ?? 'Medicine')
-                      : route == '/home'
-                          ? (l10n?.navHome ?? 'Home')
-                          : (l10n?.navFamily ?? 'Family');
+                  : (route.startsWith('/appointments') ||
+                          route.startsWith('/prescriptions') ||
+                          route.startsWith('/doctor-home/'))
+                      ? (l10n?.viewAction ?? 'View')
+                      : route.startsWith('/medicines')
+                          ? (l10n?.navMedicine ?? 'Medicine')
+                          : route == '/home'
+                              ? (l10n?.navHome ?? 'Home')
+                              : (l10n?.navFamily ?? 'Family');
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
@@ -150,8 +171,13 @@ class _MainNavigationScaffoldState
             if (role == 'guardian') {
               ref.read(patientListProvider.notifier).refresh();
               ref.read(guardianPushRefreshProvider.notifier).trigger();
-            } else if (role != 'doctor') {
+            } else if (role == 'doctor') {
+              ref.invalidate(appointmentListProvider);
+              ref.invalidate(prescriptionListProvider);
+            } else {
               ref.read(guardianListProvider.notifier).refresh();
+              ref.invalidate(appointmentListProvider);
+              ref.invalidate(prescriptionListProvider);
             }
           },
         );
@@ -170,8 +196,13 @@ class _MainNavigationScaffoldState
             if (role == 'guardian') {
               ref.read(patientListProvider.notifier).refresh();
               ref.read(guardianPushRefreshProvider.notifier).trigger();
-            } else if (role != 'doctor') {
+            } else if (role == 'doctor') {
+              ref.invalidate(appointmentListProvider);
+              ref.invalidate(prescriptionListProvider);
+            } else {
               ref.read(guardianListProvider.notifier).refresh();
+              ref.invalidate(appointmentListProvider);
+              ref.invalidate(prescriptionListProvider);
             }
           },
         );
@@ -220,7 +251,10 @@ class _MainNavigationScaffoldState
       final role = ref.read(sessionProvider).userProfile?.role;
       if (role == 'guardian') {
         ref.read(patientListProvider.notifier).refresh();
-      } else if (role != 'doctor') {
+      } else if (role == 'doctor') {
+        ref.invalidate(appointmentListProvider);
+        ref.invalidate(prescriptionListProvider);
+      } else {
         ref.read(todayDosesProvider.notifier).refresh();
         ref.read(weeklyAdherenceProvider.notifier).refresh();
         ref.read(healthSnapshotProvider.notifier).refresh();

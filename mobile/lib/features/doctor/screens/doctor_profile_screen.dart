@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/network/api_exceptions.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
+import 'package:sheba_bondhu/features/auth/providers/auth_provider.dart';
 import 'package:sheba_bondhu/features/doctor/data/doctor_catalog.dart';
 import 'package:sheba_bondhu/features/doctor/data/doctor_formatters.dart';
 import 'package:sheba_bondhu/features/doctor/data/doctor_models.dart';
 import 'package:sheba_bondhu/features/doctor/providers/doctor_provider.dart';
+import 'package:sheba_bondhu/features/doctor/screens/appointment_request_screen.dart';
 import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
 import 'package:sheba_bondhu/shared/widgets/section_header.dart';
@@ -110,6 +113,9 @@ class DoctorProfileScreen extends ConsumerWidget {
     final divisions =
         ref.watch(bdDivisionsProvider).value ?? kFallbackBdDivisions;
     final profileAsync = ref.watch(doctorProfileProvider(doctorId));
+    final role = ref.watch(sessionProvider.select((s) => s.userProfile?.role));
+    final canRequestAppointment =
+        !readOnly && role != 'guardian' && role != 'doctor';
 
     return Scaffold(
       appBar: AppTopBar(
@@ -257,25 +263,33 @@ class DoctorProfileScreen extends ConsumerWidget {
                         ),
                       ),
 
-                      if (!readOnly) ...[
+                      if (canRequestAppointment) ...[
                         const SizedBox(height: AppSpacing.xl),
                         SizedBox(
                           width: double.infinity,
                           height: 56,
                           child: FilledButton.icon(
                             key: const Key('doctor_request_appointment_button'),
-                            onPressed: null,
+                            onPressed: () {
+                              final router = GoRouter.maybeOf(context);
+                              if (router != null) {
+                                router.push(
+                                  '/doctors/${doctor.id}/request',
+                                  extra: doctor,
+                                );
+                              } else {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => AppointmentRequestScreen(
+                                      doctorId: doctor.id,
+                                      initialDoctor: doctor,
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
                             icon: const Icon(Icons.calendar_today_outlined),
                             label: Text(l10n.requestAppointment),
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          l10n.appointmentComingSoonHint,
-                          key: const Key('doctor_request_appointment_hint'),
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],

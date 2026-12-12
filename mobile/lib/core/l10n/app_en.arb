@@ -1015,6 +1015,315 @@
   "doctorViewProfile": "View profile",
   "requestAppointment": "Request appointment",
   "appointmentComingSoonHint": "Coming soon",
-  "doctorChamberSectionTitle": "Chamber & Consultation"
+  "doctorChamberSectionTitle": "Chamber & Consultation",
+
+  "doctorTabSearch": "Doctors",
+  "doctorTabAppointments": "Appointments",
+  "doctorTabPrescriptions": "Prescriptions",
+  "viewAction": "View",
+
+  "appointmentRequestTitle": "Request Appointment",
+  "appointmentPreferredDateLabel": "Preferred date",
+  "appointmentPreferredDateHint": "Select a date (today to 60 days ahead)",
+  "appointmentDateRequiredError": "Please select a preferred date.",
+  "appointmentDateRangeError": "Please choose a date between today and 60 days ahead.",
+  "appointmentTimePreferenceLabel": "Time preference (optional)",
+  "appointmentTimeMorning": "Morning",
+  "appointmentTimeAfternoon": "Afternoon",
+  "appointmentTimeEvening": "Evening",
+  "appointmentTimeExact": "Exact time",
+  "appointmentTimeExactSelected": "Exact: {time}",
+  "@appointmentTimeExactSelected": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appointmentTimeNotSpecified": "Not specified",
+  "appointmentTimeClear": "Clear time",
+  "appointmentReasonLabel": "Reason for appointment",
+  "appointmentReasonHint": "Briefly describe your symptoms or question",
+  "appointmentReasonRequiredError": "Please enter the reason for your appointment.",
+  "appointmentReasonTooLongError": "Reason must be at most {max} characters.",
+  "@appointmentReasonTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "appointmentReasonCounter": "{count}/{max}",
+  "@appointmentReasonCounter": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "appointmentShareSummaryTitle": "Share my health summary with the doctor",
+  "appointmentShareSummarySubtitle": "Allow the doctor to view your health summary. You can switch it off any time.",
+  "appointmentSubmitButton": "Submit request",
+  "appointmentSubmitting": "Submitting request...",
+  "appointmentRequestSuccess": "Appointment request sent.",
+  "appointmentErrorLimitReached": "You already have 3 open appointments. Please complete or cancel one before requesting another.",
+  "appointmentErrorDuplicateOpen": "You already have an open appointment with this doctor.",
+  "appointmentErrorDoctorNotFound": "This doctor is currently unavailable for appointments.",
+  "appointmentErrorGeneric": "Could not send appointment request. Please try again.",
+
+  "myAppointmentsTitle": "My Appointments",
+  "appointmentsSegmentUpcoming": "Upcoming",
+  "appointmentsSegmentRequests": "Requests",
+  "appointmentsSegmentPast": "Past",
+  "appointmentsLoading": "Loading appointments...",
+  "appointmentsLoadError": "Could not load appointments. Please try again.",
+  "appointmentsLoadMore": "Load more",
+  "appointmentsLoadMoreError": "Could not load more appointments.",
+  "appointmentsEmptyUpcomingTitle": "No upcoming appointments",
+  "appointmentsEmptyUpcomingMessage": "Confirmed appointments with a scheduled time will appear here.",
+  "appointmentsEmptyRequestsTitle": "No pending requests",
+  "appointmentsEmptyRequestsMessage": "Find a doctor to request an appointment.",
+  "appointmentsEmptyPastTitle": "No past appointments",
+  "appointmentsEmptyPastMessage": "Completed, cancelled, declined, or expired appointments will appear here.",
+
+  "appointmentStatusRequested": "Requested",
+  "appointmentStatusConfirmed": "Confirmed",
+  "appointmentStatusCompleted": "Completed",
+  "appointmentStatusCancelled": "Cancelled",
+  "appointmentStatusRejected": "Declined",
+  "appointmentStatusExpired": "Expired",
+
+  "appointmentDetailTitle": "Appointment Details",
+  "appointmentDetailLoading": "Loading appointment details...",
+  "appointmentDetailNotFound": "Appointment not found.",
+  "appointmentDetailLoadError": "Could not load appointment details.",
+  "appointmentScheduledTimeLabel": "Scheduled time",
+  "appointmentPreferredDateValueLabel": "Preferred date",
+  "appointmentPreferredTimeValueLabel": "Preferred time",
+  "appointmentReasonSectionTitle": "Reason",
+  "appointmentStatusNoteLabel": "Note",
+  "appointmentTimelineTitle": "Status timeline",
+  "appointmentTimelineRequested": "Request sent",
+  "appointmentTimelineWaiting": "Waiting for doctor confirmation",
+  "appointmentTimelineConfirmed": "Confirmed by doctor",
+  "appointmentTimelineCompleted": "Appointment completed",
+  "appointmentTimelineRejected": "Declined by doctor",
+  "appointmentTimelineCancelledByPatient": "Cancelled by you",
+  "appointmentTimelineCancelledByDoctor": "Cancelled by doctor",
+  "appointmentTimelineCancelled": "Cancelled",
+  "appointmentTimelineExpired": "Expired (preferred date passed without confirmation)",
+  "appointmentSummaryPermissionUpdated": "Health summary sharing preference updated.",
+  "appointmentSummaryPermissionError": "Could not update health summary sharing preference.",
+  "appointmentSummaryPermissionLocked": "Sharing preference can only be changed while the appointment is requested or confirmed.",
+  "appointmentCancelButton": "Cancel appointment",
+  "appointmentCancelDialogTitle": "Cancel this appointment?",
+  "appointmentCancelDialogMessage": "Are you sure you want to cancel this appointment?",
+  "appointmentCancelReasonLabel": "Reason (optional)",
+  "appointmentCancelReasonHint": "e.g. Need to reschedule",
+  "appointmentCancelKeepButton": "Keep appointment",
+  "appointmentCancelConfirmButton": "Yes, cancel",
+  "appointmentCancelSuccess": "Appointment cancelled.",
+  "appointmentCancelError": "Could not cancel appointment. Please try again.",
+
+  "prescriptionsTitle": "Prescriptions",
+  "prescriptionsLoading": "Loading prescriptions...",
+  "prescriptionsLoadError": "Could not load prescriptions. Please try again.",
+  "prescriptionsLoadMore": "Load more",
+  "prescriptionsLoadMoreError": "Could not load more prescriptions.",
+  "prescriptionsEmptyTitle": "No prescriptions yet",
+  "prescriptionsEmptyMessage": "Medicine lists shared by your doctor after an appointment will appear here.",
+  "prescriptionMedicinesCount": "{count} medicines",
+  "@prescriptionMedicinesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "prescriptionStatusSent": "Pending review",
+  "prescriptionStatusConfirmed": "Confirmed",
+  "prescriptionStatusDeclined": "Declined",
+
+  "prescriptionReviewTitle": "Prescription Review",
+  "prescriptionReviewLoading": "Loading prescription...",
+  "prescriptionReviewNotFound": "Prescription not found.",
+  "prescriptionReviewLoadError": "Could not load prescription.",
+  "prescriptionAppointmentDateLabel": "Date",
+  "prescriptionDoctorNoteTitle": "Doctor's note",
+  "prescriptionMedicinesSectionTitle": "Medicines",
+  "prescriptionDurationDays": "{days} days",
+  "@prescriptionDurationDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "prescriptionEndDateLabel": "Until {date}",
+  "@prescriptionEndDateLabel": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "prescriptionInteractionTitle": "Medicine check notes",
+  "prescriptionInteractionPair": "{newMed} with {activeMed}",
+  "@prescriptionInteractionPair": {
+    "placeholders": {
+      "newMed": {
+        "type": "String"
+      },
+      "activeMed": {
+        "type": "String"
+      }
+    }
+  },
+  "prescriptionInteractionAdviceFallback": "This list is small and not complete. No warning does not mean it is safe. Please ask your doctor or pharmacist.",
+  "prescriptionDisclaimerFallback": "This is the medicine list shared by your doctor through ShebaBondhu. It is not an official prescription; keep your official prescription.",
+  "prescriptionAddAllButton": "Add all",
+  "prescriptionAddSelectedButton": "Add selected ({count})",
+  "@prescriptionAddSelectedButton": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "prescriptionDeclineButton": "Decline",
+  "prescriptionDeclineDialogTitle": "Decline this medicine list?",
+  "prescriptionDeclineDialogMessage": "None of these medicines will be added to your medicine list.",
+  "prescriptionDeclineConfirmButton": "Decline",
+  "prescriptionDeclineSuccess": "Medicine list declined.",
+  "prescriptionActionError": "Could not complete request. Please try again.",
+  "prescriptionResultTitle": "Medicines updated",
+  "prescriptionResultAddedCount": "{count} added to your medicines",
+  "@prescriptionResultAddedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "prescriptionResultSkippedCount": "{count} skipped (already active)",
+  "@prescriptionResultSkippedCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "prescriptionResultRemindersUpdated": "Your Medicine tab, Home dose card, and local reminders have been updated.",
+
+  "doctorPatientAgeYears": "{age} yrs",
+  "@doctorPatientAgeYears": {
+    "placeholders": {
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorAppointmentsTitle": "Appointments",
+  "doctorTabRequests": "Requests",
+  "doctorTabUpcoming": "Upcoming",
+  "doctorTabPast": "Past",
+  "doctorRequestsEmptyTitle": "No pending requests",
+  "doctorRequestsEmptyMessage": "New appointment requests from patients will appear here.",
+  "doctorUpcomingEmptyTitle": "No upcoming appointments",
+  "doctorUpcomingEmptyMessage": "Confirmed appointments will appear here.",
+  "doctorPastEmptyTitle": "No past appointments",
+  "doctorPastEmptyMessage": "Completed, cancelled, declined, or expired appointments will appear here.",
+  "doctorSummarySharedLabel": "Health summary shared",
+  "doctorSummaryNotSharedLabel": "Health summary not shared",
+  "doctorConfirmButton": "Confirm",
+  "doctorRejectButton": "Reject",
+  "doctorConfirmDialogTitle": "Confirm appointment",
+  "doctorConfirmDialogDateLabel": "Appointment date",
+  "doctorConfirmDialogTimeLabel": "Appointment time (12-hour)",
+  "doctorConfirmDialogPastTimeError": "Please choose a date and time in the future.",
+  "doctorConfirmDialogSubmitButton": "Confirm appointment",
+  "doctorConfirmSuccess": "Appointment confirmed.",
+  "doctorRejectDialogTitle": "Reject appointment request?",
+  "doctorRejectDialogMessage": "The patient will be notified that this request was declined.",
+  "doctorRejectReasonLabel": "Reason (optional)",
+  "doctorRejectReasonHint": "e.g. Unavailable on this date",
+  "doctorRejectConfirmButton": "Reject request",
+  "doctorRejectSuccess": "Appointment request rejected.",
+  "doctorCompleteButton": "Mark completed",
+  "doctorCompleteConfirmTitle": "Mark appointment as completed?",
+  "doctorCompleteConfirmMessage": "This marks the consultation as finished.",
+  "doctorCompleteSuccess": "Appointment marked as completed.",
+  "doctorCompleteTooEarlyHint": "Available after the scheduled appointment time.",
+  "doctorCancelDialogTitle": "Cancel confirmed appointment?",
+  "doctorCancelDialogMessage": "The patient will be notified about this cancellation.",
+  "doctorWritePrescriptionButton": "Write prescription",
+  "doctorSentPrescriptionsButton": "Sent prescriptions",
+  "doctorSentPrescriptionsTitle": "Sent Prescriptions",
+  "doctorSentPrescriptionsEmptyTitle": "No sent prescriptions",
+  "doctorSentPrescriptionsEmptyMessage": "Prescriptions you share with patients will appear here.",
+  "doctorPatientBasicsTitle": "Patient basics",
+  "doctorPatientNameUnknown": "Patient",
+  "doctorTimelineWaitingDoctor": "Waiting for your confirmation",
+  "doctorTimelineConfirmedByYou": "Confirmed by you",
+  "doctorTimelineRejectedByYou": "Rejected by you",
+  "doctorTimelineCancelledByPatient": "Cancelled by patient",
+  "doctorTimelineCancelledByYou": "Cancelled by you",
+  "doctorErrorInvalidTransition": "This appointment status has already changed. Please refresh and try again.",
+  "doctorErrorScheduledTimePast": "The scheduled appointment time must be in the future.",
+  "doctorErrorNotApproved": "Your doctor account is not approved for this action yet.",
+  "doctorErrorCompleteBeforeScheduledTime": "You can mark this appointment completed only after its scheduled time.",
+  "doctorErrorValidationFailed": "Please check the entered details and try again.",
+  "doctorErrorActionFailed": "Could not complete this action. Please try again.",
+  "doctorPrescriptionFormTitle": "Write Prescription",
+  "doctorPrescriptionSummaryTitle": "Review Prescription",
+  "doctorPrescriptionMedicineItemHeader": "Medicine {number}",
+  "@doctorPrescriptionMedicineItemHeader": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorPrescriptionMedicineNameLabel": "Medicine name",
+  "doctorPrescriptionMedicineNameHint": "e.g. Amlodipine",
+  "doctorPrescriptionDoseLabel": "Dose (optional)",
+  "doctorPrescriptionDoseHint": "e.g. 5mg",
+  "doctorPrescriptionScheduleTimesMode": "Exact times",
+  "doctorPrescriptionScheduleFreqMode": "Frequency note",
+  "doctorPrescriptionAddTimeButton": "Add time",
+  "doctorPrescriptionFreqNoteLabel": "Frequency note",
+  "doctorPrescriptionFreqNoteHint": "e.g. 1+0+1 or twice daily",
+  "doctorPrescriptionInstructionsLabel": "Instructions (optional)",
+  "doctorPrescriptionInstructionsHint": "e.g. After meals",
+  "doctorPrescriptionDurationLabel": "Duration in days (optional)",
+  "doctorPrescriptionDurationHint": "e.g. 30",
+  "doctorPrescriptionAddMedicineButton": "Add medicine",
+  "doctorPrescriptionMaxItemsNotice": "Maximum of 10 medicines per prescription.",
+  "doctorPrescriptionNoteLabel": "Note to patient (optional)",
+  "doctorPrescriptionNoteHint": "Any follow-up advice or instructions",
+  "doctorPrescriptionReviewButton": "Review & Send",
+  "doctorPrescriptionEditButton": "Edit",
+  "doctorPrescriptionSendButton": "Send Prescription",
+  "doctorPrescriptionSending": "Sending...",
+  "doctorPrescriptionSendSuccess": "Prescription sent to patient.",
+  "doctorPrescriptionSendError": "Could not send prescription. Please try again.",
+  "doctorPrescriptionErrorMedicineRequired": "Please enter a medicine name.",
+  "doctorPrescriptionErrorScheduleRequired": "Add at least one time or enter a frequency note.",
+  "doctorPrescriptionErrorDurationInvalid": "Enter a whole number of days between 1 and 365.",
+  "doctorPrescriptionErrorMaxItems": "You can add at most 10 medicines.",
+  "doctorPrescriptionSummaryForPatient": "For {name}",
+  "@doctorPrescriptionSummaryForPatient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorPrescriptionDetailTitle": "Prescription Details",
+  "doctorPrescriptionStatusLabel": "Patient status",
+  "doctorAppointmentPrescriptionsTitle": "Prescriptions for this appointment"
 }
 

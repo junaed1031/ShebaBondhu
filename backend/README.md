@@ -179,6 +179,29 @@ flutter run --dart-define=API_BASE_URL=https://<your-service>.onrender.com
 - On Render's Free tier, the web service spins down after 15 minutes of inactivity.
 - The first request after spinning down (cold start) may take 50–60 seconds to respond while the container wakes up. Subsequent requests respond instantly.
 
+## Deploying Firestore Indexes
+
+Composite and collection-group indexes for all backend queries are defined in `firestore.indexes.json` at the repo root and wired via `firebase.json` (which intentionally configures **only** `firestore.indexes`).
+
+### Audit & Verify Locally
+
+From `backend/`:
+```bash
+python scripts/check_indexes.py
+pytest tests/test_firestore_indexes.py
+```
+
+### Deploy via Firebase CLI
+
+From the **repo root** (`ShebaBondhu/`):
+```bash
+firebase use <YOUR_FIREBASE_PROJECT_ID>
+firebase deploy --only firestore:indexes
+```
+
+> **WARNING — Do NOT deploy Firestore rules from test-mode templates!**
+> `firebase.json` intentionally omits `firestore.rules`. Never run `firebase init firestore` and overwrite/deploy rules with a test-mode template (`allow read, write: if true;`), and never run `firebase deploy` without `--only firestore:indexes`. All Firestore access in ShebaBondhu is backend-only via the Firebase Admin service account, and client reads/writes must remain denied.
+
 ## Implemented Architecture (Slice 0.1 & 0.2 Core)
 
 - **`app/main.py`**: FastAPI application entry point with request-logging middleware injecting `request_id` into every request header (`X-Request-ID`), request state, and every log line via a structured logging filter.

@@ -18,10 +18,12 @@ import 'package:sheba_bondhu/shared/widgets/state_views.dart';
 
 class DoctorSearchScreen extends ConsumerStatefulWidget {
   final bool readOnly;
+  final bool embedded;
 
   const DoctorSearchScreen({
     super.key,
     this.readOnly = false,
+    this.embedded = false,
   });
 
   @override
@@ -132,22 +134,17 @@ class _DoctorSearchScreenState extends ConsumerState<DoctorSearchScreen> {
 
     final searchAsync = ref.watch(doctorSearchProvider(widget.readOnly));
 
-    return Scaffold(
-      appBar: AppTopBar(
-        title: l10n.doctorSearchTitle,
-        showProfileButton: !widget.readOnly,
-      ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          key: const Key('doctor_search_refresh_indicator'),
-          onRefresh: () => ref
-              .read(doctorSearchProvider(widget.readOnly).notifier)
-              .refresh(),
-          child: ListView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
+    final bodyContent = SafeArea(
+      child: RefreshIndicator(
+        key: const Key('doctor_search_refresh_indicator'),
+        onRefresh: () => ref
+            .read(doctorSearchProvider(widget.readOnly).notifier)
+            .refresh(),
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
               // Search Filter Card
               AppCard(
                 key: const Key('doctor_search_form_card'),
@@ -421,7 +418,18 @@ class _DoctorSearchScreenState extends ConsumerState<DoctorSearchScreen> {
             ],
           ),
         ),
+      );
+
+    if (widget.embedded) {
+      return bodyContent;
+    }
+
+    return Scaffold(
+      appBar: AppTopBar(
+        title: l10n.doctorSearchTitle,
+        showProfileButton: !widget.readOnly,
       ),
+      body: bodyContent,
     );
   }
 }
