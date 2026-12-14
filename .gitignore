@@ -2,3 +2,6 @@
    *serviceAccount*.json
    __pycache__/
    .venv/
+
+   # Firebase configuration
+   /mobile/android/app/google-services.json
