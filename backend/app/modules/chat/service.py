@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timedelta
 import logging
 import time
@@ -8,6 +9,11 @@ from fastapi import Depends
 
 from app.agents.base import AgentInput, AgentOutput
 from app.agents.confirmation import match_confirmation
+from app.agents.doctor_match import (
+    YELLOW_CHAT_SUGGESTION_LIMIT,
+    get_doctor_match_service,
+    to_chat_doctor_card,
+)
 from app.agents.guardian_alert import GuardianAlertAgent, get_guardian_alert_agent
 from app.agents.orchestrator import AgentOrchestrator, get_orchestrator
 from app.agents.registry import ToolRegistry, ToolResult, get_tool_registry
@@ -277,6 +283,36 @@ class ChatService:
             else None
         )
 
+        raw_action = meta.get("action")
+        action_out = dict(raw_action) if isinstance(raw_action, dict) else None
+
+        doctor_suggestions_out: list[dict[str, Any]] | None = None
+        if final_severity == "yellow" and suggest_doctor:
+            try:
+                suggestion_res = await asyncio.wait_for(
+                    get_doctor_match_service().suggest_for_patient(
+                        user_id=user.uid,
+                        user_doc=user.__dict__,
+                        triage_reason_code=reason_code,
+                        limit=YELLOW_CHAT_SUGGESTION_LIMIT,
+                        language=language,
+                    ),
+                    timeout=2.0,
+                )
+                raw_suggestions = suggestion_res.get("suggestions") or []
+                doctor_suggestions_out = [
+                    to_chat_doctor_card(doc)
+                    for doc in raw_suggestions[:YELLOW_CHAT_SUGGESTION_LIMIT]
+                ]
+                meta["doctor_suggestions"] = doctor_suggestions_out
+            except Exception as exc:
+                logger.warning(
+                    "Doctor suggestions lookup failed for session_id=%s: error_type=%s",
+                    session_id,
+                    type(exc).__name__,
+                )
+                doctor_suggestions_out = None
+
         raw_suggested = meta.get("suggested_action")
         suggested_action = (
             "open_medicine_tab" if raw_suggested == "open_medicine_tab" else None
@@ -345,6 +381,11 @@ class ChatService:
         }
 
         title = message_text[:SESSION_TITLE_MAX_LEN] if is_new_session else None
+        last_docs_for_session = (
+            doctor_results_out
+            if doctor_results_out is not None
+            else (doctor_suggestions_out if doctor_suggestions_out else None)
+        )
         await self.chat_repo.save_turn(
             user_id=user.uid,
             session_id=session_id,
@@ -353,7 +394,7 @@ class ChatService:
             user_msg_doc=user_msg_doc,
             assistant_msg_doc=assistant_msg_doc,
             now_iso=now_iso,
-            last_doctor_results=doctor_results_out,
+            last_doctor_results=last_docs_for_session,
         )
 
         notify_guardian = bool(meta.get("notify_guardian", False))
@@ -409,6 +450,8 @@ class ChatService:
             "has_guardians": has_guardians,
             "pending_action": pending_action_out,
             "doctor_results": doctor_results_out,
+            "doctor_suggestions": doctor_suggestions_out,
+            "action": action_out,
         }
 
     async def send_message(
@@ -556,6 +599,8 @@ class ChatService:
                         "guardian_notified": confirmed["guardian_notified"],
                         "has_guardians": has_guardians,
                         "pending_action": None,
+                        "doctor_suggestions": None,
+                        "action": None,
                     }
                 if decision == "no":
                     user_msg_doc = {
@@ -599,6 +644,8 @@ class ChatService:
                         "guardian_notified": False,
                         "has_guardians": has_guardians,
                         "pending_action": None,
+                        "doctor_suggestions": None,
+                        "action": None,
                     }
 
         # Step 3: Deterministic medicine read fast-path (Slice 4.3; zero LLM call, no quota charge).

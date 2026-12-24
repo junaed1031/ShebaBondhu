@@ -161,6 +161,10 @@ ShebaBondhu/
 │   │   │       └── templates/               # HTML templates for WeasyPrint
 │   │   │           └── doctor_summary.html  # A4 (<= 2 pages) bilingual template referencing app/pdf/fonts/
 │   │   │
+│   │   ├── data/                            # Static reference data (JSON)
+│   │   │   ├── specialties.json             # Canonical doctor specialty IDs and bilingual labels [REVIEW]
+│   │   │   └── specialty_hints.json         # Triage reason_code & condition -> specialty hints [REVIEW]
+│   │   │
 │   │   ├── pdf/                             # Bundled PDF font assets (Prompt 0)
 │   │   │   └── fonts/
 │   │   │       ├── NotoSansBengali-Regular.ttf
@@ -185,11 +189,11 @@ ShebaBondhu/
 │   │       ├── interactions.py              # Shared verified-only drug interaction engine (Slice 4.3)
 │   │       ├── interactions.json            # Drug interaction entries (verified-only in prod) [REVIEW]
 │   │       ├── guardian_alert.py            # Decides and sends guardian notifications
-│   │       ├── doctor_match.py              # Doctor suggestions, PDF trigger (Phase 5)
+│   │       ├── doctor_match.py              # Deterministic Doctor Match service (no LLM; Slice 5.3 Part 2)
 │   │       ├── tools/                       # Domain tools registered into Tool Registry
 │   │       │   ├── __init__.py              # Registers tools (doctor/family/records tools added in later slices)
 │   │       │   ├── appointment_tools.py     # Appointment chat tools (request_appointment, list_appointments)
-│   │       │   ├── doctor_tools.py          # Doctor search chat tool (search_doctors)
+│   │       │   ├── doctor_tools.py          # Doctor chat tools (search_doctors, suggest_doctors, generate_doctor_summary)
 │   │       │   ├── medicine_tools.py        # Medicine Agent v2 tools (add/update/deactivate/list/doses/undo)
 │   │       │   └── reading_tools.py         # Health tracking tools (record_reading, get_latest_readings)
 │   │       ├── prompts/                     # System prompts and prompt templates

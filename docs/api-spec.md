@@ -604,7 +604,7 @@ If `session_id` is null, a new session is created.
 - **RED safety rules run first:** Never wait for confirmation; any RED reading or symptom triggers the emergency pipeline immediately.
 - **Deterministic yes/no check:** If an unexpired `pending` action exists in the session and the message matches a curated yes/no word (`bn`/`en`/`banglish`, `confirmation_words.json`), the pending action is confirmed or cancelled immediately without an LLM call. Any other text is treated as a new message.
 - **Deterministic reads (Slice 4.3):** Strict whole-phrase medicine schedule/status/list queries and the fixed interaction phrase (`"Check a medicine / ওষুধ মিলিয়ে দেখুন"`) matching `medicine_intents.json` (and containing no symptom keywords or bare generic words) are answered directly via `medicine_reads.py` / `interactions.py` with zero LLM call, do not increment the 50-messages/day quota, and work even when the LLM is unavailable or not configured.
-- **Single LLM tool-calling call** (`google-genai` `FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`): ordinary replies use `reply(severity, reason_code, text)`; read tools (`get_today_doses`, `list_medicines`, `check_interactions`, `get_latest_readings`, `search_doctors`, `list_appointments`) execute via Service and format deterministically (`search_doctors` returns up to 5 verified doctors in `doctor_results` and saves `last_doctor_ids` / `last_doctor_results` on the session document); write tools (`add_medicine`, `update_medicine`, `deactivate_medicine`, `record_reading`, `mark_dose_taken`, `undo_dose`, `request_appointment`) stage a confirmation card in `pending_action` (up to 5 items as one action, 10-minute expiry, cancelling any previous pending action in the same session). `request_appointment` resolves the doctor only from the session's last `search_doctors` results, always keeps `allow_summary = false`, and uses today's `Asia/Dhaka` date and weekday injected into the tool-calling system prompt to convert relative dates before backend validation.
+- **Single LLM tool-calling call** (`google-genai` `FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`): ordinary replies use `reply(severity, reason_code, text)`; read tools (`get_today_doses`, `list_medicines`, `check_interactions`, `get_latest_readings`, `search_doctors`, `suggest_doctors`, `generate_doctor_summary`, `list_appointments`) execute via Service and format deterministically (`search_doctors` returns up to 5 verified doctors in `doctor_results` and saves `last_doctor_ids` / `last_doctor_results` on the session document; `suggest_doctors` returns up to 5 verified doctors with plain localized `reason` values using the deterministic Doctor Match service and no LLM call; `generate_doctor_summary` returns a client-side `action: { type: "open_summary_pdf", days, note }` so the app can call `POST /pdf/doctor-summary`); write tools (`add_medicine`, `update_medicine`, `deactivate_medicine`, `record_reading`, `mark_dose_taken`, `undo_dose`, `request_appointment`) stage a confirmation card in `pending_action` (up to 5 items as one action, 10-minute expiry, cancelling any previous pending action in the same session). `request_appointment` resolves the doctor only from the session's last `search_doctors` results, always keeps `allow_summary = false`, and uses today's `Asia/Dhaka` date and weekday injected into the tool-calling system prompt to convert relative dates before backend validation.
 - **Voice input:** Speech-to-text transcripts use this same endpoint and may be auto-sent because writes always require explicit confirmation.
 
 **Response (200):**
@@ -640,7 +640,9 @@ If `session_id` is null, a new session is created.
   "guardian_notified": true,
   "has_guardians": true,
   "pending_action": null,
-  "doctor_results": null
+  "doctor_results": null,
+  "doctor_suggestions": null,
+  "action": null
 }
 ```
 
@@ -669,7 +671,9 @@ When a write tool is proposed, `pending_action` contains the localized confirmat
 - `guardian_notified`: `true` if at least one active guardian push was sent, otherwise `false`.
 - `has_guardians`: `true` if the patient has at least one active guardian link, otherwise `false`.
 - `pending_action`: optional object `{ id, title, fields, warnings, expires_at }` (`null` when no write action is awaiting confirmation). `fields` is a list of `{ label, value }` pairs; `warnings` is a list of warning strings (e.g., `"Change only if your doctor told you to"` on dose changes, or verified drug interaction warnings on `add_medicine`).
-- `doctor_results`: optional list of up to 5 `{ id, name, specialty, specialty_id, area, city, fee }` doctor cards when `search_doctors` runs (`null` on non-doctor turns).
+- `doctor_results`: optional list of up to 5 `{ id, name, specialty, specialty_id, area, city, fee, reason }` doctor cards when `search_doctors` (without `reason`) or `suggest_doctors` (with plain localized `reason`) runs (`null` on non-doctor turns).
+- `doctor_suggestions`: optional list of up to 3 `{ id, name, specialty, specialty_id, area, city, fee, reason }` cards automatically attached by calling the deterministic Doctor Match service when `severity == "yellow"` and `suggest_doctor == true` (`null` otherwise; lookup errors are swallowed and logged without health data so the chat request never fails).
+- `action`: optional client-side action object `{ "type": "open_summary_pdf", "days": 14, "note": null }` returned by the read-only `generate_doctor_summary` tool so the app can call `POST /pdf/doctor-summary` (`null` on other turns).
 
 **Side effects:**
 - `RED` with `notify_guardian == true`: creates an `"emergency"` alert (`patient_id`, `created_at`, `source: "chat"`, optional `location`, `latest_reading` snapshot `{ value, unit, measured_at }`, `severity: "red"`), marks `has_emergency = true` on today's `daily_summaries/{today}`, and sends one generic lock-screen push (`title: "<patient name> may need urgent help"`, `body: "Open ShebaBondhu for details"`, `data: { "type": "emergency", "patient_id": ..., "alert_id": ... }`) to all active guardians, subject to `EMERGENCY_ALERT_COOLDOWN_MINUTES` (default `10` minutes) per-patient cooldown. No symptoms, chat text, or medicine names are included in the push or stored in any alert field.
@@ -910,16 +914,21 @@ When a write tool is proposed, `pending_action` contains the localized confirmat
 
 ---
 
-### 6.4 Get doctor suggestions (AI-powered)
+### 6.4 Get doctor suggestions (deterministic, no LLM)
 
 | | |
 |---|---|
 | **Method** | `GET` |
 | **Path** | `/doctors/suggestions` |
-| **Roles** | `patient` |
-| **Screen** | Chat screen (after yellow/red triage), Doctor tab |
+| **Roles** | `patient` only (`guardian` and `doctor` receive `403 FORBIDDEN`) |
+| **Screen** | Chat screen (after yellow triage), Doctor tab |
 
-Returns AI-recommended doctors based on the patient's conditions and latest triage result.
+Deterministically recommends verified, active doctors without any LLM call (no personal data is ever sent to an LLM). Uses:
+1. The patient's latest `yellow` or `green` triage `reason_code` (from stored assistant message metadata, never reading chat text),
+2. The patient's recorded `conditions` (from the profile checklist), and
+3. The patient's `city` (if present on the profile).
+
+Maps reason codes and conditions through `backend/app/data/specialty_hints.json` (`REVIEW`) to up to 2 canonical specialty IDs from `backend/app/data/specialties.json` (falling back to `general_physician` / `medicine` for anything unmapped or empty). Returns up to 5 active, approved doctors using the exact same public allowlist as `GET /doctors/search` plus a plain localized `reason` per doctor, ordered by city match first, then specialty priority, then name.
 
 **Response (200):**
 
@@ -927,13 +936,20 @@ Returns AI-recommended doctors based on the patient's conditions and latest tria
 {
   "suggestions": [
     {
-      "doctor_id": "uid-dr-nasrin",
+      "id": "uid-dr-nasrin",
       "name": "Dr. Nasrin Akter",
-      "specialty": "Medicine",
-      "match_reason": "Specialist in diabetes management"
+      "specialty": "diabetes_endocrinology",
+      "specialty_name": "Diabetes & Endocrinology",
+      "specialty_en": "Diabetes & Endocrinology",
+      "specialty_bn": "ডায়াবেটিস ও এন্ডোক্রাইনোলজি",
+      "city": "Dhaka",
+      "area": "Dhanmondi",
+      "chamber_address": "Lab Aid Hospital, Dhanmondi",
+      "consultation_fee": "800 BDT",
+      "reason": "Matches your recorded diabetes"
     }
   ],
-  "based_on": "diabetes, recent high sugar reading"
+  "specialties": ["diabetes_endocrinology", "medicine"]
 }
 ```
 

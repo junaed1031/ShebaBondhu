@@ -400,8 +400,12 @@ class ToolDefinition:
 | Tool | Kind | Role | Notes & Validation |
 |------|------|------|--------------------|
 | `search_doctors` | `read` | `patient` | Searches approved active doctors via `DoctorService`; returns up to 5 cards and stores `last_doctor_ids` / `last_doctor_results` on the chat session |
+| `suggest_doctors` | `read` | `patient` | Deterministic Doctor Match via `specialty_hints.json` (no confirmation, no LLM call inside tool); returns up to 5 approved doctor cards with plain localized `reason` values in `doctor_results` |
+| `generate_doctor_summary` | `read` | `patient` | Changes no data (no confirmation, no PDF rendered server-side); returns `{ type: "open_summary_pdf", days, note }` in `action` plus a short bilingual text so the app can call `POST /pdf/doctor-summary` |
 | `list_appointments` | `read` | `patient` | Lists the patient's own upcoming and recent appointments via `AppointmentService` (no confirmation card) |
 | `request_appointment` | `write` | `patient` | Resolves doctor only from `last_doctor_results` of the last `search_doctors` call in the same session (ordinal or name match; asks if ambiguous or unknown); converts relative dates using today's `Asia/Dhaka` date/weekday injected into the system prompt; always sets `allow_summary = false` (card displays `"Health summary sharing: Off"`); executes via `AppointmentService.create_appointment` on confirm |
+
+- **Yellow triage auto-suggestions:** When a chat response has `severity == "yellow"` and `suggest_doctor == true`, `ChatService` calls the deterministic Doctor Match service to attach up to 3 `doctor_suggestions` cards with plain reasons. Lookup errors (or timeouts) are swallowed and logged without health data so the chat request never fails.
 
 ### 6.4 LLM Wrapper interface
 

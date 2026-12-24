@@ -1,0 +1,436 @@
+{
+  "review": "REVIEW: Deterministic mapping from triage reason codes and patient profile conditions to canonical specialty IDs from specialties.json. All reasons are intentionally plain and non-diagnostic. Review before pilot.",
+  "fallback": {
+    "specialties": ["general_physician", "medicine"],
+    "reason_en": "General consultation — often seen by a General Physician or Medicine doctor",
+    "reason_bn": "সাধারণ পরামর্শের জন্য সাধারণ চিকিৎসক বা মেডিসিন ডাক্তার দেখানো হয়"
+  },
+  "reason_codes": {
+    "high_sugar": {
+      "specialties": ["diabetes_endocrinology", "medicine"],
+      "reason_en": "Blood sugar changes are often seen by a Diabetes & Endocrinology or Medicine doctor",
+      "reason_bn": "রক্তে শর্করার পরিবর্তনের জন্য সাধারণত ডায়াবেটিস ও এন্ডোক্রাইনোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "low_sugar": {
+      "specialties": ["diabetes_endocrinology", "medicine"],
+      "reason_en": "Blood sugar changes are often seen by a Diabetes & Endocrinology or Medicine doctor",
+      "reason_bn": "রক্তে শর্করার পরিবর্তনের জন্য সাধারণত ডায়াবেটিস ও এন্ডোক্রাইনোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "elevated_sugar": {
+      "specialties": ["diabetes_endocrinology", "medicine"],
+      "reason_en": "Blood sugar changes are often seen by a Diabetes & Endocrinology or Medicine doctor",
+      "reason_bn": "রক্তে শর্করার পরিবর্তনের জন্য সাধারণত ডায়াবেটিস ও এন্ডোক্রাইনোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "sugar_fluctuation": {
+      "specialties": ["diabetes_endocrinology", "medicine"],
+      "reason_en": "Blood sugar changes are often seen by a Diabetes & Endocrinology or Medicine doctor",
+      "reason_bn": "রক্তে শর্করার পরিবর্তনের জন্য সাধারণত ডায়াবেটিস ও এন্ডোক্রাইনোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "blood_sugar_concern": {
+      "specialties": ["diabetes_endocrinology", "medicine"],
+      "reason_en": "Blood sugar concerns are often seen by a Diabetes & Endocrinology or Medicine doctor",
+      "reason_bn": "রক্তে শর্করা সংক্রান্ত বিষয়ে সাধারণত ডায়াবেটিস ও এন্ডোক্রাইনোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "sugar_critical": {
+      "specialties": ["diabetes_endocrinology", "medicine"],
+      "reason_en": "Blood sugar concerns are often seen by a Diabetes & Endocrinology or Medicine doctor",
+      "reason_bn": "রক্তে শর্করা সংক্রান্ত বিষয়ে সাধারণত ডায়াবেটিস ও এন্ডোক্রাইনোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "sugar_high_with_symptoms": {
+      "specialties": ["diabetes_endocrinology", "medicine"],
+      "reason_en": "Blood sugar concerns are often seen by a Diabetes & Endocrinology or Medicine doctor",
+      "reason_bn": "রক্তে শর্করা সংক্রান্ত বিষয়ে সাধারণত ডায়াবেটিস ও এন্ডোক্রাইনোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "blood_sugar_emergency": {
+      "specialties": ["diabetes_endocrinology", "medicine"],
+      "reason_en": "Blood sugar concerns are often seen by a Diabetes & Endocrinology or Medicine doctor",
+      "reason_bn": "রক্তে শর্করা সংক্রান্ত বিষয়ে সাধারণত ডায়াবেটিস ও এন্ডোক্রাইনোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "high_bp": {
+      "specialties": ["cardiology", "medicine"],
+      "reason_en": "Blood pressure concerns are often seen by a Cardiology or Medicine doctor",
+      "reason_bn": "রক্তচাপ সংক্রান্ত বিষয়ে সাধারণত হৃদরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "low_bp": {
+      "specialties": ["cardiology", "medicine"],
+      "reason_en": "Blood pressure concerns are often seen by a Cardiology or Medicine doctor",
+      "reason_bn": "রক্তচাপ সংক্রান্ত বিষয়ে সাধারণত হৃদরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "elevated_bp": {
+      "specialties": ["cardiology", "medicine"],
+      "reason_en": "Blood pressure concerns are often seen by a Cardiology or Medicine doctor",
+      "reason_bn": "রক্তচাপ সংক্রান্ত বিষয়ে সাধারণত হৃদরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "bp_fluctuation": {
+      "specialties": ["cardiology", "medicine"],
+      "reason_en": "Blood pressure changes are often seen by a Cardiology or Medicine doctor",
+      "reason_bn": "রক্তচাপের পরিবর্তনের জন্য সাধারণত হৃদরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "bp_concern": {
+      "specialties": ["cardiology", "medicine"],
+      "reason_en": "Blood pressure concerns are often seen by a Cardiology or Medicine doctor",
+      "reason_bn": "রক্তচাপ সংক্রান্ত বিষয়ে সাধারণত হৃদরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "bp_crisis": {
+      "specialties": ["cardiology", "medicine"],
+      "reason_en": "Blood pressure concerns are often seen by a Cardiology or Medicine doctor",
+      "reason_bn": "রক্তচাপ সংক্রান্ত বিষয়ে সাধারণত হৃদরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "palpitations": {
+      "specialties": ["cardiology", "medicine"],
+      "reason_en": "Heartbeat concerns are often seen by a Cardiology or Medicine doctor",
+      "reason_bn": "বুক ধড়ফড় সংক্রান্ত বিষয়ে সাধারণত হৃদরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "chest_discomfort": {
+      "specialties": ["cardiology", "medicine"],
+      "reason_en": "Chest discomfort is often seen by a Cardiology or Medicine doctor",
+      "reason_bn": "বুকে অস্বস্তির বিষয়ে সাধারণত হৃদরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "persistent_fever": {
+      "specialties": ["medicine", "general_physician"],
+      "reason_en": "Ongoing fever is often seen by a Medicine doctor or General Physician",
+      "reason_bn": "কয়েক দিনের জ্বরের জন্য সাধারণত মেডিসিন বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "high_fever": {
+      "specialties": ["medicine", "general_physician"],
+      "reason_en": "Fever is often seen by a Medicine doctor or General Physician",
+      "reason_bn": "জ্বরের জন্য সাধারণত মেডিসিন বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "mild_fever": {
+      "specialties": ["medicine", "general_physician"],
+      "reason_en": "Fever is often seen by a Medicine doctor or General Physician",
+      "reason_bn": "জ্বরের জন্য সাধারণত মেডিসিন বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "fever": {
+      "specialties": ["medicine", "general_physician"],
+      "reason_en": "Fever is often seen by a Medicine doctor or General Physician",
+      "reason_bn": "জ্বরের জন্য সাধারণত মেডিসিন বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "fatigue": {
+      "specialties": ["medicine", "general_physician"],
+      "reason_en": "Ongoing tiredness is often seen by a Medicine doctor or General Physician",
+      "reason_bn": "ক্লান্তি বা অবসাদের জন্য সাধারণত মেডিসিন বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "weakness": {
+      "specialties": ["medicine", "general_physician"],
+      "reason_en": "Weakness is often seen by a Medicine doctor or General Physician",
+      "reason_bn": "দুর্বলতার জন্য সাধারণত মেডিসিন বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "body_ache": {
+      "specialties": ["medicine", "general_physician"],
+      "reason_en": "Body ache is often seen by a Medicine doctor or General Physician",
+      "reason_bn": "শরীর ব্যথার জন্য সাধারণত মেডিসিন বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "cough": {
+      "specialties": ["medicine", "general_physician"],
+      "reason_en": "Cough is often seen by a Medicine doctor or General Physician",
+      "reason_bn": "কাশির জন্য সাধারণত মেডিসিন বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "persistent_cough": {
+      "specialties": ["medicine", "general_physician"],
+      "reason_en": "Ongoing cough is often seen by a Medicine doctor or General Physician",
+      "reason_bn": "দীর্ঘস্থায়ী কাশির জন্য সাধারণত মেডিসিন বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "cold": {
+      "specialties": ["general_physician", "medicine"],
+      "reason_en": "Common cold symptoms are often seen by a General Physician or Medicine doctor",
+      "reason_bn": "সর্দি-কাশির জন্য সাধারণত সাধারণ চিকিৎসক বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "doctor_follow_up_advised": {
+      "specialties": ["general_physician", "medicine"],
+      "reason_en": "General follow-up — often seen by a General Physician or Medicine doctor",
+      "reason_bn": "সাধারণ পরামর্শের জন্য সাধারণ চিকিৎসক বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "headache": {
+      "specialties": ["neurology", "medicine"],
+      "reason_en": "Headache is often seen by a Neurology or Medicine doctor",
+      "reason_bn": "মাথাব্যথার জন্য সাধারণত স্নায়ুরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "mild_headache": {
+      "specialties": ["general_physician", "medicine"],
+      "reason_en": "Mild headache is often seen by a General Physician or Medicine doctor",
+      "reason_bn": "হালকা মাথাব্যথার জন্য সাধারণত সাধারণ চিকিৎসক বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "persistent_headache": {
+      "specialties": ["neurology", "medicine"],
+      "reason_en": "Ongoing headache is often seen by a Neurology or Medicine doctor",
+      "reason_bn": "দীর্ঘস্থায়ী মাথাব্যথার জন্য সাধারণত স্নায়ুরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "migraine": {
+      "specialties": ["neurology", "medicine"],
+      "reason_en": "Migraine-type headaches are often seen by a Neurology or Medicine doctor",
+      "reason_bn": "মাইগ্রেন ধরনের মাথাব্যথার জন্য সাধারণত স্নায়ুরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "dizziness": {
+      "specialties": ["neurology", "medicine"],
+      "reason_en": "Dizziness is often seen by a Neurology or Medicine doctor",
+      "reason_bn": "মাথা ঘোরার জন্য সাধারণত স্নায়ুরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "numbness": {
+      "specialties": ["neurology", "medicine"],
+      "reason_en": "Numbness is often seen by a Neurology or Medicine doctor",
+      "reason_bn": "অবশ ভাবের জন্য সাধারণত স্নায়ুরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "tingling": {
+      "specialties": ["neurology", "medicine"],
+      "reason_en": "Tingling sensations are often seen by a Neurology or Medicine doctor",
+      "reason_bn": "ঝিনঝিন ভাবের জন্য সাধারণত স্নায়ুরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "stomach_pain": {
+      "specialties": ["gastroenterology", "medicine"],
+      "reason_en": "Stomach concerns are often seen by a Gastroenterology or Medicine doctor",
+      "reason_bn": "পেটের সমস্যার জন্য সাধারণত গ্যাস্ট্রোএন্টারোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "abdominal_pain": {
+      "specialties": ["gastroenterology", "medicine"],
+      "reason_en": "Stomach concerns are often seen by a Gastroenterology or Medicine doctor",
+      "reason_bn": "পেটের সমস্যার জন্য সাধারণত গ্যাস্ট্রোএন্টারোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "acidity": {
+      "specialties": ["gastroenterology", "medicine"],
+      "reason_en": "Acidity concerns are often seen by a Gastroenterology or Medicine doctor",
+      "reason_bn": "গ্যাস্ট্রিক বা অ্যাসিডিটির জন্য সাধারণত গ্যাস্ট্রোএন্টারোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "nausea": {
+      "specialties": ["gastroenterology", "medicine"],
+      "reason_en": "Nausea is often seen by a Gastroenterology or Medicine doctor",
+      "reason_bn": "বমি ভাবের জন্য সাধারণত গ্যাস্ট্রোএন্টারোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "vomiting": {
+      "specialties": ["gastroenterology", "medicine"],
+      "reason_en": "Vomiting is often seen by a Gastroenterology or Medicine doctor",
+      "reason_bn": "বমির জন্য সাধারণত গ্যাস্ট্রোএন্টারোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "diarrhea": {
+      "specialties": ["gastroenterology", "medicine"],
+      "reason_en": "Loose motions are often seen by a Gastroenterology or Medicine doctor",
+      "reason_bn": "ডায়রিয়ার জন্য সাধারণত গ্যাস্ট্রোএন্টারোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "constipation": {
+      "specialties": ["gastroenterology", "medicine"],
+      "reason_en": "Constipation is often seen by a Gastroenterology or Medicine doctor",
+      "reason_bn": "কোষ্ঠকাঠিন্যের জন্য সাধারণত গ্যাস্ট্রোএন্টারোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "indigestion": {
+      "specialties": ["gastroenterology", "medicine"],
+      "reason_en": "Digestive concerns are often seen by a Gastroenterology or Medicine doctor",
+      "reason_bn": "হজমের সমস্যার জন্য সাধারণত গ্যাস্ট্রোএন্টারোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "joint_pain": {
+      "specialties": ["orthopedics", "general_physician"],
+      "reason_en": "Joint pain is often seen by an Orthopedics doctor or General Physician",
+      "reason_bn": "জয়েন্টের ব্যথার জন্য সাধারণত অর্থোপেডিক্স বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "back_pain": {
+      "specialties": ["orthopedics", "general_physician"],
+      "reason_en": "Back pain is often seen by an Orthopedics doctor or General Physician",
+      "reason_bn": "কোমর বা পিঠ ব্যথার জন্য সাধারণত অর্থোপেডিক্স বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "knee_pain": {
+      "specialties": ["orthopedics", "general_physician"],
+      "reason_en": "Knee pain is often seen by an Orthopedics doctor or General Physician",
+      "reason_bn": "হাঁটু ব্যথার জন্য সাধারণত অর্থোপেডিক্স বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "bone_pain": {
+      "specialties": ["orthopedics", "general_physician"],
+      "reason_en": "Bone or joint concerns are often seen by an Orthopedics doctor or General Physician",
+      "reason_bn": "হাড় বা জয়েন্টের সমস্যার জন্য সাধারণত অর্থোপেডিক্স বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "muscle_pain": {
+      "specialties": ["orthopedics", "general_physician"],
+      "reason_en": "Muscle discomfort is often seen by an Orthopedics doctor or General Physician",
+      "reason_bn": "পেশির ব্যথার জন্য সাধারণত অর্থোপেডিক্স বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "skin_rash": {
+      "specialties": ["dermatology", "general_physician"],
+      "reason_en": "Skin changes are often seen by a Dermatology doctor or General Physician",
+      "reason_bn": "ত্বকের সমস্যার জন্য সাধারণত চর্মরোগ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "rash": {
+      "specialties": ["dermatology", "general_physician"],
+      "reason_en": "Skin rashes are often seen by a Dermatology doctor or General Physician",
+      "reason_bn": "ত্বকের র‍্যাশের জন্য সাধারণত চর্মরোগ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "itching": {
+      "specialties": ["dermatology", "general_physician"],
+      "reason_en": "Itching is often seen by a Dermatology doctor or General Physician",
+      "reason_bn": "চুলকানির জন্য সাধারণত চর্মরোগ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "skin_allergy": {
+      "specialties": ["dermatology", "general_physician"],
+      "reason_en": "Skin irritation is often seen by a Dermatology doctor or General Physician",
+      "reason_bn": "ত্বকের অ্যালার্জির জন্য সাধারণত চর্মরোগ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "sore_throat": {
+      "specialties": ["ent", "general_physician"],
+      "reason_en": "Throat discomfort is often seen by an ENT doctor or General Physician",
+      "reason_bn": "গলা ব্যথার জন্য সাধারণত নাক, কান ও গলা (ইএনটি) বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "throat_pain": {
+      "specialties": ["ent", "general_physician"],
+      "reason_en": "Throat pain is often seen by an ENT doctor or General Physician",
+      "reason_bn": "গলা ব্যথার জন্য সাধারণত নাক, কান ও গলা (ইএনটি) বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "ear_pain": {
+      "specialties": ["ent", "general_physician"],
+      "reason_en": "Ear discomfort is often seen by an ENT doctor or General Physician",
+      "reason_bn": "কান ব্যথার জন্য সাধারণত নাক, কান ও গলা (ইএনটি) বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "sinus": {
+      "specialties": ["ent", "general_physician"],
+      "reason_en": "Sinus concerns are often seen by an ENT doctor or General Physician",
+      "reason_bn": "সাইনাসের সমস্যার জন্য সাধারণত নাক, কান ও গলা (ইএনটি) বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "nasal_congestion": {
+      "specialties": ["ent", "general_physician"],
+      "reason_en": "Nasal concerns are often seen by an ENT doctor or General Physician",
+      "reason_bn": "নাক বন্ধ থাকার জন্য সাধারণত নাক, কান ও গলা (ইএনটি) বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "eye_pain": {
+      "specialties": ["eye", "general_physician"],
+      "reason_en": "Eye discomfort is often seen by an Eye doctor or General Physician",
+      "reason_bn": "চোখ ব্যথার জন্য সাধারণত চক্ষু বিশেষজ্ঞ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "eye_irritation": {
+      "specialties": ["eye", "general_physician"],
+      "reason_en": "Eye irritation is often seen by an Eye doctor or General Physician",
+      "reason_bn": "চোখের জ্বালাপোড়ার জন্য সাধারণত চক্ষু বিশেষজ্ঞ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "blurred_vision": {
+      "specialties": ["eye", "general_physician"],
+      "reason_en": "Vision changes are often seen by an Eye doctor or General Physician",
+      "reason_bn": "চোখে ঝাপসা দেখার জন্য সাধারণত চক্ষু বিশেষজ্ঞ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "vision_change": {
+      "specialties": ["eye", "general_physician"],
+      "reason_en": "Vision changes are often seen by an Eye doctor or General Physician",
+      "reason_bn": "দৃষ্টিশক্তির পরিবর্তনের জন্য সাধারণত চক্ষু বিশেষজ্ঞ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "urinary_symptoms": {
+      "specialties": ["urology", "medicine"],
+      "reason_en": "Urinary concerns are often seen by a Urology or Medicine doctor",
+      "reason_bn": "প্রস্রাব সংক্রান্ত সমস্যার জন্য সাধারণত ইউরোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "painful_urination": {
+      "specialties": ["urology", "medicine"],
+      "reason_en": "Urinary discomfort is often seen by a Urology or Medicine doctor",
+      "reason_bn": "প্রস্রাবের জ্বালাপোড়ার জন্য সাধারণত ইউরোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "frequent_urination": {
+      "specialties": ["urology", "medicine"],
+      "reason_en": "Frequent urination is often seen by a Urology or Medicine doctor",
+      "reason_bn": "ঘন ঘন প্রস্রাবের জন্য সাধারণত ইউরোলজি বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "insomnia": {
+      "specialties": ["psychiatry", "general_physician"],
+      "reason_en": "Sleep concerns are often seen by a Psychiatry doctor or General Physician",
+      "reason_bn": "ঘুমের সমস্যার জন্য সাধারণত মনোরোগ বিশেষজ্ঞ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "sleep_problem": {
+      "specialties": ["psychiatry", "general_physician"],
+      "reason_en": "Sleep concerns are often seen by a Psychiatry doctor or General Physician",
+      "reason_bn": "ঘুমের সমস্যার জন্য সাধারণত মনোরোগ বিশেষজ্ঞ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "anxiety": {
+      "specialties": ["psychiatry", "general_physician"],
+      "reason_en": "Ongoing worry or tension is often seen by a Psychiatry doctor or General Physician",
+      "reason_bn": "মানসিক উদ্বেগের জন্য সাধারণত মনোরোগ বিশেষজ্ঞ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "low_mood": {
+      "specialties": ["psychiatry", "general_physician"],
+      "reason_en": "Ongoing low mood is often seen by a Psychiatry doctor or General Physician",
+      "reason_bn": "মন খারাপের সমস্যার জন্য সাধারণত মনোরোগ বিশেষজ্ঞ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "stress": {
+      "specialties": ["psychiatry", "general_physician"],
+      "reason_en": "Stress concerns are often seen by a Psychiatry doctor or General Physician",
+      "reason_bn": "মানসিক চাপের জন্য সাধারণত মনোরোগ বিশেষজ্ঞ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "pregnancy_concern": {
+      "specialties": ["gynecology", "general_physician"],
+      "reason_en": "Pregnancy concerns are often seen by a Gynecology & Obstetrics doctor",
+      "reason_bn": "গর্ভাবস্থা সংক্রান্ত বিষয়ে সাধারণত স্ত্রীরোগ ও প্রসূতি (গাইনি) ডাক্তার দেখানো হয়"
+    },
+    "menstrual_concern": {
+      "specialties": ["gynecology", "general_physician"],
+      "reason_en": "Menstrual concerns are often seen by a Gynecology & Obstetrics doctor",
+      "reason_bn": "মাসিক সংক্রান্ত বিষয়ে সাধারণত স্ত্রীরোগ ও প্রসূতি (গাইনি) ডাক্তার দেখানো হয়"
+    },
+    "gynecology_concern": {
+      "specialties": ["gynecology", "general_physician"],
+      "reason_en": "Women's health concerns are often seen by a Gynecology & Obstetrics doctor",
+      "reason_bn": "নারীর স্বাস্থ্য সংক্রান্ত বিষয়ে সাধারণত স্ত্রীরোগ ও প্রসূতি (গাইনি) ডাক্তার দেখানো হয়"
+    },
+    "child_fever": {
+      "specialties": ["pediatrics", "general_physician"],
+      "reason_en": "Children's fever is often seen by a Pediatrics doctor or General Physician",
+      "reason_bn": "শিশুর জ্বরের জন্য সাধারণত শিশুরোগ বিশেষজ্ঞ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "child_cough": {
+      "specialties": ["pediatrics", "general_physician"],
+      "reason_en": "Children's cough is often seen by a Pediatrics doctor or General Physician",
+      "reason_bn": "শিশুর কাশির জন্য সাধারণত শিশুরোগ বিশেষজ্ঞ বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "pediatric_concern": {
+      "specialties": ["pediatrics", "general_physician"],
+      "reason_en": "Children's health concerns are often seen by a Pediatrics doctor",
+      "reason_bn": "শিশুর স্বাস্থ্য সংক্রান্ত বিষয়ে সাধারণত শিশুরোগ বিশেষজ্ঞ দেখানো হয়"
+    }
+  },
+  "conditions": {
+    "diabetes": {
+      "aliases": ["diabetes", "ডায়াবেটিস", "ডায়াবেটিস"],
+      "specialties": ["diabetes_endocrinology", "medicine"],
+      "reason_en": "Matches your recorded diabetes",
+      "reason_bn": "আপনার নথিভুক্ত ডায়াবেটিসের সাথে সামঞ্জস্যপূর্ণ"
+    },
+    "hypertension": {
+      "aliases": ["hypertension", "high bp", "high blood pressure", "উচ্চ রক্তচাপ"],
+      "specialties": ["cardiology", "medicine"],
+      "reason_en": "Matches your recorded high blood pressure",
+      "reason_bn": "আপনার নথিভুক্ত উচ্চ রক্তচাপের সাথে সামঞ্জস্যপূর্ণ"
+    },
+    "heart_disease": {
+      "aliases": ["heart disease", "heart_disease", "হৃদরোগ"],
+      "specialties": ["cardiology", "medicine"],
+      "reason_en": "Matches your recorded heart condition",
+      "reason_bn": "আপনার নথিভুক্ত হৃদরোগের সাথে সামঞ্জস্যপূর্ণ"
+    },
+    "kidney_disease": {
+      "aliases": ["kidney disease", "kidney_disease", "কিডনি রোগ"],
+      "specialties": ["medicine", "urology"],
+      "reason_en": "Matches your recorded kidney condition (often seen by a Medicine or Urology doctor)",
+      "reason_bn": "আপনার নথিভুক্ত কিডনি সমস্যার জন্য সাধারণত মেডিসিন বা ইউরোলজি ডাক্তার দেখানো হয়"
+    },
+    "asthma": {
+      "aliases": ["asthma", "হাঁপানি", "হাঁপানি / শ্বাসকষ্ট"],
+      "specialties": ["medicine", "general_physician"],
+      "reason_en": "Matches your recorded asthma (often seen by a Medicine doctor or General Physician)",
+      "reason_bn": "আপনার নথিভুক্ত হাঁপানির জন্য সাধারণত মেডিসিন বা সাধারণ চিকিৎসক দেখানো হয়"
+    },
+    "thyroid": {
+      "aliases": ["thyroid", "thyroid disorder", "থাইরয়েড", "থাইরয়েড"],
+      "specialties": ["diabetes_endocrinology", "medicine"],
+      "reason_en": "Matches your recorded thyroid condition",
+      "reason_bn": "আপনার নথিভুক্ত থাইরয়েড সমস্যার সাথে সামঞ্জস্যপূর্ণ"
+    },
+    "arthritis": {
+      "aliases": ["arthritis", "বাত", "বাত ব্যথা"],
+      "specialties": ["orthopedics", "medicine"],
+      "reason_en": "Matches your recorded arthritis (often seen by an Orthopedics or Medicine doctor)",
+      "reason_bn": "আপনার নথিভুক্ত বাত বা জয়েন্ট সমস্যার জন্য সাধারণত অর্থোপেডিক্স বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "migraine": {
+      "aliases": ["migraine", "মাইগ্রেন"],
+      "specialties": ["neurology", "medicine"],
+      "reason_en": "Matches your recorded migraine (often seen by a Neurology or Medicine doctor)",
+      "reason_bn": "আপনার নথিভুক্ত মাইগ্রেনের জন্য সাধারণত স্নায়ুরোগ বা মেডিসিন ডাক্তার দেখানো হয়"
+    },
+    "gastritis": {
+      "aliases": ["gastritis", "gastric", "acidity", "liver disease", "liver_disease", "গ্যাস্ট্রিক", "লিভার রোগ"],
+      "specialties": ["gastroenterology", "medicine"],
+      "reason_en": "Matches your recorded digestive or liver condition",
+      "reason_bn": "আপনার নথিভুক্ত পরিপাকতন্ত্র বা লিভার সমস্যার সাথে সামঞ্জস্যপূর্ণ"
+    }
+  }
+}

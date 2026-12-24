@@ -58,7 +58,13 @@ MEDICINE_TOOL_NAMES = frozenset(
 )
 
 DOCTOR_TOOL_NAMES = frozenset(
-    {"search_doctors", "request_appointment", "list_appointments"}
+    {
+        "search_doctors",
+        "suggest_doctors",
+        "generate_doctor_summary",
+        "request_appointment",
+        "list_appointments",
+    }
 )
 
 _REASON_CODE_SANITIZE_RE = re.compile(r"[^a-z0-9_]+")
@@ -782,11 +788,14 @@ class AgentRuntime:
                 rule_eval.severity, *(r.severity for r in results)
             )
             doctor_results_out: list[dict[str, Any]] | None = None
+            action_out: dict[str, Any] | None = None
             reason_override: str | None = None
             for r in results:
                 if isinstance(r.metadata, dict):
                     if "doctor_results" in r.metadata and r.metadata["doctor_results"] is not None:
                         doctor_results_out = list(r.metadata["doctor_results"])[:5]
+                    if isinstance(r.metadata.get("action"), dict):
+                        action_out = dict(r.metadata["action"])
                     if r.metadata.get("reason_code"):
                         reason_override = str(r.metadata["reason_code"])
 
@@ -834,11 +843,11 @@ class AgentRuntime:
                 if is_medicine_read and final_sev != "red"
                 else None
             )
-            extra_read_meta = (
-                {"doctor_results": doctor_results_out}
-                if doctor_results_out is not None
-                else None
-            )
+            extra_read_meta: dict[str, Any] = {}
+            if doctor_results_out is not None:
+                extra_read_meta["doctor_results"] = doctor_results_out
+            if action_out is not None:
+                extra_read_meta["action"] = action_out
             return self._build_output(
                 response_text=combined_text or get_llm_fallback_message(input.language),
                 severity=final_sev,
@@ -846,7 +855,7 @@ class AgentRuntime:
                 notify_guardian=notify_guardian,
                 rule_eval=rule_eval,
                 usage=llm_response.usage,
-                extra_metadata=extra_read_meta,
+                extra_metadata=extra_read_meta or None,
                 agent=read_agent,
                 suggested_action=read_suggested_action,
             )

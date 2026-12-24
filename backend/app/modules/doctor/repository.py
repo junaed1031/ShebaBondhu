@@ -123,6 +123,43 @@ class DoctorRepository:
         next_cursor = page[-1]["id"] if (len(remaining) > limit and page) else None
         return page, next_cursor
 
+    async def list_approved_doctors_by_specialties(
+        self,
+        specialty_ids: list[str],
+    ) -> list[dict[str, Any]]:
+        """
+        Return all active, approved doctors whose specialty id is in specialty_ids.
+        Reuses the existing 3-equality query shape indexed in firestore.indexes.json.
+        """
+        specialty_set = {
+            s.strip().lower()
+            for s in specialty_ids
+            if isinstance(s, str) and s.strip()
+        }
+        if not specialty_set:
+            return []
+
+        query = (
+            self.db.collection("users")
+            .where(filter=FieldFilter("role", "==", "doctor"))
+            .where(filter=FieldFilter("verification_status", "==", "approved"))
+            .where(filter=FieldFilter("is_active", "==", True))
+        )
+        docs = query.get()
+        if hasattr(docs, "__await__"):
+            docs = await docs
+
+        items: list[dict[str, Any]] = []
+        for doc in docs:
+            data = doc.to_dict() or {}
+            data["id"] = doc.id
+            if not is_publicly_visible_doctor(data):
+                continue
+            doc_spec = str(data.get("specialty") or "").strip().lower()
+            if doc_spec in specialty_set:
+                items.append(data)
+        return items
+
     async def get_approved_doctor_by_id(self, doctor_id: str) -> dict[str, Any] | None:
         """Fetch a single doctor document by ID only if active and approved."""
         doc_ref = self.db.collection("users").document(doctor_id)

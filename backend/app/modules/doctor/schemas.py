@@ -31,6 +31,23 @@ class DoctorSearchResponse(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
 
+class DoctorSuggestionItem(PublicDoctorProfile):
+    """Public doctor allowlist entry with a plain localized match reason."""
+
+    reason: str
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class DoctorSuggestionsResponse(BaseModel):
+    """Response for GET /doctors/suggestions (deterministic, no LLM)."""
+
+    suggestions: list[DoctorSuggestionItem] = Field(default_factory=list)
+    specialties: list[str] = Field(default_factory=list)
+
+    model_config = ConfigDict(extra="ignore")
+
+
 def to_public_doctor_profile(
     doc: dict[str, Any],
     language: str | None = "en",

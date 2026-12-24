@@ -476,9 +476,11 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
     - Response headers: `Content-Type: application/pdf`, `Content-Disposition: attachment; filename="ShebaBondhu_Summary_<YYYY-MM-DD>.pdf"` (no patient name), `Cache-Control: no-store`; never stored on disk or cloud storage
     - Audit: `summary_access_logs` collection (`appointment_id`, `doctor_id`, `patient_id`, `at`); patient `GET /appointments/{id}` returns `summary_last_viewed_at` (doctors cannot read the log)
     - Protection: 10 PDFs/hour/user Firestore counter (`429 RATE_LIMITED`), thread pool + `asyncio.Semaphore(1)` + 20s timeout (`503 PDF_BUSY` / `PDF_FAILED`), logs only IDs and durations
-  - Part 2 (Doctor Match Agent — upcoming):
-    - Doctor Match Agent (suggests doctors based on conditions + triage) — registers doctor tools into the Slice 4.4 Tool Registry
-    - `GET /doctors/suggestions` — AI-powered recommendations
+  - Part 2 (Doctor Match Agent):
+    - `backend/app/data/specialty_hints.json` (`REVIEW`) — deterministic mapping from triage `reason_code` and profile checklist `conditions` to canonical `specialties.json` IDs with plain bilingual reasons (fallback: `general_physician` / `medicine`)
+    - `GET /doctors/suggestions` (patient only, **no LLM call**) — uses latest yellow/green triage `reason_code`, recorded `conditions`, and optional profile `city` to pick up to 2 specialty IDs and return up to 5 approved doctors (same public allowlist as search) with a `reason` per doctor, ordered by city match
+    - Yellow chat responses with `suggest_doctor == true` attach up to 3 `doctor_suggestions` cards via the same service (swallow and log errors so chat never fails)
+    - Agent tools in the Slice 4.4 registry: `suggest_doctors` (`read`, no confirmation, returns `doctor_results` with reasons) and `generate_doctor_summary(days?, note?)` (`read`, returns `{ type: "open_summary_pdf", days, note }` in `action` plus short bilingual text); updated tool-calling system prompt (never describe medical conditions or recommend treatments)
 - **Flutter:**
   - Doctor suggestion cards (in chat after yellow triage)
   - "Generate Summary" button (chat tab + doctor tab)
