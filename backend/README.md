@@ -228,3 +228,60 @@ firebase deploy --only firestore:indexes
    python scripts/eval_prompts.py
    ```
 4. Review the generated prompt/answer pairs in `backend/scripts/eval_output.md`.
+
+## Bangla PDF Rendering Test (WeasyPrint)
+
+`scripts/pdf_bangla_test.py` renders a one-page A4 proof-of-concept PDF (`scripts/test_bangla.pdf`, gitignored) using WeasyPrint (`70.0`) and bundled fonts in `app/pdf/fonts/`:
+- `NotoSansBengali-Regular.ttf`
+- `NotoSansBengali-Bold.ttf`
+- `NotoSans-Regular.ttf`
+- `NotoSans-Bold.ttf`
+
+### Running on Windows (MSYS2)
+
+WeasyPrint requires native Pango/HarfBuzz/GLib DLLs on Windows:
+
+1. Install [MSYS2](https://www.msys2.org/) (default path: `C:\msys64`).
+2. Open the **MSYS2 UCRT64** terminal from the Start menu and install Pango:
+   ```bash
+   pacman -S mingw-w64-ucrt-x86_64-pango
+   ```
+3. In **PowerShell** (inside `backend/` with `.venv` activated), set `WEASYPRINT_DLL_DIRECTORIES` and verify:
+   ```powershell
+   $env:WEASYPRINT_DLL_DIRECTORIES="C:\msys64\ucrt64\bin"
+   weasyprint --info
+   ```
+   In **Command Prompt (`cmd.exe`)**:
+   ```cmd
+   set WEASYPRINT_DLL_DIRECTORIES=C:\msys64\ucrt64\bin
+   weasyprint --info
+   ```
+4. Generate the test PDF:
+   ```powershell
+   python scripts/pdf_bangla_test.py
+   ```
+   Output is written to `backend/scripts/test_bangla.pdf` (gitignored).
+5. Run the PDF pytest check (runs when MSYS2/Pango is available, skips automatically otherwise):
+   ```powershell
+   pytest -v tests/test_pdf_bangla.py
+   ```
+
+### Running in Docker (Linux / Render image)
+
+Build the image from `backend/`:
+```bash
+docker build -t shebabondhu-backend .
+```
+
+Run the test script inside the container with a bind mount so `scripts/test_bangla.pdf` is written back to your host machine:
+
+- **PowerShell:**
+  ```powershell
+  docker run --rm -v "${PWD}/scripts:/app/scripts" shebabondhu-backend python scripts/pdf_bangla_test.py
+  ```
+- **Bash / Linux / macOS:**
+  ```bash
+  docker run --rm -v "$(pwd)/scripts:/app/scripts" shebabondhu-backend python scripts/pdf_bangla_test.py
+  ```
+
+Open `backend/scripts/test_bangla.pdf` and visually verify conjuncts (`ক্ষ`, `স্ত্রী`, `জ্ঞান`, `দ্ব`, `ন্ত`, `শ্রী`, `বিদ্যালয়`), mixed Bangla/English text, bold heading, digits, table borders, and `8:05 AM` on a single A4 page.

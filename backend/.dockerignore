@@ -27,3 +27,7 @@ __pycache__/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Generated script outputs
+scripts/eval_output.md
+scripts/test_bangla.pdf

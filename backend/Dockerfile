@@ -11,12 +11,23 @@ WORKDIR /app
 RUN groupadd --system appgroup && \
     useradd --system --gid appgroup --create-home --home-dir /home/appuser appuser
 
+# Install system libraries required by WeasyPrint 70.0 (Pango, HarfBuzz, fontconfig)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        libpango-1.0-0 \
+        libpangoft2-1.0-0 \
+        libharfbuzz0b \
+        libharfbuzz-subset0 \
+        fontconfig && \
+    rm -rf /var/lib/apt/lists/*
+
 # Install pinned dependencies
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code with non-root user ownership
+# Copy application code and scripts with non-root user ownership
 COPY --chown=appuser:appgroup app ./app
+COPY --chown=appuser:appgroup scripts ./scripts
 
 # Switch to non-root user
 USER appuser
