@@ -98,6 +98,18 @@ class LLMNotConfiguredError(LLMError):
     message = "AI assistant is not configured"
 
 
+class PdfBusyError(ShebaBondhuError):
+    status_code = 503
+    error_code = "PDF_BUSY"
+    message = "PDF generator is currently busy. Please try again shortly."
+
+
+class PdfFailedError(ShebaBondhuError):
+    status_code = 503
+    error_code = "PDF_FAILED"
+    message = "Failed to generate PDF. Please try again later."
+
+
 HTTP_STATUS_TO_CODE: dict[int, str] = {
     400: "BAD_REQUEST",
     401: "AUTH_ERROR",

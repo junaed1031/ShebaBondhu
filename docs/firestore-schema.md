@@ -45,6 +45,9 @@ firestore-root/
 ├── prescriptions/                  # Doctor-shared medicine lists (Slice 5.2 Part 2)
 │   └── {prescription_id}
 │
+├── summary_access_logs/            # Audit logs of doctor PDF summary downloads (Slice 5.3 Part 1)
+│   └── {log_id}
+│
 ├── alerts/                         # Notification history (all types)
 │   └── {alert_id}
 │
@@ -497,6 +500,14 @@ Per-user daily usage counters. Doc ID is the date string (e.g., `"2026-10-22"`).
 | `chat_messages` | number | ✓ | Number of chat messages sent today |
 | `updated_at` | timestamp | ✓ | |
 
+For PDF rate limiting (max 10 PDFs/hour/user), a sibling document `users/{user_id}/usage/pdf_rate_limit` stores a sliding 1-hour window of generation timestamps:
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `user_id` | string | ✓ | User UID |
+| `timestamps` | array\<string\> | ✓ | ISO 8601 `Asia/Dhaka` timestamps of PDF generations within the last hour |
+| `updated_at` | timestamp | ✓ | |
+
 ---
 
 ### 2.12 `fcm_tokens/{user_id}`
@@ -597,6 +608,20 @@ Text-only medicine lists shared by a doctor for a confirmed or completed appoint
 
 ---
 
+### 2.16 `summary_access_logs/{log_id}`
+
+Audit log created each time a doctor downloads a patient's summary PDF (`GET /appointments/{id}/summary.pdf`). Doctors cannot read this collection. Patients see only the latest `at` timestamp as `summary_last_viewed_at` on `GET /appointments/{id}`.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | string | ✓ | Auto-generated (`sal-...`) |
+| `appointment_id` | string | ✓ | Owning `appointments/{id}` reference |
+| `doctor_id` | string | ✓ | Doctor UID who downloaded the PDF |
+| `patient_id` | string | ✓ | Patient UID whose summary was generated |
+| `at` | timestamp | ✓ | ISO 8601 `Asia/Dhaka` download timestamp |
+
+---
+
 ## 3. Required Indexes
 
 Firestore automatically indexes each field for single-field equality/range/sort queries. All **13** composite and collection-group indexes below are checked into `firestore.indexes.json` at the repo root (with `"fieldOverrides": []`, as no single-field exemptions are required):
@@ -658,7 +683,7 @@ Firestore automatically indexes each field for single-field equality/range/sort 
 | Screen | Collection(s) read | Estimated reads |
 |--------|-------------------|-----------------|
 | **Appointment requests** | `appointments` where `doctor_id`, `status==requested` | **5–10** |
-| **Patient summary (PDF)** | `users/{patient}` + medicines + readings + dose_logs + chat summary | **~30** |
+| **Patient summary (PDF)** | `users/{patient}` + active `medicines` + `readings` (limit 60) + `daily_summaries` (7/14/30 docs) + recent triage alerts (limit 10, no chat text) | **~30–100** |
 
 ### Cron job
 

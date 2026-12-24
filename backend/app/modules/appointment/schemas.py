@@ -140,6 +140,7 @@ class PatientAppointmentView(BaseModel):
     allow_summary: bool
     status_reason: str | None = None
     cancelled_by: str | None = None
+    summary_last_viewed_at: str | None = None
     created_at: str
     updated_at: str
 
@@ -244,6 +245,7 @@ def to_patient_appointment_view(
     doc: dict[str, Any],
     now: datetime,
     language: str | None = "en",
+    summary_last_viewed_at: str | None = None,
 ) -> dict[str, Any]:
     """Serialize an appointment document for the owning patient."""
     raw_specialty = doc.get("specialty")
@@ -271,6 +273,7 @@ def to_patient_appointment_view(
         "allow_summary": bool(doc.get("allow_summary", False)),
         "status_reason": doc.get("status_reason"),
         "cancelled_by": doc.get("cancelled_by"),
+        "summary_last_viewed_at": summary_last_viewed_at,
         "created_at": str(doc.get("created_at") or ""),
         "updated_at": str(doc.get("updated_at") or ""),
     }

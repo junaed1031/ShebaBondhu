@@ -184,7 +184,7 @@ A one-document snapshot designed so a doctor can understand the patient in a min
 - Known conditions, allergies and current medicines
 - Recent sugar and blood pressure readings and their trend
 - Medicine adherence, including missed doses
-- Recent symptoms and a short summary of the AI conversation
+- Recent alerts: date, severity, and a plain label of the reason code from stored triage results (never chat message text, never `self_harm` events, and no guardian details)
 - Key points from uploaded reports (from Phase 2 onward)
 
 The patient decides whether a doctor can see it.

@@ -150,13 +150,23 @@ ShebaBondhu/
 │   │   │   │   ├── service.py               # Missed-dose detection and processing
 │   │   │   │   └── schemas.py               # CronResult
 │   │   │   │
-│   │   │   └── pdf/                         # Doctor summary PDF generation
+│   │   │   └── pdf/                         # Doctor summary PDF generation (Slice 5.3 Part 1)
 │   │   │       ├── __init__.py
-│   │   │       ├── service.py               # Gather data, render PDF
-│   │   │       ├── templates/               # Jinja2 HTML templates for WeasyPrint
-│   │   │       │   └── doctor_summary.html  # PDF template with Bangla support
-│   │   │       └── fonts/                   # Embedded Noto Sans Bengali font
-│   │   │           └── NotoSansBengali.ttf
+│   │   │       ├── router.py                # POST /pdf/doctor-summary, GET /appointments/{id}/summary.pdf
+│   │   │       ├── schemas.py               # Request & query validation (language, days, note)
+│   │   │       ├── repository.py            # Single-field reads, summary_access_logs, PDF rate limit counter
+│   │   │       ├── builder.py               # SummaryBuilder (data collection, allowlists, English digits, 12h times)
+│   │   │       ├── renderer.py              # HTML template rendering (stdlib html.escape, no Jinja2) + WeasyPrint threadpool/semaphore
+│   │   │       ├── service.py               # Auth checks, orchestration, audit logging, metrics-only logging
+│   │   │       └── templates/               # HTML templates for WeasyPrint
+│   │   │           └── doctor_summary.html  # A4 (<= 2 pages) bilingual template referencing app/pdf/fonts/
+│   │   │
+│   │   ├── pdf/                             # Bundled PDF font assets (Prompt 0)
+│   │   │   └── fonts/
+│   │   │       ├── NotoSansBengali-Regular.ttf
+│   │   │       ├── NotoSansBengali-Bold.ttf
+│   │   │       ├── NotoSans-Regular.ttf
+│   │   │       └── NotoSans-Bold.ttf
 │   │   │
 │   │   └── agents/                          # AI agent runtime & tool registry
 │   │       ├── __init__.py

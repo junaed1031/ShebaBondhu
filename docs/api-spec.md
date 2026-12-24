@@ -1026,6 +1026,8 @@ Returns appointments owned by the caller, ordered newest first (`created_at` DES
 | **Screen** | Appointment detail |
 
 Returns the role-appropriate allowlisted appointment view (same shape as `GET /appointments`, with computed `"expired"` status where applicable).
+- **Patient-only audit field:** Additionally returns `summary_last_viewed_at` (ISO 8601 `Asia/Dhaka` timestamp of the latest `summary_access_logs` entry for this appointment, or `null` if the doctor has never downloaded the summary). Never exposes any other doctor data.
+- **Doctor view allowlist:** Does **not** include `summary_last_viewed_at`, and doctors cannot read `summary_access_logs`.
 
 ---
 
@@ -1548,35 +1550,90 @@ Sets `status = "revoked"`. Guardian loses access immediately.
 
 ## 10. PDF Module
 
-### 10.1 Generate doctor summary PDF
+### 10.1 Generate doctor summary PDF (patient)
 
 | | |
 |---|---|
-| **Method** | `GET` |
+| **Method** | `POST` |
 | **Path** | `/pdf/doctor-summary` |
-| **Roles** | `patient` |
+| **Roles** | `patient` only (own data; `guardian` and `doctor` receive `403 FORBIDDEN`) |
 | **Screen** | Sheba AI tab, Doctor tab |
+| **Rate limit** | 10 PDFs/hour/user (Firestore sliding-window counter; `429 RATE_LIMITED`) |
 | **Response type** | `application/pdf` |
 
-**Query params:** `?appointment_id=<id>` (optional, to tailor the summary for a specific appointment).
+**Request body:**
 
-Generated on demand using WeasyPrint. Not stored. Includes:
-- Basic details, conditions, allergies, medicines
-- Recent readings and trends
-- Adherence summary
-- Recent symptom conversations (summary, not full chat)
+```json
+{
+  "language": "bn",
+  "days": 14,
+  "note": "Feeling tired after lunch"
+}
+```
+
+- `language` (optional): `"bn"` | `"en"` (defaults to the caller's profile language, falling back to `"bn"`).
+- `days` (optional, default `14`): `7` | `14` | `30`.
+- `note` (optional): trimmed string, max `500` characters (`422 VALIDATION_ERROR` otherwise).
+
+**Response headers (both PDF endpoints):**
+- `Content-Type: application/pdf`
+- `Content-Disposition: attachment; filename="ShebaBondhu_Summary_<YYYY-MM-DD>.pdf"` (no patient name in the filename)
+- `Cache-Control: no-store`
+
+Generated on demand from an HTML template using WeasyPrint and the bundled Prompt 0 fonts (`Noto Sans Bengali` + `Noto Sans`, Regular & Bold). **Never stored** on disk or in cloud storage.
+
+**PDF content (A4, at most 2 pages, no charts, English digits `0–9` and 12-hour `AM/PM` times in both `bn` and `en`):**
+- Header with generated date and time (`Asia/Dhaka`).
+- Patient block (`name`, `age`, `gender`, `blood_group`, `height_cm`, `weight_kg` — never email, phone, emergency contact, UID, or DOB).
+- Allergies and conditions (allergies visually prominent).
+- Current active medicines (`name`, `dose`, 12-hour `AM/PM` `times`, `instructions`).
+- Readings for the chosen period (limit 60 reads): sugar (with unit) and blood pressure tables of latest values plus `count`, `min`, `max`, `average`, and trend `direction` from the readings module.
+- Medicine adherence for the period (percent, `taken`, `missed`, `late` counts from `daily_summaries`; never reads `dose_logs`).
+- "Recent alerts" (limit 10): **only** date, severity (`red`/`yellow`), and a plain label for the stored triage `reason_code`. **Never** includes chat message text, **never** includes anything from the `self_harm` category, and **never** includes guardian information.
+- Optional patient note (for doctor downloads, the appointment's `reason` is printed as the patient note).
+- Footer line: `"Generated from information entered by the patient. It is not a medical record or a diagnosis."` (localized in `bn`/`en`).
+- Every empty section displays `"No data recorded"` (localized in `bn`/`en`).
 
 ---
 
-### 10.2 View patient summary (doctor)
+### 10.2 View patient summary PDF (doctor)
 
 | | |
 |---|---|
 | **Method** | `GET` |
-| **Path** | `/pdf/doctor-summary/{patient_id}` |
-| **Roles** | `doctor` |
+| **Path** | `/appointments/{appointment_id}/summary.pdf` |
+| **Roles** | `doctor` only (must be approved & active; `patient` and `guardian` receive `403 FORBIDDEN`) |
 | **Screen** | Doctor dashboard (patient summary) |
-| **Authorization** | Requires an active appointment where `allow_summary == true` |
+| **Rate limit** | 10 PDFs/hour/user (Firestore sliding-window counter; `429 RATE_LIMITED`) |
+| **Response type** | `application/pdf` |
+
+**Query params:**
+- `language` (optional): `"bn"` | `"en"` (defaults to the doctor's profile language).
+- `days` (optional, default `14`): `7` | `14` | `30`.
+
+**Authorization (checked fresh on every request, no caching):**
+- Doctor must still have `verification_status == "approved"` and `is_active == true` (`403 DOCTOR_NOT_VERIFIED`).
+- Appointment must exist (`404 NOT_FOUND`) and belong to the calling doctor (`403 FORBIDDEN`).
+- Appointment effective status must be **`"confirmed"`** — denied for `requested`, `rejected`, `cancelled`, `expired`, and **`completed`** (`403 APPOINTMENT_NOT_CONFIRMED`).
+- Appointment `allow_summary` must be `true` (`403 SUMMARY_NOT_ALLOWED`). Turning `allow_summary` off blocks the doctor immediately.
+
+**Behavior & audit:**
+- Prints the appointment's `reason` as the patient note.
+- On successful generation, writes an audit record to `summary_access_logs` (`appointment_id`, `doctor_id`, `patient_id`, `at`). Doctors cannot read `summary_access_logs`.
+- Rendering runs in a thread pool behind an `asyncio.Semaphore(1)` with a 20-second timeout; logs only IDs and durations (never PDF content or health data).
+
+**Errors (both PDF endpoints):**
+- `403 FORBIDDEN` — Wrong role or appointment belongs to another doctor.
+- `403 DOCTOR_NOT_VERIFIED` — Calling doctor is not approved and active.
+- `403 APPOINTMENT_NOT_CONFIRMED` — Appointment effective status is not `"confirmed"` (including `completed`).
+- `403 SUMMARY_NOT_ALLOWED` — `allow_summary` is `false`.
+- `404 NOT_FOUND` — Appointment not found.
+- `422 VALIDATION_ERROR` — Invalid `language`, `days`, or `note` > 500 characters.
+- `429 RATE_LIMITED` — Exceeded 10 PDFs/hour/user (`Retry-After` header included).
+- `503 PDF_BUSY` — Renderer semaphore busy or render timed out after 20 seconds.
+- `503 PDF_FAILED` — WeasyPrint/Pango rendering failed.
+
+> Guardians never have a PDF endpoint.
 
 ---
 
@@ -1842,8 +1899,8 @@ Used by Render health checks and uptime monitoring.
 | 39 | PUT | `/notifications/fcm-token` | all roles | Notification |
 | 40 | GET | `/notifications` | all roles | Notification |
 | 41 | PATCH | `/notifications/{id}/read` | all roles | Notification |
-| 42 | GET | `/pdf/doctor-summary` | patient | PDF |
-| 43 | GET | `/pdf/doctor-summary/{patient_id}` | doctor | PDF |
+| 42 | POST | `/pdf/doctor-summary` | patient | PDF |
+| 43 | GET | `/appointments/{id}/summary.pdf` | doctor | PDF |
 | 44 | GET | `/admin/doctors/pending` | admin | Admin |
 | 45 | PATCH | `/admin/doctors/{id}/verify` | admin | Admin |
 | 46 | GET | `/admin/users` | admin | Admin |
