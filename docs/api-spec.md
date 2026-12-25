@@ -604,7 +604,7 @@ If `session_id` is null, a new session is created.
 - **RED safety rules run first:** Never wait for confirmation; any RED reading or symptom triggers the emergency pipeline immediately.
 - **Deterministic yes/no check:** If an unexpired `pending` action exists in the session and the message matches a curated yes/no word (`bn`/`en`/`banglish`, `confirmation_words.json`), the pending action is confirmed or cancelled immediately without an LLM call. Any other text is treated as a new message.
 - **Deterministic reads (Slice 4.3):** Strict whole-phrase medicine schedule/status/list queries and the fixed interaction phrase (`"Check a medicine / ওষুধ মিলিয়ে দেখুন"`) matching `medicine_intents.json` (and containing no symptom keywords or bare generic words) are answered directly via `medicine_reads.py` / `interactions.py` with zero LLM call, do not increment the 50-messages/day quota, and work even when the LLM is unavailable or not configured.
-- **Single LLM tool-calling call** (`google-genai` `FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`): ordinary replies use `reply(severity, reason_code, text)`; read tools (`get_today_doses`, `list_medicines`, `check_interactions`, `get_latest_readings`, `search_doctors`, `list_appointments`) execute via Service and format deterministically (`search_doctors` returns up to 5 verified doctors in `doctor_results` and saves `last_doctor_ids` / `last_doctor_results` on the session document); write tools (`add_medicine`, `update_medicine`, `deactivate_medicine`, `record_reading`, `mark_dose_taken`, `undo_dose`, `request_appointment`) stage a confirmation card in `pending_action` (up to 5 items as one action, 10-minute expiry, cancelling any previous pending action in the same session). `request_appointment` resolves the doctor only from the session's last `search_doctors` results, always keeps `allow_summary = false`, and uses today's `Asia/Dhaka` date and weekday injected into the tool-calling system prompt to convert relative dates before backend validation.
+- **Single LLM tool-calling call** (`google-genai` `FunctionCallingConfigMode.ANY`, `AutomaticFunctionCallingConfig(disable=True)`): ordinary replies use `reply(severity, reason_code, text)`; read tools (`get_today_doses`, `list_medicines`, `check_interactions`, `get_latest_readings`, `search_doctors`, `suggest_doctors`, `generate_doctor_summary`, `list_appointments`) execute via Service and format deterministically (`search_doctors` returns up to 5 verified doctors in `doctor_results` and saves `last_doctor_ids` / `last_doctor_results` on the session document; `suggest_doctors` returns up to 5 verified doctors with plain localized `reason` values using the deterministic Doctor Match service and no LLM call; `generate_doctor_summary` returns a client-side `action: { type: "open_summary_pdf", days, note }` so the app can call `POST /pdf/doctor-summary`); write tools (`add_medicine`, `update_medicine`, `deactivate_medicine`, `record_reading`, `mark_dose_taken`, `undo_dose`, `request_appointment`) stage a confirmation card in `pending_action` (up to 5 items as one action, 10-minute expiry, cancelling any previous pending action in the same session). `request_appointment` resolves the doctor only from the session's last `search_doctors` results, always keeps `allow_summary = false`, and uses today's `Asia/Dhaka` date and weekday injected into the tool-calling system prompt to convert relative dates before backend validation.
 - **Voice input:** Speech-to-text transcripts use this same endpoint and may be auto-sent because writes always require explicit confirmation.
 
 **Response (200):**
@@ -640,7 +640,9 @@ If `session_id` is null, a new session is created.
   "guardian_notified": true,
   "has_guardians": true,
   "pending_action": null,
-  "doctor_results": null
+  "doctor_results": null,
+  "doctor_suggestions": null,
+  "action": null
 }
 ```
 
@@ -669,7 +671,9 @@ When a write tool is proposed, `pending_action` contains the localized confirmat
 - `guardian_notified`: `true` if at least one active guardian push was sent, otherwise `false`.
 - `has_guardians`: `true` if the patient has at least one active guardian link, otherwise `false`.
 - `pending_action`: optional object `{ id, title, fields, warnings, expires_at }` (`null` when no write action is awaiting confirmation). `fields` is a list of `{ label, value }` pairs; `warnings` is a list of warning strings (e.g., `"Change only if your doctor told you to"` on dose changes, or verified drug interaction warnings on `add_medicine`).
-- `doctor_results`: optional list of up to 5 `{ id, name, specialty, specialty_id, area, city, fee }` doctor cards when `search_doctors` runs (`null` on non-doctor turns).
+- `doctor_results`: optional list of up to 5 `{ id, name, specialty, specialty_id, area, city, fee, reason }` doctor cards when `search_doctors` (without `reason`) or `suggest_doctors` (with plain localized `reason`) runs (`null` on non-doctor turns).
+- `doctor_suggestions`: optional list of up to 3 `{ id, name, specialty, specialty_id, area, city, fee, reason }` cards automatically attached by calling the deterministic Doctor Match service when `severity == "yellow"` and `suggest_doctor == true` (`null` otherwise; lookup errors are swallowed and logged without health data so the chat request never fails).
+- `action`: optional client-side action object `{ "type": "open_summary_pdf", "days": 14, "note": null }` returned by the read-only `generate_doctor_summary` tool so the app can call `POST /pdf/doctor-summary` (`null` on other turns).
 
 **Side effects:**
 - `RED` with `notify_guardian == true`: creates an `"emergency"` alert (`patient_id`, `created_at`, `source: "chat"`, optional `location`, `latest_reading` snapshot `{ value, unit, measured_at }`, `severity: "red"`), marks `has_emergency = true` on today's `daily_summaries/{today}`, and sends one generic lock-screen push (`title: "<patient name> may need urgent help"`, `body: "Open ShebaBondhu for details"`, `data: { "type": "emergency", "patient_id": ..., "alert_id": ... }`) to all active guardians, subject to `EMERGENCY_ALERT_COOLDOWN_MINUTES` (default `10` minutes) per-patient cooldown. No symptoms, chat text, or medicine names are included in the push or stored in any alert field.
@@ -910,16 +914,21 @@ When a write tool is proposed, `pending_action` contains the localized confirmat
 
 ---
 
-### 6.4 Get doctor suggestions (AI-powered)
+### 6.4 Get doctor suggestions (deterministic, no LLM)
 
 | | |
 |---|---|
 | **Method** | `GET` |
 | **Path** | `/doctors/suggestions` |
-| **Roles** | `patient` |
-| **Screen** | Chat screen (after yellow/red triage), Doctor tab |
+| **Roles** | `patient` only (`guardian` and `doctor` receive `403 FORBIDDEN`) |
+| **Screen** | Chat screen (after yellow triage), Doctor tab |
 
-Returns AI-recommended doctors based on the patient's conditions and latest triage result.
+Deterministically recommends verified, active doctors without any LLM call (no personal data is ever sent to an LLM). Uses:
+1. The patient's latest `yellow` or `green` triage `reason_code` (from stored assistant message metadata, never reading chat text),
+2. The patient's recorded `conditions` (from the profile checklist), and
+3. The patient's `city` (if present on the profile).
+
+Maps reason codes and conditions through `backend/app/data/specialty_hints.json` (`REVIEW`) to up to 2 canonical specialty IDs from `backend/app/data/specialties.json` (falling back to `general_physician` / `medicine` for anything unmapped or empty). Returns up to 5 active, approved doctors using the exact same public allowlist as `GET /doctors/search` plus a plain localized `reason` per doctor, ordered by city match first, then specialty priority, then name.
 
 **Response (200):**
 
@@ -927,13 +936,20 @@ Returns AI-recommended doctors based on the patient's conditions and latest tria
 {
   "suggestions": [
     {
-      "doctor_id": "uid-dr-nasrin",
+      "id": "uid-dr-nasrin",
       "name": "Dr. Nasrin Akter",
-      "specialty": "Medicine",
-      "match_reason": "Specialist in diabetes management"
+      "specialty": "diabetes_endocrinology",
+      "specialty_name": "Diabetes & Endocrinology",
+      "specialty_en": "Diabetes & Endocrinology",
+      "specialty_bn": "ডায়াবেটিস ও এন্ডোক্রাইনোলজি",
+      "city": "Dhaka",
+      "area": "Dhanmondi",
+      "chamber_address": "Lab Aid Hospital, Dhanmondi",
+      "consultation_fee": "800 BDT",
+      "reason": "Matches your recorded diabetes"
     }
   ],
-  "based_on": "diabetes, recent high sugar reading"
+  "specialties": ["diabetes_endocrinology", "medicine"]
 }
 ```
 
@@ -1026,6 +1042,8 @@ Returns appointments owned by the caller, ordered newest first (`created_at` DES
 | **Screen** | Appointment detail |
 
 Returns the role-appropriate allowlisted appointment view (same shape as `GET /appointments`, with computed `"expired"` status where applicable).
+- **Patient-only audit field:** Additionally returns `summary_last_viewed_at` (ISO 8601 `Asia/Dhaka` timestamp of the latest `summary_access_logs` entry for this appointment, or `null` if the doctor has never downloaded the summary). Never exposes any other doctor data.
+- **Doctor view allowlist:** Does **not** include `summary_last_viewed_at`, and doctors cannot read `summary_access_logs`.
 
 ---
 
@@ -1548,35 +1566,90 @@ Sets `status = "revoked"`. Guardian loses access immediately.
 
 ## 10. PDF Module
 
-### 10.1 Generate doctor summary PDF
+### 10.1 Generate doctor summary PDF (patient)
 
 | | |
 |---|---|
-| **Method** | `GET` |
+| **Method** | `POST` |
 | **Path** | `/pdf/doctor-summary` |
-| **Roles** | `patient` |
+| **Roles** | `patient` only (own data; `guardian` and `doctor` receive `403 FORBIDDEN`) |
 | **Screen** | Sheba AI tab, Doctor tab |
+| **Rate limit** | 10 PDFs/hour/user (Firestore sliding-window counter; `429 RATE_LIMITED`) |
 | **Response type** | `application/pdf` |
 
-**Query params:** `?appointment_id=<id>` (optional, to tailor the summary for a specific appointment).
+**Request body:**
 
-Generated on demand using WeasyPrint. Not stored. Includes:
-- Basic details, conditions, allergies, medicines
-- Recent readings and trends
-- Adherence summary
-- Recent symptom conversations (summary, not full chat)
+```json
+{
+  "language": "bn",
+  "days": 14,
+  "note": "Feeling tired after lunch"
+}
+```
+
+- `language` (optional): `"bn"` | `"en"` (defaults to the caller's profile language, falling back to `"bn"`).
+- `days` (optional, default `14`): `7` | `14` | `30`.
+- `note` (optional): trimmed string, max `500` characters (`422 VALIDATION_ERROR` otherwise).
+
+**Response headers (both PDF endpoints):**
+- `Content-Type: application/pdf`
+- `Content-Disposition: attachment; filename="ShebaBondhu_Summary_<YYYY-MM-DD>.pdf"` (no patient name in the filename)
+- `Cache-Control: no-store`
+
+Generated on demand from an HTML template using WeasyPrint and the bundled Prompt 0 fonts (`Noto Sans Bengali` + `Noto Sans`, Regular & Bold). **Never stored** on disk or in cloud storage.
+
+**PDF content (A4, at most 2 pages, no charts, English digits `0–9` and 12-hour `AM/PM` times in both `bn` and `en`):**
+- Header with generated date and time (`Asia/Dhaka`).
+- Patient block (`name`, `age`, `gender`, `blood_group`, `height_cm`, `weight_kg` — never email, phone, emergency contact, UID, or DOB).
+- Allergies and conditions (allergies visually prominent).
+- Current active medicines (`name`, `dose`, 12-hour `AM/PM` `times`, `instructions`).
+- Readings for the chosen period (limit 60 reads): sugar (with unit) and blood pressure tables of latest values plus `count`, `min`, `max`, `average`, and trend `direction` from the readings module.
+- Medicine adherence for the period (percent, `taken`, `missed`, `late` counts from `daily_summaries`; never reads `dose_logs`).
+- "Recent alerts" (limit 10): **only** date, severity (`red`/`yellow`), and a plain label for the stored triage `reason_code`. **Never** includes chat message text, **never** includes anything from the `self_harm` category, and **never** includes guardian information.
+- Optional patient note (for doctor downloads, the appointment's `reason` is printed as the patient note).
+- Footer line: `"Generated from information entered by the patient. It is not a medical record or a diagnosis."` (localized in `bn`/`en`).
+- Every empty section displays `"No data recorded"` (localized in `bn`/`en`).
 
 ---
 
-### 10.2 View patient summary (doctor)
+### 10.2 View patient summary PDF (doctor)
 
 | | |
 |---|---|
 | **Method** | `GET` |
-| **Path** | `/pdf/doctor-summary/{patient_id}` |
-| **Roles** | `doctor` |
+| **Path** | `/appointments/{appointment_id}/summary.pdf` |
+| **Roles** | `doctor` only (must be approved & active; `patient` and `guardian` receive `403 FORBIDDEN`) |
 | **Screen** | Doctor dashboard (patient summary) |
-| **Authorization** | Requires an active appointment where `allow_summary == true` |
+| **Rate limit** | 10 PDFs/hour/user (Firestore sliding-window counter; `429 RATE_LIMITED`) |
+| **Response type** | `application/pdf` |
+
+**Query params:**
+- `language` (optional): `"bn"` | `"en"` (defaults to the doctor's profile language).
+- `days` (optional, default `14`): `7` | `14` | `30`.
+
+**Authorization (checked fresh on every request, no caching):**
+- Doctor must still have `verification_status == "approved"` and `is_active == true` (`403 DOCTOR_NOT_VERIFIED`).
+- Appointment must exist (`404 NOT_FOUND`) and belong to the calling doctor (`403 FORBIDDEN`).
+- Appointment effective status must be **`"confirmed"`** — denied for `requested`, `rejected`, `cancelled`, `expired`, and **`completed`** (`403 APPOINTMENT_NOT_CONFIRMED`).
+- Appointment `allow_summary` must be `true` (`403 SUMMARY_NOT_ALLOWED`). Turning `allow_summary` off blocks the doctor immediately.
+
+**Behavior & audit:**
+- Prints the appointment's `reason` as the patient note.
+- On successful generation, writes an audit record to `summary_access_logs` (`appointment_id`, `doctor_id`, `patient_id`, `at`). Doctors cannot read `summary_access_logs`.
+- Rendering runs in a thread pool behind an `asyncio.Semaphore(1)` with a 20-second timeout; logs only IDs and durations (never PDF content or health data).
+
+**Errors (both PDF endpoints):**
+- `403 FORBIDDEN` — Wrong role or appointment belongs to another doctor.
+- `403 DOCTOR_NOT_VERIFIED` — Calling doctor is not approved and active.
+- `403 APPOINTMENT_NOT_CONFIRMED` — Appointment effective status is not `"confirmed"` (including `completed`).
+- `403 SUMMARY_NOT_ALLOWED` — `allow_summary` is `false`.
+- `404 NOT_FOUND` — Appointment not found.
+- `422 VALIDATION_ERROR` — Invalid `language`, `days`, or `note` > 500 characters.
+- `429 RATE_LIMITED` — Exceeded 10 PDFs/hour/user (`Retry-After` header included).
+- `503 PDF_BUSY` — Renderer semaphore busy or render timed out after 20 seconds.
+- `503 PDF_FAILED` — WeasyPrint/Pango rendering failed.
+
+> Guardians never have a PDF endpoint.
 
 ---
 
@@ -1842,8 +1915,8 @@ Used by Render health checks and uptime monitoring.
 | 39 | PUT | `/notifications/fcm-token` | all roles | Notification |
 | 40 | GET | `/notifications` | all roles | Notification |
 | 41 | PATCH | `/notifications/{id}/read` | all roles | Notification |
-| 42 | GET | `/pdf/doctor-summary` | patient | PDF |
-| 43 | GET | `/pdf/doctor-summary/{patient_id}` | doctor | PDF |
+| 42 | POST | `/pdf/doctor-summary` | patient | PDF |
+| 43 | GET | `/appointments/{id}/summary.pdf` | doctor | PDF |
 | 44 | GET | `/admin/doctors/pending` | admin | Admin |
 | 45 | PATCH | `/admin/doctors/{id}/verify` | admin | Admin |
 | 46 | GET | `/admin/users` | admin | Admin |

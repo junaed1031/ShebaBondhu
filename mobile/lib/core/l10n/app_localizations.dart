@@ -5077,6 +5077,216 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Prescriptions for this appointment'**
   String get doctorAppointmentPrescriptionsTitle;
+
+  /// No description provided for @doctorSummaryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor summary'**
+  String get doctorSummaryButton;
+
+  /// No description provided for @doctorSummarySheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor summary PDF'**
+  String get doctorSummarySheetTitle;
+
+  /// No description provided for @doctorSummaryPeriodLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Time period'**
+  String get doctorSummaryPeriodLabel;
+
+  /// No description provided for @doctorSummaryPeriodDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String doctorSummaryPeriodDays(String days);
+
+  /// No description provided for @doctorSummaryLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language: {language}'**
+  String doctorSummaryLanguageLabel(String language);
+
+  /// No description provided for @doctorSummaryLanguageEn.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get doctorSummaryLanguageEn;
+
+  /// No description provided for @doctorSummaryLanguageBn.
+  ///
+  /// In en, this message translates to:
+  /// **'Bangla'**
+  String get doctorSummaryLanguageBn;
+
+  /// No description provided for @doctorSummaryNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Note for the doctor (optional)'**
+  String get doctorSummaryNoteLabel;
+
+  /// No description provided for @doctorSummaryNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add any symptoms, questions, or details to include'**
+  String get doctorSummaryNoteHint;
+
+  /// No description provided for @doctorSummaryNoteCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}/{max}'**
+  String doctorSummaryNoteCounter(String count, String max);
+
+  /// No description provided for @doctorSummaryNoteTooLongError.
+  ///
+  /// In en, this message translates to:
+  /// **'Note must be at most {max} characters.'**
+  String doctorSummaryNoteTooLongError(String max);
+
+  /// No description provided for @doctorSummaryPrivacyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This PDF contains your health information. You decide whom to send it to.'**
+  String get doctorSummaryPrivacyNotice;
+
+  /// No description provided for @doctorSummaryCreatePdfButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Create PDF'**
+  String get doctorSummaryCreatePdfButton;
+
+  /// No description provided for @doctorSummaryCreatingPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating PDF...'**
+  String get doctorSummaryCreatingPdf;
+
+  /// No description provided for @pdfPreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor summary'**
+  String get pdfPreviewTitle;
+
+  /// No description provided for @pdfShareButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get pdfShareButton;
+
+  /// No description provided for @pdfPrintButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get pdfPrintButton;
+
+  /// No description provided for @pdfActionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete this PDF action. Please try again.'**
+  String get pdfActionError;
+
+  /// No description provided for @pdfErrorForbidden.
+  ///
+  /// In en, this message translates to:
+  /// **'You do not have permission to view this summary.'**
+  String get pdfErrorForbidden;
+
+  /// No description provided for @pdfErrorSummaryNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'The patient has not shared their health summary for this appointment.'**
+  String get pdfErrorSummaryNotAllowed;
+
+  /// No description provided for @pdfErrorDoctorNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Only approved active doctors can view patient summaries.'**
+  String get pdfErrorDoctorNotVerified;
+
+  /// No description provided for @pdfErrorAppointmentNotConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient summary is only available for confirmed appointments.'**
+  String get pdfErrorAppointmentNotConfirmed;
+
+  /// No description provided for @pdfErrorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'You have created too many PDFs recently. Please wait a while and try again.'**
+  String get pdfErrorRateLimited;
+
+  /// No description provided for @pdfErrorBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF service is busy right now. Please try again in a moment.'**
+  String get pdfErrorBusy;
+
+  /// No description provided for @pdfErrorFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not create the PDF right now. Please try again.'**
+  String get pdfErrorFailed;
+
+  /// No description provided for @pdfErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet connection or the request timed out. Please try again.'**
+  String get pdfErrorNetwork;
+
+  /// No description provided for @pdfErrorGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the PDF. Please try again.'**
+  String get pdfErrorGeneric;
+
+  /// No description provided for @chatSuggestedDoctorsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggested doctors'**
+  String get chatSuggestedDoctorsTitle;
+
+  /// No description provided for @appointmentSummaryAccessStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor can see your summary: {state}'**
+  String appointmentSummaryAccessStatus(String state);
+
+  /// No description provided for @appointmentSummaryStateOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get appointmentSummaryStateOn;
+
+  /// No description provided for @appointmentSummaryStateOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get appointmentSummaryStateOff;
+
+  /// No description provided for @appointmentSummaryLastViewed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last viewed by the doctor: {dateTime}'**
+  String appointmentSummaryLastViewed(String dateTime);
+
+  /// No description provided for @doctorPatientSummaryButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient summary'**
+  String get doctorPatientSummaryButton;
+
+  /// No description provided for @doctorPatientSummaryLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading patient summary...'**
+  String get doctorPatientSummaryLoading;
+
+  /// No description provided for @doctorSummaryNotSharedByPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shared by the patient'**
+  String get doctorSummaryNotSharedByPatient;
 }
 
 class _AppLocalizationsDelegate

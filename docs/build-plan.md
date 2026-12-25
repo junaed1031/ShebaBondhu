@@ -469,12 +469,18 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
 
 **What to build:**
 - **Backend:**
-  - Doctor Match Agent (suggests doctors based on conditions + triage) — registers doctor tools into the Slice 4.4 Tool Registry
-  - `GET /doctors/suggestions` — AI-powered recommendations
-  - `GET /pdf/doctor-summary` — generate PDF for patient
-  - `GET /pdf/doctor-summary/{patient_id}` — doctor views (with permission)
-  - WeasyPrint template with Bangla font
-  - PDF includes: profile, conditions, medicines, readings, adherence, symptom summary
+  - Part 1 (Doctor Summary PDF):
+    - `POST /pdf/doctor-summary` — patient-only on-demand PDF (`language`: `bn|en`, `days`: `7|14|30` default `14`, optional `note` max 500 chars)
+    - `GET /appointments/{id}/summary.pdf` — doctor-only on-demand PDF (approved active doctor, own `confirmed` appointment only — denied for `requested`, `rejected`, `cancelled`, `expired`, and `completed` — with `allow_summary == true`; immediate revocation, appointment `reason` printed as note, `language` defaults to doctor's language)
+    - WeasyPrint HTML template with bundled Prompt 0 fonts (`Noto Sans Bengali` + `Noto Sans`, Regular & Bold); A4, ≤2 pages, English digits and 12-hour AM/PM times in both languages, no charts, prominent allergies, readings (limit 60) + trends from readings module with units, adherence from `daily_summaries`, recent triage alerts (limit 10: date, severity, plain reason label only — never chat message text, never `self_harm`, no guardian info/email/phone), fixed footer disclaimer, `"No data recorded"` when empty
+    - Response headers: `Content-Type: application/pdf`, `Content-Disposition: attachment; filename="ShebaBondhu_Summary_<YYYY-MM-DD>.pdf"` (no patient name), `Cache-Control: no-store`; never stored on disk or cloud storage
+    - Audit: `summary_access_logs` collection (`appointment_id`, `doctor_id`, `patient_id`, `at`); patient `GET /appointments/{id}` returns `summary_last_viewed_at` (doctors cannot read the log)
+    - Protection: 10 PDFs/hour/user Firestore counter (`429 RATE_LIMITED`), thread pool + `asyncio.Semaphore(1)` + 20s timeout (`503 PDF_BUSY` / `PDF_FAILED`), logs only IDs and durations
+  - Part 2 (Doctor Match Agent):
+    - `backend/app/data/specialty_hints.json` (`REVIEW`) — deterministic mapping from triage `reason_code` and profile checklist `conditions` to canonical `specialties.json` IDs with plain bilingual reasons (fallback: `general_physician` / `medicine`)
+    - `GET /doctors/suggestions` (patient only, **no LLM call**) — uses latest yellow/green triage `reason_code`, recorded `conditions`, and optional profile `city` to pick up to 2 specialty IDs and return up to 5 approved doctors (same public allowlist as search) with a `reason` per doctor, ordered by city match
+    - Yellow chat responses with `suggest_doctor == true` attach up to 3 `doctor_suggestions` cards via the same service (swallow and log errors so chat never fails)
+    - Agent tools in the Slice 4.4 registry: `suggest_doctors` (`read`, no confirmation, returns `doctor_results` with reasons) and `generate_doctor_summary(days?, note?)` (`read`, returns `{ type: "open_summary_pdf", days, note }` in `action` plus short bilingual text); updated tool-calling system prompt (never describe medical conditions or recommend treatments)
 - **Flutter:**
   - Doctor suggestion cards (in chat after yellow triage)
   - "Generate Summary" button (chat tab + doctor tab)
@@ -483,9 +489,10 @@ Each **slice** is a vertical feature: backend endpoints + Firestore documents + 
 **Acceptance criteria:**
 - [ ] After yellow triage → doctor suggestions shown in chat
 - [ ] PDF generates correctly with Bangla text
-- [ ] PDF includes all required sections
-- [ ] Doctor can only view PDF if patient allows (`allow_summary`)
-- [ ] PDF is not stored — generated fresh each time
+- [ ] PDF includes all required sections (with no chat text, no `self_harm`, no guardian/email/phone data, no charts)
+- [ ] Doctor can only view PDF for their own `confirmed` appointment when `allow_summary` is `true`
+- [ ] PDF is not stored — generated fresh each time, with `Cache-Control: no-store`
+- [ ] Each doctor download logs to `summary_access_logs` and patient sees `summary_last_viewed_at` on `GET /appointments/{id}`
 
 **Tests:**
 - Backend: `test_doctor_match_suggestions`, `test_pdf_generation`, `test_pdf_bangla_rendering`, `test_pdf_access_denied_without_permission`

@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
 import 'package:sheba_bondhu/core/theme/app_theme.dart';
+import 'package:sheba_bondhu/features/chat/data/chat_models.dart';
+import 'package:sheba_bondhu/features/chat/widgets/chat_doctor_cards.dart';
+import 'package:sheba_bondhu/features/doctor/screens/appointment_request_screen.dart';
+import 'package:sheba_bondhu/features/doctor/screens/doctor_profile_screen.dart';
 import 'package:sheba_bondhu/features/doctor/screens/doctor_search_screen.dart';
 import 'package:sheba_bondhu/shared/widgets/primary_button.dart';
 
@@ -247,10 +251,20 @@ class SeverityBanner extends StatelessWidget {
 
 class YellowDoctorCard extends StatelessWidget {
   final VoidCallback? onFindDoctor;
+  final List<ChatDoctorResultModel> suggestions;
+  final String? locale;
+  final void Function(ChatDoctorResultModel doctor)? onViewProfile;
+  final void Function(ChatDoctorResultModel doctor)? onRequestAppointment;
+  final VoidCallback? onDoctorSummary;
 
   const YellowDoctorCard({
     super.key,
     this.onFindDoctor,
+    this.suggestions = const [],
+    this.locale,
+    this.onViewProfile,
+    this.onRequestAppointment,
+    this.onDoctorSummary,
   });
 
   void _openDoctorScreen(BuildContext context) {
@@ -270,24 +284,128 @@ class YellowDoctorCard extends StatelessWidget {
     }
   }
 
+  void _defaultViewProfile(BuildContext context, ChatDoctorResultModel doctor) {
+    if (onViewProfile != null) {
+      onViewProfile!(doctor);
+      return;
+    }
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/doctors/${doctor.id}');
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DoctorProfileScreen(doctorId: doctor.id),
+        ),
+      );
+    }
+  }
+
+  void _defaultRequestAppointment(
+    BuildContext context,
+    ChatDoctorResultModel doctor,
+  ) {
+    if (onRequestAppointment != null) {
+      onRequestAppointment!(doctor);
+      return;
+    }
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push(
+        '/doctors/${doctor.id}/request',
+        extra: doctor.toPublicDoctorModel(),
+      );
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AppointmentRequestScreen(
+            doctorId: doctor.id,
+            initialDoctor: doctor.toPublicDoctorModel(),
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final appColors = context.appColors;
+    final effectiveLocale =
+        locale ?? l10n?.localeName ?? Localizations.maybeLocaleOf(context)?.languageCode ?? 'bn';
+    final hasSuggestions = suggestions.isNotEmpty;
+
+    final Widget actionWidget;
+    if (hasSuggestions) {
+      actionWidget = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n?.chatSuggestedDoctorsTitle ?? 'Suggested doctors',
+            key: const Key('yellow_suggested_doctors_section'),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: appColors.onWarningContainer,
+                ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          ChatDoctorCards(
+            doctors: suggestions,
+            locale: effectiveLocale,
+            onViewProfile: (d) => _defaultViewProfile(context, d),
+            onRequestAppointment: (d) => _defaultRequestAppointment(context, d),
+          ),
+          if (onDoctorSummary != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            PrimaryButton(
+              buttonKey: const Key('yellow_doctor_summary_button'),
+              label: l10n?.doctorSummaryButton ?? 'Doctor summary',
+              icon: Icons.description_outlined,
+              backgroundColor: appColors.warning,
+              foregroundColor: appColors.onWarning,
+              onPressed: onDoctorSummary,
+            ),
+          ],
+        ],
+      );
+    } else {
+      actionWidget = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PrimaryButton(
+            buttonKey: const Key('find_doctor_button'),
+            label: l10n?.findADoctor ?? 'Find a doctor',
+            icon: Icons.medical_services_outlined,
+            backgroundColor: appColors.warning,
+            foregroundColor: appColors.onWarning,
+            onPressed: () => _openDoctorScreen(context),
+          ),
+          if (onDoctorSummary != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              height: 56,
+              child: OutlinedButton.icon(
+                key: const Key('yellow_doctor_summary_button'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: appColors.onWarningContainer,
+                  side: BorderSide(color: appColors.warning, width: 1.5),
+                ),
+                onPressed: onDoctorSummary,
+                icon: const Icon(Icons.description_outlined),
+                label: Text(l10n?.doctorSummaryButton ?? 'Doctor summary'),
+              ),
+            ),
+          ],
+        ],
+      );
+    }
 
     return SeverityBanner(
       level: SeverityBannerLevel.warning,
       icon: Icons.medical_information_outlined,
       title: l10n?.triageYellowTitle ?? 'Doctor recommended',
       message: l10n?.triageYellowMessage ?? 'Please see a doctor soon',
-      action: PrimaryButton(
-        buttonKey: const Key('find_doctor_button'),
-        label: l10n?.findADoctor ?? 'Find a doctor',
-        icon: Icons.medical_services_outlined,
-        backgroundColor: appColors.warning,
-        foregroundColor: appColors.onWarning,
-        onPressed: () => _openDoctorScreen(context),
-      ),
+      action: actionWidget,
     );
   }
 }

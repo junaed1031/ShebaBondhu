@@ -120,6 +120,30 @@ class TrackedPendingAction {
   }
 }
 
+class PendingSummarySheetRequest {
+  final String messageId;
+  final int days;
+  final String? note;
+
+  const PendingSummarySheetRequest({
+    required this.messageId,
+    this.days = 14,
+    this.note,
+  });
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is PendingSummarySheetRequest &&
+        other.messageId == messageId &&
+        other.days == days &&
+        other.note == note;
+  }
+
+  @override
+  int get hashCode => Object.hash(messageId, days, note);
+}
+
 class ChatViewState {
   final String? activeSessionId;
   final List<ChatMessageModel> messages;
@@ -129,6 +153,7 @@ class ChatViewState {
   final SeverityCardResolution? activeEmergency;
   final LocationCoordinates? lastLocation;
   final Map<String, TrackedPendingAction> pendingActionsByMessageId;
+  final PendingSummarySheetRequest? pendingSummarySheetRequest;
 
   const ChatViewState({
     required this.activeSessionId,
@@ -139,6 +164,7 @@ class ChatViewState {
     this.activeEmergency,
     this.lastLocation,
     this.pendingActionsByMessageId = const {},
+    this.pendingSummarySheetRequest,
   });
 
   bool isRateLimitedAt(DateTime now) {
@@ -165,6 +191,8 @@ class ChatViewState {
     LocationCoordinates? lastLocation,
     bool clearLastLocation = false,
     Map<String, TrackedPendingAction>? pendingActionsByMessageId,
+    PendingSummarySheetRequest? pendingSummarySheetRequest,
+    bool clearPendingSummarySheetRequest = false,
   }) {
     return ChatViewState(
       activeSessionId: clearActiveSessionId
@@ -183,6 +211,9 @@ class ChatViewState {
           clearLastLocation ? null : (lastLocation ?? this.lastLocation),
       pendingActionsByMessageId:
           pendingActionsByMessageId ?? this.pendingActionsByMessageId,
+      pendingSummarySheetRequest: clearPendingSummarySheetRequest
+          ? null
+          : (pendingSummarySheetRequest ?? this.pendingSummarySheetRequest),
     );
   }
 }
@@ -387,6 +418,14 @@ class ChatNotifier extends AsyncNotifier<ChatViewState> {
         );
       }
 
+      final nextSummaryRequest = res.action?.isOpenSummaryPdf == true
+          ? PendingSummarySheetRequest(
+              messageId: res.assistantMessage.id,
+              days: res.action!.days,
+              note: res.action!.note,
+            )
+          : null;
+
       state = AsyncValue.data(
         current.copyWith(
           activeSessionId: res.sessionId,
@@ -396,6 +435,7 @@ class ChatNotifier extends AsyncNotifier<ChatViewState> {
           activeEmergency: nextEmergency,
           lastLocation: location ?? current.lastLocation,
           pendingActionsByMessageId: updatedPendingActions,
+          pendingSummarySheetRequest: nextSummaryRequest,
         ),
       );
       ref.invalidate(chatSessionsProvider);
@@ -666,6 +706,14 @@ class ChatNotifier extends AsyncNotifier<ChatViewState> {
     } catch (_) {
       // Saving through the normal REST API already succeeded; ignore cancel errors.
     }
+  }
+
+  void clearPendingSummarySheetRequest() {
+    final current = state.value;
+    if (current == null || current.pendingSummarySheetRequest == null) return;
+    state = AsyncValue.data(
+      current.copyWith(clearPendingSummarySheetRequest: true),
+    );
   }
 
   void markPendingActionExpired(String actionId) {

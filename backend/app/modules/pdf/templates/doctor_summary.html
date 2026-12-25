@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="{{LANG}}">
+<head>
+  <meta charset="utf-8">
+  <title>{{TITLE}}</title>
+  <style>
+    @font-face {
+      font-family: "Noto Sans Bengali";
+      src: url("fonts/NotoSansBengali-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    @font-face {
+      font-family: "Noto Sans Bengali";
+      src: url("fonts/NotoSansBengali-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+
+    @font-face {
+      font-family: "Noto Sans";
+      src: url("fonts/NotoSans-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+    }
+
+    @font-face {
+      font-family: "Noto Sans";
+      src: url("fonts/NotoSans-Bold.ttf") format("truetype");
+      font-weight: 700;
+      font-style: normal;
+    }
+
+    @page {
+      size: A4;
+      margin: 12mm 13mm 14mm 13mm;
+      @bottom-left {
+        content: "{{FOOTER_TEXT}}";
+        font-family: "Noto Sans Bengali", "Noto Sans", sans-serif;
+        font-size: 7.5pt;
+        color: #52606d;
+      }
+      @bottom-right {
+        content: counter(page) " / " counter(pages);
+        font-family: "Noto Sans", sans-serif;
+        font-size: 7.5pt;
+        color: #52606d;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Noto Sans Bengali", "Noto Sans", sans-serif;
+      font-size: 9pt;
+      line-height: 1.38;
+      color: #1f2933;
+      margin: 0;
+    }
+
+    .doc-header {
+      border-bottom: 2px solid #006a60;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      display: table;
+      width: 100%;
+    }
+
+    .doc-header-left {
+      display: table-cell;
+      vertical-align: bottom;
+    }
+
+    .doc-header-right {
+      display: table-cell;
+      text-align: right;
+      vertical-align: bottom;
+      font-size: 8pt;
+      color: #52606d;
+    }
+
+    h1 {
+      font-size: 14.5pt;
+      font-weight: 700;
+      color: #006a60;
+      margin: 0;
+    }
+
+    .subtitle {
+      font-size: 8.5pt;
+      color: #52606d;
+      margin: 1px 0 0 0;
+    }
+
+    .section {
+      margin-bottom: 8px;
+      page-break-inside: avoid;
+    }
+
+    .section-title {
+      font-size: 9.5pt;
+      font-weight: 700;
+      color: #004d46;
+      border-bottom: 1px solid #cce3df;
+      padding-bottom: 2px;
+      margin: 0 0 4px 0;
+    }
+
+    .patient-grid {
+      width: 100%;
+      border-collapse: collapse;
+      background: #f5f9f8;
+      border: 1px solid #cce3df;
+    }
+
+    .patient-grid td {
+      padding: 3.5px 6px;
+      font-size: 8.5pt;
+      border-right: 1px solid #dcebe8;
+      border-bottom: 1px solid #dcebe8;
+      width: 33.3%;
+    }
+
+    .patient-grid td:last-child {
+      border-right: none;
+    }
+
+    .field-label {
+      color: #52606d;
+      font-size: 7.5pt;
+      display: block;
+    }
+
+    .field-value {
+      font-weight: 700;
+      color: #102a43;
+    }
+
+    .two-col {
+      display: table;
+      width: 100%;
+      border-spacing: 0;
+      margin-bottom: 8px;
+    }
+
+    .col-half {
+      display: table-cell;
+      width: 50%;
+      vertical-align: top;
+    }
+
+    .col-left {
+      padding-right: 5px;
+    }
+
+    .col-right {
+      padding-left: 5px;
+    }
+
+    .allergies-box {
+      border: 2px solid #b91c1c;
+      background: #fef2f2;
+      padding: 5px 8px;
+      border-radius: 3px;
+    }
+
+    .allergies-box .box-title {
+      font-size: 9pt;
+      font-weight: 700;
+      color: #991b1b;
+      margin: 0 0 2px 0;
+    }
+
+    .allergies-box .box-body {
+      color: #7f1d1d;
+      font-weight: 700;
+      font-size: 8.5pt;
+      margin: 0;
+    }
+
+    .conditions-box {
+      border: 1px solid #cbd2d9;
+      background: #f8fafc;
+      padding: 6px 8px;
+      border-radius: 3px;
+    }
+
+    .conditions-box .box-title {
+      font-size: 9pt;
+      font-weight: 700;
+      color: #102a43;
+      margin: 0 0 2px 0;
+    }
+
+    .conditions-box .box-body {
+      font-size: 8.5pt;
+      margin: 0;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8pt;
+    }
+
+    table.data-table th,
+    table.data-table td {
+      border: 1px solid #cbd2d9;
+      padding: 2.5px 5px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    table.data-table th {
+      background: #006a60;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 7.5pt;
+    }
+
+    table.data-table tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    .sub-heading {
+      font-size: 8.5pt;
+      font-weight: 700;
+      color: #102a43;
+      margin: 0 0 3px 0;
+    }
+
+    .stats-bar {
+      background: #f0f4f8;
+      border: 1px solid #d9e2ec;
+      padding: 3px 6px;
+      font-size: 7.8pt;
+      margin-bottom: 3px;
+    }
+
+    .stats-bar strong {
+      color: #102a43;
+    }
+
+    .adherence-grid {
+      width: 100%;
+      border-collapse: collapse;
+      background: #f5f9f8;
+      border: 1px solid #cce3df;
+    }
+
+    .adherence-grid td {
+      width: 25%;
+      padding: 4px 6px;
+      text-align: center;
+      border-right: 1px solid #dcebe8;
+    }
+
+    .adherence-grid td:last-child {
+      border-right: none;
+    }
+
+    .metric-value {
+      font-size: 11pt;
+      font-weight: 700;
+      color: #006a60;
+      display: block;
+    }
+
+    .metric-label {
+      font-size: 7.5pt;
+      color: #52606d;
+    }
+
+    .badge-red {
+      display: inline-block;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      padding: 0 4px;
+      border-radius: 2px;
+      font-weight: 700;
+      font-size: 7.2pt;
+    }
+
+    .badge-yellow {
+      display: inline-block;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      padding: 0 4px;
+      border-radius: 2px;
+      font-weight: 700;
+      font-size: 7.2pt;
+    }
+
+    .note-box {
+      border: 1px solid #cbd2d9;
+      background: #f8fafc;
+      padding: 5px 8px;
+      font-size: 8.5pt;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .empty-text {
+      color: #627d98;
+      font-style: italic;
+      font-size: 8pt;
+      margin: 2px 0;
+    }
+
+    .doc-footer {
+      margin-top: 8px;
+      padding-top: 4px;
+      border-top: 1px solid #d9e2ec;
+      font-size: 7.5pt;
+      color: #52606d;
+    }
+  </style>
+</head>
+<body>
+  <header class="doc-header">
+    <div class="doc-header-left">
+      <h1>{{TITLE}}</h1>
+      <p class="subtitle">{{SUBTITLE}} &bull; {{PERIOD_DISPLAY}}</p>
+    </div>
+    <div class="doc-header-right">
+      <strong>{{GENERATED_LABEL}}:</strong> {{GENERATED_AT}}
+    </div>
+  </header>
+
+  <section class="section">
+    <h2 class="section-title">{{PATIENT_SECTION}}</h2>
+    <table class="patient-grid">
+      <tr>
+        <td><span class="field-label">{{NAME_LABEL}}</span><span class="field-value">{{PATIENT_NAME}}</span></td>
+        <td><span class="field-label">{{AGE_LABEL}}</span><span class="field-value">{{PATIENT_AGE}}</span></td>
+        <td><span class="field-label">{{GENDER_LABEL}}</span><span class="field-value">{{PATIENT_GENDER}}</span></td>
+      </tr>
+      <tr>
+        <td><span class="field-label">{{BLOOD_LABEL}}</span><span class="field-value">{{PATIENT_BLOOD}}</span></td>
+        <td><span class="field-label">{{HEIGHT_LABEL}}</span><span class="field-value">{{PATIENT_HEIGHT}}</span></td>
+        <td><span class="field-label">{{WEIGHT_LABEL}}</span><span class="field-value">{{PATIENT_WEIGHT}}</span></td>
+      </tr>
+    </table>
+  </section>
+
+  <div class="two-col">
+    <div class="col-half col-left">
+      <div class="allergies-box">
+        <p class="box-title">{{ALLERGIES_LABEL}}</p>
+        <p class="box-body">{{ALLERGIES_BODY}}</p>
+      </div>
+    </div>
+    <div class="col-half col-right">
+      <div class="conditions-box">
+        <p class="box-title">{{CONDITIONS_LABEL}}</p>
+        <p class="box-body">{{CONDITIONS_BODY}}</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="section">
+    <h2 class="section-title">{{MEDICINES_SECTION}}</h2>
+    {{MEDICINES_BODY}}
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">{{READINGS_SECTION}} ({{PERIOD_DISPLAY}})</h2>
+    <div class="two-col" style="margin-bottom: 0;">
+      <div class="col-half col-left">
+        <p class="sub-heading">{{SUGAR_TITLE}}</p>
+        {{SUGAR_BODY}}
+      </div>
+      <div class="col-half col-right">
+        <p class="sub-heading">{{BP_TITLE}}</p>
+        {{BP_BODY}}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">{{ADHERENCE_SECTION}} ({{PERIOD_DISPLAY}})</h2>
+    {{ADHERENCE_BODY}}
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">{{ALERTS_SECTION}} ({{PERIOD_DISPLAY}})</h2>
+    {{ALERTS_BODY}}
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">{{NOTE_SECTION}}</h2>
+    {{NOTE_BODY}}
+  </section>
+
+  <footer class="doc-footer">
+    {{FOOTER_TEXT}}
+  </footer>
+</body>
+</html>

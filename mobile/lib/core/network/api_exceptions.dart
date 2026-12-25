@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 class ApiException implements Exception {
@@ -20,20 +22,32 @@ class ApiException implements Exception {
     final statusCode = response?.statusCode;
     final requestId = response?.headers.value('x-request-id');
 
-    if (response?.data is Map<String, dynamic>) {
-      final data = response!.data as Map<String, dynamic>;
-      if (data['error'] is Map<String, dynamic>) {
-        final err = data['error'] as Map<String, dynamic>;
-        return ApiException(
-          code: err['code']?.toString() ?? _defaultCodeForStatus(statusCode),
-          message: err['message']?.toString() ?? 'An unexpected error occurred',
-          details: err['details'] is Map<String, dynamic>
-              ? err['details'] as Map<String, dynamic>
-              : {},
-          requestId: err['request_id']?.toString() ?? requestId,
-          statusCode: statusCode,
-        );
+    Map<String, dynamic>? data;
+    final rawData = response?.data;
+    if (rawData is Map<String, dynamic>) {
+      data = rawData;
+    } else if (rawData is List<int>) {
+      try {
+        final decoded = jsonDecode(utf8.decode(rawData, allowMalformed: true));
+        if (decoded is Map<String, dynamic>) {
+          data = decoded;
+        }
+      } catch (_) {
+        // Non-JSON binary error payload; fall back to status defaults.
       }
+    }
+
+    if (data != null && data['error'] is Map<String, dynamic>) {
+      final err = data['error'] as Map<String, dynamic>;
+      return ApiException(
+        code: err['code']?.toString() ?? _defaultCodeForStatus(statusCode),
+        message: err['message']?.toString() ?? 'An unexpected error occurred',
+        details: err['details'] is Map<String, dynamic>
+            ? err['details'] as Map<String, dynamic>
+            : {},
+        requestId: err['request_id']?.toString() ?? requestId,
+        statusCode: statusCode,
+      );
     }
 
     return ApiException(

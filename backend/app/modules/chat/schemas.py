@@ -112,6 +112,17 @@ class DoctorCardResultOut(BaseModel):
     area: str | None = None
     city: str | None = None
     fee: str | None = None
+    reason: str | None = None
+
+    model_config = ConfigDict(extra="ignore")
+
+
+class ChatActionOut(BaseModel):
+    """Client-side action hint returned by read-only agent tools (e.g. open_summary_pdf)."""
+
+    type: Literal["open_summary_pdf"]
+    days: int = 14
+    note: str | None = None
 
     model_config = ConfigDict(extra="ignore")
 
@@ -130,6 +141,8 @@ class SendMessageResponse(BaseModel):
     has_guardians: bool = False
     pending_action: PendingActionCardOut | None = None
     doctor_results: list[DoctorCardResultOut] | None = None
+    doctor_suggestions: list[DoctorCardResultOut] | None = None
+    action: ChatActionOut | None = None
 
     model_config = ConfigDict(extra="ignore")
 

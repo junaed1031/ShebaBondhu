@@ -2,8 +2,17 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 
+from app.agents.doctor_match import (
+    DEFAULT_SUGGESTION_LIMIT,
+    DoctorMatchService,
+    get_doctor_match_service,
+)
 from app.core.security import User, require_role
-from app.modules.doctor.schemas import DoctorSearchResponse, PublicDoctorProfile
+from app.modules.doctor.schemas import (
+    DoctorSearchResponse,
+    DoctorSuggestionsResponse,
+    PublicDoctorProfile,
+)
 from app.modules.doctor.service import DoctorService, get_doctor_service
 
 router = APIRouter(prefix="/doctors", tags=["Doctors"])
@@ -33,6 +42,29 @@ async def search_doctors(
         name=name,
         limit=limit,
         cursor=cursor,
+        language=language,
+    )
+
+
+@router.get(
+    "/suggestions",
+    response_model=DoctorSuggestionsResponse,
+    summary="Get deterministic doctor suggestions for the authenticated patient (no LLM)",
+)
+async def get_doctor_suggestions(
+    current_user: User = Depends(require_role("patient")),
+    doctor_match_service: DoctorMatchService = Depends(get_doctor_match_service),
+) -> Any:
+    """
+    Return up to 5 approved, active doctors matched deterministically from the
+    patient's latest yellow/green triage reason code, recorded conditions, and city.
+    No LLM call is made.
+    """
+    language = getattr(current_user, "language", "en") or "en"
+    return await doctor_match_service.suggest_for_patient(
+        user_id=current_user.uid,
+        user_doc=current_user.__dict__,
+        limit=DEFAULT_SUGGESTION_LIMIT,
         language=language,
     )
 

@@ -1324,6 +1324,91 @@
   },
   "doctorPrescriptionDetailTitle": "Prescription Details",
   "doctorPrescriptionStatusLabel": "Patient status",
-  "doctorAppointmentPrescriptionsTitle": "Prescriptions for this appointment"
+  "doctorAppointmentPrescriptionsTitle": "Prescriptions for this appointment",
+
+  "doctorSummaryButton": "Doctor summary",
+  "doctorSummarySheetTitle": "Doctor summary PDF",
+  "doctorSummaryPeriodLabel": "Time period",
+  "doctorSummaryPeriodDays": "{days} days",
+  "@doctorSummaryPeriodDays": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorSummaryLanguageLabel": "Language: {language}",
+  "@doctorSummaryLanguageLabel": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorSummaryLanguageEn": "English",
+  "doctorSummaryLanguageBn": "Bangla",
+  "doctorSummaryNoteLabel": "Note for the doctor (optional)",
+  "doctorSummaryNoteHint": "Add any symptoms, questions, or details to include",
+  "doctorSummaryNoteCounter": "{count}/{max}",
+  "@doctorSummaryNoteCounter": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorSummaryNoteTooLongError": "Note must be at most {max} characters.",
+  "@doctorSummaryNoteTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorSummaryPrivacyNotice": "This PDF contains your health information. You decide whom to send it to.",
+  "doctorSummaryCreatePdfButton": "Create PDF",
+  "doctorSummaryCreatingPdf": "Creating PDF...",
+
+  "pdfPreviewTitle": "Doctor summary",
+  "pdfShareButton": "Share",
+  "pdfPrintButton": "Print",
+  "pdfActionError": "Could not complete this PDF action. Please try again.",
+  "pdfErrorForbidden": "You do not have permission to view this summary.",
+  "pdfErrorSummaryNotAllowed": "The patient has not shared their health summary for this appointment.",
+  "pdfErrorDoctorNotVerified": "Only approved active doctors can view patient summaries.",
+  "pdfErrorAppointmentNotConfirmed": "Patient summary is only available for confirmed appointments.",
+  "pdfErrorRateLimited": "You have created too many PDFs recently. Please wait a while and try again.",
+  "pdfErrorBusy": "The PDF service is busy right now. Please try again in a moment.",
+  "pdfErrorFailed": "Could not create the PDF right now. Please try again.",
+  "pdfErrorNetwork": "No internet connection or the request timed out. Please try again.",
+  "pdfErrorGeneric": "Could not load the PDF. Please try again.",
+
+  "chatSuggestedDoctorsTitle": "Suggested doctors",
+
+  "appointmentSummaryAccessStatus": "Doctor can see your summary: {state}",
+  "@appointmentSummaryAccessStatus": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "appointmentSummaryStateOn": "On",
+  "appointmentSummaryStateOff": "Off",
+  "appointmentSummaryLastViewed": "Last viewed by the doctor: {dateTime}",
+  "@appointmentSummaryLastViewed": {
+    "placeholders": {
+      "dateTime": {
+        "type": "String"
+      }
+    }
+  },
+
+  "doctorPatientSummaryButton": "Patient summary",
+  "doctorPatientSummaryLoading": "Loading patient summary...",
+  "doctorSummaryNotSharedByPatient": "Not shared by the patient"
 }
 

@@ -2758,4 +2758,132 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get doctorAppointmentPrescriptionsTitle =>
       'Prescriptions for this appointment';
+
+  @override
+  String get doctorSummaryButton => 'Doctor summary';
+
+  @override
+  String get doctorSummarySheetTitle => 'Doctor summary PDF';
+
+  @override
+  String get doctorSummaryPeriodLabel => 'Time period';
+
+  @override
+  String doctorSummaryPeriodDays(String days) {
+    return '$days days';
+  }
+
+  @override
+  String doctorSummaryLanguageLabel(String language) {
+    return 'Language: $language';
+  }
+
+  @override
+  String get doctorSummaryLanguageEn => 'English';
+
+  @override
+  String get doctorSummaryLanguageBn => 'Bangla';
+
+  @override
+  String get doctorSummaryNoteLabel => 'Note for the doctor (optional)';
+
+  @override
+  String get doctorSummaryNoteHint =>
+      'Add any symptoms, questions, or details to include';
+
+  @override
+  String doctorSummaryNoteCounter(String count, String max) {
+    return '$count/$max';
+  }
+
+  @override
+  String doctorSummaryNoteTooLongError(String max) {
+    return 'Note must be at most $max characters.';
+  }
+
+  @override
+  String get doctorSummaryPrivacyNotice =>
+      'This PDF contains your health information. You decide whom to send it to.';
+
+  @override
+  String get doctorSummaryCreatePdfButton => 'Create PDF';
+
+  @override
+  String get doctorSummaryCreatingPdf => 'Creating PDF...';
+
+  @override
+  String get pdfPreviewTitle => 'Doctor summary';
+
+  @override
+  String get pdfShareButton => 'Share';
+
+  @override
+  String get pdfPrintButton => 'Print';
+
+  @override
+  String get pdfActionError =>
+      'Could not complete this PDF action. Please try again.';
+
+  @override
+  String get pdfErrorForbidden =>
+      'You do not have permission to view this summary.';
+
+  @override
+  String get pdfErrorSummaryNotAllowed =>
+      'The patient has not shared their health summary for this appointment.';
+
+  @override
+  String get pdfErrorDoctorNotVerified =>
+      'Only approved active doctors can view patient summaries.';
+
+  @override
+  String get pdfErrorAppointmentNotConfirmed =>
+      'Patient summary is only available for confirmed appointments.';
+
+  @override
+  String get pdfErrorRateLimited =>
+      'You have created too many PDFs recently. Please wait a while and try again.';
+
+  @override
+  String get pdfErrorBusy =>
+      'The PDF service is busy right now. Please try again in a moment.';
+
+  @override
+  String get pdfErrorFailed =>
+      'Could not create the PDF right now. Please try again.';
+
+  @override
+  String get pdfErrorNetwork =>
+      'No internet connection or the request timed out. Please try again.';
+
+  @override
+  String get pdfErrorGeneric => 'Could not load the PDF. Please try again.';
+
+  @override
+  String get chatSuggestedDoctorsTitle => 'Suggested doctors';
+
+  @override
+  String appointmentSummaryAccessStatus(String state) {
+    return 'Doctor can see your summary: $state';
+  }
+
+  @override
+  String get appointmentSummaryStateOn => 'On';
+
+  @override
+  String get appointmentSummaryStateOff => 'Off';
+
+  @override
+  String appointmentSummaryLastViewed(String dateTime) {
+    return 'Last viewed by the doctor: $dateTime';
+  }
+
+  @override
+  String get doctorPatientSummaryButton => 'Patient summary';
+
+  @override
+  String get doctorPatientSummaryLoading => 'Loading patient summary...';
+
+  @override
+  String get doctorSummaryNotSharedByPatient => 'Not shared by the patient';
 }

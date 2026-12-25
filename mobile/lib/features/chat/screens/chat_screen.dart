@@ -19,12 +19,14 @@ import 'package:sheba_bondhu/features/chat/widgets/emergency_card.dart';
 import 'package:sheba_bondhu/features/chat/widgets/message_bubble.dart';
 import 'package:sheba_bondhu/features/chat/widgets/severity_banner.dart';
 import 'package:sheba_bondhu/features/chat/widgets/voice_input_button.dart';
+import 'package:sheba_bondhu/features/doctor/screens/appointment_request_screen.dart';
 import 'package:sheba_bondhu/features/doctor/screens/doctor_profile_screen.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_models.dart';
 import 'package:sheba_bondhu/features/medicine/data/medicine_repository.dart';
 import 'package:sheba_bondhu/features/medicine/providers/medicine_provider.dart';
 import 'package:sheba_bondhu/features/medicine/screens/add_medicine_screen.dart';
 import 'package:sheba_bondhu/features/medicine/screens/medicine_list_screen.dart';
+import 'package:sheba_bondhu/features/pdf/widgets/doctor_summary_sheet.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/features/readings/screens/add_reading_screen.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
@@ -414,6 +416,35 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  void _openRequestAppointment(ChatDoctorResultModel doctor) {
+    _cancelAutoSendCountdown();
+    final publicDoctor = doctor.toPublicDoctorModel();
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      router.push('/doctors/${doctor.id}/request', extra: publicDoctor);
+    } else {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AppointmentRequestScreen(
+            doctorId: doctor.id,
+            initialDoctor: publicDoctor,
+          ),
+        ),
+      );
+    }
+  }
+
+  void _openDoctorSummarySheet({int days = 14, String? note}) {
+    _cancelAutoSendCountdown();
+    unawaited(
+      showDoctorSummarySheet(
+        context,
+        initialDays: days,
+        initialNote: note,
+      ),
+    );
+  }
+
   Future<void> _showCheckMedicineDialog(AppLocalizations l10n) async {
     _cancelAutoSendCountdown();
     final medicineName = await showDialog<String>(
@@ -445,6 +476,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         if (ref.read(voiceInputProvider).isListening) {
           unawaited(ref.read(voiceInputProvider.notifier).stopListening());
         }
+      }
+
+      final nextSummaryReq = nextData.pendingSummarySheetRequest;
+      if (nextSummaryReq != null &&
+          nextSummaryReq != prevData?.pendingSummarySheetRequest) {
+        ref.read(chatProvider.notifier).clearPendingSummarySheetRequest();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _openDoctorSummarySheet(
+            days: nextSummaryReq.days,
+            note: nextSummaryReq.note,
+          );
+        });
       }
 
       final loadedInitially = prevData == null && nextData.messages.isNotEmpty;
@@ -481,6 +525,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       appBar: AppTopBar(
         title: resolvedL10n.navShebaAi,
         actions: [
+          TextButton.icon(
+            key: const Key('chat_doctor_summary_action'),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            ),
+            onPressed: () => _openDoctorSummarySheet(),
+            icon: const Icon(Icons.description_outlined, size: 20),
+            label: Text(
+              resolvedL10n.doctorSummaryButton,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
           IconButton(
             key: const Key('chat_sessions_action'),
             onPressed: _openSessions,
@@ -660,6 +718,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           if (yellowResolution.kind == SeverityCardKind.yellow)
                             YellowDoctorCard(
                               key: Key('yellow_card_${msg.id}'),
+                              suggestions: msg.doctorSuggestions,
+                              locale: locale,
+                              onViewProfile: (doctor) =>
+                                  _openDoctorProfile(doctor.id),
+                              onRequestAppointment: _openRequestAppointment,
+                              onDoctorSummary: () => _openDoctorSummarySheet(),
+                            )
+                          else if (!msg.isUser &&
+                              msg.doctorSuggestions.isNotEmpty)
+                            ChatDoctorCards(
+                              doctors: msg.doctorSuggestions,
+                              locale: locale,
+                              onViewProfile: (doctor) =>
+                                  _openDoctorProfile(doctor.id),
+                              onRequestAppointment: _openRequestAppointment,
                             ),
                           if (!msg.isUser && msg.doctorResults.isNotEmpty)
                             ChatDoctorCards(
@@ -667,6 +740,37 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                               locale: locale,
                               onViewProfile: (doctor) =>
                                   _openDoctorProfile(doctor.id),
+                              onRequestAppointment: _openRequestAppointment,
+                            ),
+                          if (!msg.isUser &&
+                              msg.chatAction?.isOpenSummaryPdf == true)
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.only(
+                                  top: AppSpacing.xs,
+                                  bottom: AppSpacing.xs,
+                                ),
+                                child: OutlinedButton.icon(
+                                  key: Key(
+                                    'chat_open_summary_action_${msg.id}',
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(0, 48),
+                                  ),
+                                  onPressed: () => _openDoctorSummarySheet(
+                                    days: msg.chatAction!.days,
+                                    note: msg.chatAction!.note,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.description_outlined,
+                                    size: 20,
+                                  ),
+                                  label: Text(
+                                    resolvedL10n.doctorSummaryButton,
+                                  ),
+                                ),
+                              ),
                             ),
                           if (trackedAction != null)
                             ActionConfirmationCard(

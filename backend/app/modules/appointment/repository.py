@@ -502,6 +502,35 @@ class AppointmentRepository:
 
         return self.run_in_transaction(_tx)
 
+    async def get_latest_summary_access_at(self, appointment_id: str) -> str | None:
+        """
+        Return the latest `at` ISO timestamp from summary_access_logs for this appointment,
+        or None if no doctor download has been logged. Uses a single-field equality query.
+        """
+        if not appointment_id:
+            return None
+        query = self.db.collection("summary_access_logs").where(
+            filter=FieldFilter("appointment_id", "==", appointment_id)
+        )
+        docs = query.get()
+        if hasattr(docs, "__await__"):
+            docs = await docs
+
+        latest_dt: datetime | None = None
+        latest_iso: str | None = None
+        for doc in docs:
+            data = doc.to_dict() or {}
+            raw_at = data.get("at")
+            if not isinstance(raw_at, str) or not raw_at.strip():
+                continue
+            parsed = parse_datetime_dhaka(raw_at)
+            if parsed is None:
+                continue
+            if latest_dt is None or parsed > latest_dt:
+                latest_dt = parsed
+                latest_iso = to_iso_dhaka(parsed)
+        return latest_iso
+
 
 _appointment_repository: AppointmentRepository | None = None
 

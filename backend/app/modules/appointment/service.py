@@ -154,10 +154,16 @@ class AppointmentService:
         current_user: User,
         now_dt: datetime,
         patient_cache: dict[str, dict[str, Any] | None] | None = None,
+        summary_last_viewed_at: str | None = None,
     ) -> dict[str, Any]:
         if current_user.role == "patient":
             language = getattr(current_user, "language", "en") or "en"
-            return to_patient_appointment_view(doc, now_dt, language=language)
+            return to_patient_appointment_view(
+                doc,
+                now_dt,
+                language=language,
+                summary_last_viewed_at=summary_last_viewed_at,
+            )
 
         patient_id = str(doc.get("patient_id") or "")
         patient_doc: dict[str, Any] | None = None
@@ -335,8 +341,17 @@ class AppointmentService:
                 error_code="FORBIDDEN",
             )
 
+        summary_last_viewed_at: str | None = None
+        if current_user.role == "patient":
+            summary_last_viewed_at = await self.repo.get_latest_summary_access_at(
+                appointment_id
+            )
+
         return await self._serialize_for_user(
-            doc, current_user=current_user, now_dt=now_dt
+            doc,
+            current_user=current_user,
+            now_dt=now_dt,
+            summary_last_viewed_at=summary_last_viewed_at,
         )
 
     async def confirm_appointment(

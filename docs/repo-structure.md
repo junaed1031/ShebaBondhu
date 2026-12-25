@@ -150,13 +150,27 @@ ShebaBondhu/
 │   │   │   │   ├── service.py               # Missed-dose detection and processing
 │   │   │   │   └── schemas.py               # CronResult
 │   │   │   │
-│   │   │   └── pdf/                         # Doctor summary PDF generation
+│   │   │   └── pdf/                         # Doctor summary PDF generation (Slice 5.3 Part 1)
 │   │   │       ├── __init__.py
-│   │   │       ├── service.py               # Gather data, render PDF
-│   │   │       ├── templates/               # Jinja2 HTML templates for WeasyPrint
-│   │   │       │   └── doctor_summary.html  # PDF template with Bangla support
-│   │   │       └── fonts/                   # Embedded Noto Sans Bengali font
-│   │   │           └── NotoSansBengali.ttf
+│   │   │       ├── router.py                # POST /pdf/doctor-summary, GET /appointments/{id}/summary.pdf
+│   │   │       ├── schemas.py               # Request & query validation (language, days, note)
+│   │   │       ├── repository.py            # Single-field reads, summary_access_logs, PDF rate limit counter
+│   │   │       ├── builder.py               # SummaryBuilder (data collection, allowlists, English digits, 12h times)
+│   │   │       ├── renderer.py              # HTML template rendering (stdlib html.escape, no Jinja2) + WeasyPrint threadpool/semaphore
+│   │   │       ├── service.py               # Auth checks, orchestration, audit logging, metrics-only logging
+│   │   │       └── templates/               # HTML templates for WeasyPrint
+│   │   │           └── doctor_summary.html  # A4 (<= 2 pages) bilingual template referencing app/pdf/fonts/
+│   │   │
+│   │   ├── data/                            # Static reference data (JSON)
+│   │   │   ├── specialties.json             # Canonical doctor specialty IDs and bilingual labels [REVIEW]
+│   │   │   └── specialty_hints.json         # Triage reason_code & condition -> specialty hints [REVIEW]
+│   │   │
+│   │   ├── pdf/                             # Bundled PDF font assets (Prompt 0)
+│   │   │   └── fonts/
+│   │   │       ├── NotoSansBengali-Regular.ttf
+│   │   │       ├── NotoSansBengali-Bold.ttf
+│   │   │       ├── NotoSans-Regular.ttf
+│   │   │       └── NotoSans-Bold.ttf
 │   │   │
 │   │   └── agents/                          # AI agent runtime & tool registry
 │   │       ├── __init__.py
@@ -175,11 +189,11 @@ ShebaBondhu/
 │   │       ├── interactions.py              # Shared verified-only drug interaction engine (Slice 4.3)
 │   │       ├── interactions.json            # Drug interaction entries (verified-only in prod) [REVIEW]
 │   │       ├── guardian_alert.py            # Decides and sends guardian notifications
-│   │       ├── doctor_match.py              # Doctor suggestions, PDF trigger (Phase 5)
+│   │       ├── doctor_match.py              # Deterministic Doctor Match service (no LLM; Slice 5.3 Part 2)
 │   │       ├── tools/                       # Domain tools registered into Tool Registry
 │   │       │   ├── __init__.py              # Registers tools (doctor/family/records tools added in later slices)
 │   │       │   ├── appointment_tools.py     # Appointment chat tools (request_appointment, list_appointments)
-│   │       │   ├── doctor_tools.py          # Doctor search chat tool (search_doctors)
+│   │       │   ├── doctor_tools.py          # Doctor chat tools (search_doctors, suggest_doctors, generate_doctor_summary)
 │   │       │   ├── medicine_tools.py        # Medicine Agent v2 tools (add/update/deactivate/list/doses/undo)
 │   │       │   └── reading_tools.py         # Health tracking tools (record_reading, get_latest_readings)
 │   │       ├── prompts/                     # System prompts and prompt templates
