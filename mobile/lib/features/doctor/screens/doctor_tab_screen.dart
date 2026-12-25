@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:sheba_bondhu/core/l10n/app_localizations.dart';
+import 'package:sheba_bondhu/core/theme/app_theme.dart';
 import 'package:sheba_bondhu/features/doctor/screens/appointment_list_screen.dart';
 import 'package:sheba_bondhu/features/doctor/screens/doctor_search_screen.dart';
 import 'package:sheba_bondhu/features/doctor/screens/prescription_list_screen.dart';
+import 'package:sheba_bondhu/features/pdf/widgets/doctor_summary_sheet.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
 
 class DoctorTabScreen extends StatefulWidget {
@@ -56,6 +58,22 @@ class _DoctorTabScreenState extends State<DoctorTabScreen>
       appBar: AppTopBar(
         title: l10n.doctorSearchTitle,
         showProfileButton: true,
+        actions: [
+          TextButton.icon(
+            key: const Key('doctor_tab_summary_button'),
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            ),
+            onPressed: () => showDoctorSummarySheet(context),
+            icon: const Icon(Icons.description_outlined, size: 20),
+            label: Text(
+              l10n.doctorSummaryButton,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [

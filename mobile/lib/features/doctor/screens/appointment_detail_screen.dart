@@ -455,7 +455,11 @@ class _AppointmentDetailScreenState
                                       )
                                   : null,
                               title: Text(
-                                l10n.appointmentShareSummaryTitle,
+                                l10n.appointmentSummaryAccessStatus(
+                                  appt.allowSummary
+                                      ? l10n.appointmentSummaryStateOn
+                                      : l10n.appointmentSummaryStateOff,
+                                ),
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -474,6 +478,57 @@ class _AppointmentDetailScreenState
                                 ),
                               ),
                             ),
+                            if (appt.summaryLastViewedAt != null)
+                              Builder(
+                                builder: (context) {
+                                  final lastViewedText =
+                                      formatScheduledDateTime(
+                                    appt.summaryLastViewedAt,
+                                    locale: locale,
+                                  );
+                                  if (lastViewedText == null) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      AppSpacing.lg,
+                                      0,
+                                      AppSpacing.lg,
+                                      AppSpacing.md,
+                                    ),
+                                    child: Row(
+                                      key: const Key(
+                                        'appointment_detail_summary_last_viewed',
+                                      ),
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 2),
+                                          child: Icon(
+                                            Icons.visibility_outlined,
+                                            size: 18,
+                                            color: colorScheme.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: AppSpacing.sm),
+                                        Expanded(
+                                          child: Text(
+                                            l10n.appointmentSummaryLastViewed(
+                                              lastViewedText,
+                                            ),
+                                            style: theme.textTheme.bodyMedium
+                                                ?.copyWith(
+                                              color: colorScheme.onSurface,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
                             if (_updatingSummary)
                               const Padding(
                                 padding: EdgeInsets.symmetric(

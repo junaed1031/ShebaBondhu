@@ -12,12 +12,14 @@ class ChatDoctorCards extends ConsumerWidget {
   final List<ChatDoctorResultModel> doctors;
   final String locale;
   final void Function(ChatDoctorResultModel doctor) onViewProfile;
+  final void Function(ChatDoctorResultModel doctor)? onRequestAppointment;
 
   const ChatDoctorCards({
     super.key,
     required this.doctors,
     required this.locale,
     required this.onViewProfile,
+    this.onRequestAppointment,
   });
 
   @override
@@ -54,6 +56,7 @@ class ChatDoctorCards extends ConsumerWidget {
             doctor.fee,
             locale: locale,
           );
+          final reasonText = doctor.reason?.trim();
 
           return AppCard(
             key: Key('chat_doctor_card_${doctor.id}'),
@@ -76,6 +79,32 @@ class ChatDoctorCards extends ConsumerWidget {
                       icon: Icons.medical_services_outlined,
                       variant: StatusChipVariant.info,
                     ),
+                  ),
+                ],
+                if (reasonText != null && reasonText.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Icon(
+                          Icons.info_outline_rounded,
+                          size: 18,
+                          color: colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Expanded(
+                        child: Text(
+                          reasonText,
+                          key: Key('chat_doctor_reason_${doctor.id}'),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
                 if (locationDisplay != null) ...[
@@ -122,6 +151,18 @@ class ChatDoctorCards extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.md),
+                if (onRequestAppointment != null) ...[
+                  SizedBox(
+                    height: 48,
+                    child: FilledButton.icon(
+                      key: Key('chat_doctor_request_appointment_${doctor.id}'),
+                      onPressed: () => onRequestAppointment!(doctor),
+                      icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                      label: Text(l10n.requestAppointment),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
                 SizedBox(
                   height: 48,
                   child: OutlinedButton.icon(

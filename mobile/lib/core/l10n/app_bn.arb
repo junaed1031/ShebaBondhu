@@ -860,6 +860,46 @@
   "doctorPrescriptionSummaryForPatient": "রোগী: {name}",
   "doctorPrescriptionDetailTitle": "প্রেসক্রিপশনের বিস্তারিত",
   "doctorPrescriptionStatusLabel": "রোগীর অবস্থা",
-  "doctorAppointmentPrescriptionsTitle": "এই অ্যাপয়েন্টমেন্টের প্রেসক্রিপশন"
+  "doctorAppointmentPrescriptionsTitle": "এই অ্যাপয়েন্টমেন্টের প্রেসক্রিপশন",
+
+  "doctorSummaryButton": "ডাক্তারের সারসংক্ষেপ",
+  "doctorSummarySheetTitle": "ডাক্তারের জন্য সারসংক্ষেপ পিডিএফ",
+  "doctorSummaryPeriodLabel": "সময়কাল",
+  "doctorSummaryPeriodDays": "{days} দিন",
+  "doctorSummaryLanguageLabel": "ভাষা: {language}",
+  "doctorSummaryLanguageEn": "ইংরেজি",
+  "doctorSummaryLanguageBn": "বাংলা",
+  "doctorSummaryNoteLabel": "ডাক্তারের জন্য নোট (ঐচ্ছিক)",
+  "doctorSummaryNoteHint": "উপসর্গ, প্রশ্ন বা প্রয়োজনীয় তথ্য লিখুন",
+  "doctorSummaryNoteCounter": "{count}/{max}",
+  "doctorSummaryNoteTooLongError": "নোট সর্বোচ্চ {max} অক্ষরের হতে হবে।",
+  "doctorSummaryPrivacyNotice": "এই পিডিএফ-এ আপনার স্বাস্থ্য তথ্য রয়েছে। কাকে পাঠাবেন তা আপনিই সিদ্ধান্ত নেবেন।",
+  "doctorSummaryCreatePdfButton": "পিডিএফ তৈরি করুন",
+  "doctorSummaryCreatingPdf": "পিডিএফ তৈরি হচ্ছে...",
+
+  "pdfPreviewTitle": "ডাক্তারের সারসংক্ষেপ",
+  "pdfShareButton": "শেয়ার করুন",
+  "pdfPrintButton": "প্রিন্ট করুন",
+  "pdfActionError": "পিডিএফ কাজটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।",
+  "pdfErrorForbidden": "এই সারসংক্ষেপ দেখার অনুমতি আপনার নেই।",
+  "pdfErrorSummaryNotAllowed": "রোগী এই অ্যাপয়েন্টমেন্টের জন্য স্বাস্থ্য সারসংক্ষেপ শেয়ার করেননি।",
+  "pdfErrorDoctorNotVerified": "শুধুমাত্র অনুমোদিত সক্রিয় ডাক্তাররা রোগীর সারসংক্ষেপ দেখতে পারবেন।",
+  "pdfErrorAppointmentNotConfirmed": "শুধুমাত্র নিশ্চিত করা অ্যাপয়েন্টমেন্টের জন্য রোগীর সারসংক্ষেপ দেখা যায়।",
+  "pdfErrorRateLimited": "আপনি সম্প্রতি অনেকবার পিডিএফ তৈরি করেছেন। কিছুক্ষণ পর আবার চেষ্টা করুন।",
+  "pdfErrorBusy": "পিডিএফ সেবাটি এখন ব্যস্ত আছে। একটু পর আবার চেষ্টা করুন।",
+  "pdfErrorFailed": "এই মুহূর্তে পিডিএফ তৈরি করা যায়নি। আবার চেষ্টা করুন।",
+  "pdfErrorNetwork": "ইন্টারনেট সংযোগ নেই অথবা সময় শেষ হয়ে গেছে। আবার চেষ্টা করুন।",
+  "pdfErrorGeneric": "পিডিএফ লোড করা যায়নি। আবার চেষ্টা করুন।",
+
+  "chatSuggestedDoctorsTitle": "প্রস্তাবিত ডাক্তার",
+
+  "appointmentSummaryAccessStatus": "ডাক্তার আপনার সারসংক্ষেপ দেখতে পারবেন: {state}",
+  "appointmentSummaryStateOn": "চালু",
+  "appointmentSummaryStateOff": "বন্ধ",
+  "appointmentSummaryLastViewed": "ডাক্তার সর্বশেষ দেখেছেন: {dateTime}",
+
+  "doctorPatientSummaryButton": "রোগীর সারসংক্ষেপ",
+  "doctorPatientSummaryLoading": "রোগীর সারসংক্ষেপ লোড হচ্ছে...",
+  "doctorSummaryNotSharedByPatient": "রোগী শেয়ার করেননি"
 }
 

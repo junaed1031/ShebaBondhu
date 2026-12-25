@@ -18,6 +18,9 @@ import 'package:sheba_bondhu/features/doctor_home/screens/doctor_prescription_de
 import 'package:sheba_bondhu/features/doctor_home/screens/write_prescription_screen.dart';
 import 'package:sheba_bondhu/features/doctor_home/widgets/confirm_appointment_dialog.dart';
 import 'package:sheba_bondhu/features/doctor_home/widgets/reject_appointment_dialog.dart';
+import 'package:sheba_bondhu/features/pdf/data/pdf_models.dart';
+import 'package:sheba_bondhu/features/pdf/providers/pdf_provider.dart';
+import 'package:sheba_bondhu/features/pdf/screens/pdf_preview_screen.dart';
 import 'package:sheba_bondhu/features/readings/data/reading_utils.dart';
 import 'package:sheba_bondhu/shared/widgets/app_card.dart';
 import 'package:sheba_bondhu/shared/widgets/app_top_bar.dart';
@@ -40,12 +43,63 @@ class DoctorAppointmentDetailScreen extends ConsumerStatefulWidget {
 class _DoctorAppointmentDetailScreenState
     extends ConsumerState<DoctorAppointmentDetailScreen> {
   bool _isActing = false;
+  bool _loadingSummary = false;
+  String? _summaryError;
 
   bool _isNotFoundError(Object error) {
     if (error is ApiException) {
       return error.statusCode == 404 || error.code == 'NOT_FOUND';
     }
     return false;
+  }
+
+  Future<void> _openPatientSummary(
+    AppointmentModel appt,
+    AppLocalizations l10n,
+    bool isApproved,
+  ) async {
+    if (_loadingSummary ||
+        !canDoctorViewPatientSummary(
+          appointment: appt,
+          isDoctorApproved: isApproved,
+        )) {
+      return;
+    }
+    setState(() {
+      _loadingSummary = true;
+      _summaryError = null;
+    });
+    final language = l10n.localeName.toLowerCase().startsWith('bn') ? 'bn' : 'en';
+    try {
+      final doc = await ref
+          .read(pdfRepositoryProvider)
+          .getAppointmentSummaryPdf(
+            appt.id,
+            language: language,
+          );
+      if (!mounted) return;
+      setState(() => _loadingSummary = false);
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PdfPreviewScreen(
+            document: doc,
+            title: l10n.doctorPatientSummaryButton,
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      final friendly = mapPdfError(e, l10n);
+      setState(() {
+        _loadingSummary = false;
+        _summaryError = friendly;
+      });
+      if (e is ApiException &&
+          (e.code == 'SUMMARY_NOT_ALLOWED' ||
+              e.code == 'APPOINTMENT_NOT_CONFIRMED')) {
+        ref.invalidate(appointmentDetailProvider(widget.appointmentId));
+      }
+    }
   }
 
   Future<void> _confirmAppointment(
@@ -577,9 +631,88 @@ class _DoctorAppointmentDetailScreenState
                                   : Icons.visibility_off_outlined,
                               label: l10n.appointmentShareSummaryTitle,
                               value: appt.allowSummary
-                                  ? l10n.doctorSummarySharedLabel
-                                  : l10n.doctorSummaryNotSharedLabel,
+                                  ? (appt.status == 'confirmed'
+                                      ? l10n.doctorSummarySharedLabel
+                                      : l10n.pdfErrorAppointmentNotConfirmed)
+                                  : l10n.doctorSummaryNotSharedByPatient,
                             ),
+                            if (!appt.allowSummary)
+                              const SizedBox.shrink(
+                                key: Key('doctor_detail_summary_not_shared'),
+                              ),
+                            if (canDoctorViewPatientSummary(
+                              appointment: appt,
+                              isDoctorApproved: isApproved,
+                            )) ...[
+                              const SizedBox(height: AppSpacing.md),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 56,
+                                child: FilledButton.tonalIcon(
+                                  key: const Key(
+                                    'doctor_detail_patient_summary_button',
+                                  ),
+                                  onPressed: (_isActing || _loadingSummary)
+                                      ? null
+                                      : () => _openPatientSummary(
+                                            appt,
+                                            l10n,
+                                            isApproved,
+                                          ),
+                                  icon: _loadingSummary
+                                      ? const SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.picture_as_pdf_outlined,
+                                        ),
+                                  label: Text(
+                                    _loadingSummary
+                                        ? l10n.doctorPatientSummaryLoading
+                                        : l10n.doctorPatientSummaryButton,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (_summaryError != null) ...[
+                              const SizedBox(height: AppSpacing.sm),
+                              Container(
+                                key: const Key('doctor_detail_summary_error'),
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(AppSpacing.md),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.errorContainer,
+                                  borderRadius: AppRadius.buttonBorder,
+                                  border: Border.all(
+                                    color: colorScheme.error,
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Icon(
+                                      Icons.error_outline_rounded,
+                                      color: colorScheme.onErrorContainer,
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm),
+                                    Expanded(
+                                      child: Text(
+                                        _summaryError!,
+                                        style:
+                                            theme.textTheme.bodyMedium?.copyWith(
+                                          color: colorScheme.onErrorContainer,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                             if (appt.statusReason != null) ...[
                               const Divider(height: AppSpacing.lg),
                               _InfoRow(

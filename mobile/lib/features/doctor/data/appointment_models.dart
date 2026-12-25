@@ -24,6 +24,7 @@ class AppointmentModel {
   final bool allowSummary;
   final String? statusReason;
   final String? cancelledBy;
+  final String? summaryLastViewedAt;
   final String createdAt;
   final String updatedAt;
 
@@ -45,6 +46,7 @@ class AppointmentModel {
     required this.allowSummary,
     this.statusReason,
     this.cancelledBy,
+    this.summaryLastViewedAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -125,6 +127,7 @@ class AppointmentModel {
       allowSummary: json['allow_summary'] as bool? ?? false,
       statusReason: _cleanOptional(json['status_reason']),
       cancelledBy: _cleanOptional(json['cancelled_by']),
+      summaryLastViewedAt: _cleanOptional(json['summary_last_viewed_at']),
       createdAt: json['created_at']?.toString().trim() ?? '',
       updatedAt: json['updated_at']?.toString().trim() ?? '',
     );
@@ -156,6 +159,8 @@ class AppointmentModel {
     bool clearStatusReason = false,
     String? cancelledBy,
     bool clearCancelledBy = false,
+    String? summaryLastViewedAt,
+    bool clearSummaryLastViewedAt = false,
     String? createdAt,
     String? updatedAt,
   }) {
@@ -180,6 +185,9 @@ class AppointmentModel {
       statusReason:
           clearStatusReason ? null : (statusReason ?? this.statusReason),
       cancelledBy: clearCancelledBy ? null : (cancelledBy ?? this.cancelledBy),
+      summaryLastViewedAt: clearSummaryLastViewedAt
+          ? null
+          : (summaryLastViewedAt ?? this.summaryLastViewedAt),
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

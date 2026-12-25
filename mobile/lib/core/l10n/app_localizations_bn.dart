@@ -2779,4 +2779,131 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get doctorAppointmentPrescriptionsTitle =>
       'এই অ্যাপয়েন্টমেন্টের প্রেসক্রিপশন';
+
+  @override
+  String get doctorSummaryButton => 'ডাক্তারের সারসংক্ষেপ';
+
+  @override
+  String get doctorSummarySheetTitle => 'ডাক্তারের জন্য সারসংক্ষেপ পিডিএফ';
+
+  @override
+  String get doctorSummaryPeriodLabel => 'সময়কাল';
+
+  @override
+  String doctorSummaryPeriodDays(String days) {
+    return '$days দিন';
+  }
+
+  @override
+  String doctorSummaryLanguageLabel(String language) {
+    return 'ভাষা: $language';
+  }
+
+  @override
+  String get doctorSummaryLanguageEn => 'ইংরেজি';
+
+  @override
+  String get doctorSummaryLanguageBn => 'বাংলা';
+
+  @override
+  String get doctorSummaryNoteLabel => 'ডাক্তারের জন্য নোট (ঐচ্ছিক)';
+
+  @override
+  String get doctorSummaryNoteHint =>
+      'উপসর্গ, প্রশ্ন বা প্রয়োজনীয় তথ্য লিখুন';
+
+  @override
+  String doctorSummaryNoteCounter(String count, String max) {
+    return '$count/$max';
+  }
+
+  @override
+  String doctorSummaryNoteTooLongError(String max) {
+    return 'নোট সর্বোচ্চ $max অক্ষরের হতে হবে।';
+  }
+
+  @override
+  String get doctorSummaryPrivacyNotice =>
+      'এই পিডিএফ-এ আপনার স্বাস্থ্য তথ্য রয়েছে। কাকে পাঠাবেন তা আপনিই সিদ্ধান্ত নেবেন।';
+
+  @override
+  String get doctorSummaryCreatePdfButton => 'পিডিএফ তৈরি করুন';
+
+  @override
+  String get doctorSummaryCreatingPdf => 'পিডিএফ তৈরি হচ্ছে...';
+
+  @override
+  String get pdfPreviewTitle => 'ডাক্তারের সারসংক্ষেপ';
+
+  @override
+  String get pdfShareButton => 'শেয়ার করুন';
+
+  @override
+  String get pdfPrintButton => 'প্রিন্ট করুন';
+
+  @override
+  String get pdfActionError =>
+      'পিডিএফ কাজটি সম্পন্ন করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get pdfErrorForbidden => 'এই সারসংক্ষেপ দেখার অনুমতি আপনার নেই।';
+
+  @override
+  String get pdfErrorSummaryNotAllowed =>
+      'রোগী এই অ্যাপয়েন্টমেন্টের জন্য স্বাস্থ্য সারসংক্ষেপ শেয়ার করেননি।';
+
+  @override
+  String get pdfErrorDoctorNotVerified =>
+      'শুধুমাত্র অনুমোদিত সক্রিয় ডাক্তাররা রোগীর সারসংক্ষেপ দেখতে পারবেন।';
+
+  @override
+  String get pdfErrorAppointmentNotConfirmed =>
+      'শুধুমাত্র নিশ্চিত করা অ্যাপয়েন্টমেন্টের জন্য রোগীর সারসংক্ষেপ দেখা যায়।';
+
+  @override
+  String get pdfErrorRateLimited =>
+      'আপনি সম্প্রতি অনেকবার পিডিএফ তৈরি করেছেন। কিছুক্ষণ পর আবার চেষ্টা করুন।';
+
+  @override
+  String get pdfErrorBusy =>
+      'পিডিএফ সেবাটি এখন ব্যস্ত আছে। একটু পর আবার চেষ্টা করুন।';
+
+  @override
+  String get pdfErrorFailed =>
+      'এই মুহূর্তে পিডিএফ তৈরি করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get pdfErrorNetwork =>
+      'ইন্টারনেট সংযোগ নেই অথবা সময় শেষ হয়ে গেছে। আবার চেষ্টা করুন।';
+
+  @override
+  String get pdfErrorGeneric => 'পিডিএফ লোড করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get chatSuggestedDoctorsTitle => 'প্রস্তাবিত ডাক্তার';
+
+  @override
+  String appointmentSummaryAccessStatus(String state) {
+    return 'ডাক্তার আপনার সারসংক্ষেপ দেখতে পারবেন: $state';
+  }
+
+  @override
+  String get appointmentSummaryStateOn => 'চালু';
+
+  @override
+  String get appointmentSummaryStateOff => 'বন্ধ';
+
+  @override
+  String appointmentSummaryLastViewed(String dateTime) {
+    return 'ডাক্তার সর্বশেষ দেখেছেন: $dateTime';
+  }
+
+  @override
+  String get doctorPatientSummaryButton => 'রোগীর সারসংক্ষেপ';
+
+  @override
+  String get doctorPatientSummaryLoading => 'রোগীর সারসংক্ষেপ লোড হচ্ছে...';
+
+  @override
+  String get doctorSummaryNotSharedByPatient => 'রোগী শেয়ার করেননি';
 }

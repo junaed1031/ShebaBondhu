@@ -36,6 +36,15 @@ DateTime defaultConfirmDateTime(AppointmentModel appt, DateTime nowDhaka) {
   return DateTime(year, month, day, hour, minute);
 }
 
+bool canDoctorViewPatientSummary({
+  required AppointmentModel appointment,
+  required bool isDoctorApproved,
+}) {
+  return isDoctorApproved &&
+      appointment.status == 'confirmed' &&
+      appointment.allowSummary;
+}
+
 bool isScheduledTimeInFuture(DateTime candidate, DateTime nowDhaka) {
   return candidate.isAfter(nowDhaka);
 }
